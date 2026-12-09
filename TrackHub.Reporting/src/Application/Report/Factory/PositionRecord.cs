@@ -23,9 +23,13 @@ namespace TrackHub.Reporting.Application.Report.Factory;
 
 public class PositionRecord(IRouterReader reader) : IReport
 {
+    // The Router serves at most this many days of positions per request.
+    public const int MaxRangeDays = 31;
+
     public string ReportCode => Reports.PositionRecord;
     public async Task<ReportDataset> GetDatasetAsync(FilterDto filters, CancellationToken cancellationToken)
     {
+        ReportCalendar.RequiredWindow(filters, MaxRangeDays);
         var data = await reader.GetPositionsRecordAsync(filters, cancellationToken);
         var rows = data as ICollection<PositionVm> ?? [.. data];
         return ReportDataset.Create(filters, rows);

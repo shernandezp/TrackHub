@@ -1,4 +1,7 @@
 using Common.Application.Interfaces;
+using FluentValidation.Results;
+using TrackHub.Manager.Domain.Constants;
+using ValidationException = Common.Application.Exceptions.ValidationException;
 
 namespace TrackHub.Manager.Application.PublicLinks.Commands;
 
@@ -10,16 +13,28 @@ namespace TrackHub.Manager.Application.PublicLinks.Commands;
 [RequireFeature(FeatureKeys.PublicLinks)]
 [AllowCrossAccount("TripManagement relays a user's trip-share action to Manager under the global trip_client identity (spec 11 §18.10 forbids a parallel link mechanism), and that token carries no account claim. User principals are NOT unguarded by this: the handler binds them to their own account below.")]
 public readonly record struct CreatePublicLinkGrantCommand(PublicLinkGrantDto PublicLinkGrant) : IRequest<PublicLinkGrantVm>;
-public class CreatePublicLinkGrantCommandHandler(IPublicLinkGrantWriter writer, ICurrentPrincipal principal) : IRequestHandler<CreatePublicLinkGrantCommand, PublicLinkGrantVm>
+public class CreatePublicLinkGrantCommandHandler(IPublicLinkGrantWriter writer, IDocumentReader documentReader, ICurrentPrincipal principal) : IRequestHandler<CreatePublicLinkGrantCommand, PublicLinkGrantVm>
 {
     public async Task<PublicLinkGrantVm> Handle(CreatePublicLinkGrantCommand request, CancellationToken cancellationToken)
     {
-        // Restores, for user principals only, the tenant binding that [AllowCrossAccount] removes.
-        if (principal.PrincipalType == PrincipalType.User
-            && principal.AccountId != request.PublicLinkGrant.AccountId)
+        if (principal.PrincipalType == PrincipalType.User)
         {
-            throw new ForbiddenAccessException(
-                "Insufficient permissions. A public link may only be issued for the caller's own account.");
+            // Restores, for user principals only, the tenant binding that [AllowCrossAccount] removes.
+            if (principal.AccountId != request.PublicLinkGrant.AccountId)
+            {
+                throw new ForbiddenAccessException(
+                    "Insufficient permissions. A public link may only be issued for the caller's own account.");
+            }
+
+            // A trip link opens nothing without the disclosure record TripManagement writes when it shares the trip.
+            if (request.PublicLinkGrant.ResourceType != DocumentSharing.ResourceType)
+            {
+                throw new ValidationException([new ValidationFailure(
+                    nameof(PublicLinkGrantDto.ResourceType), "A trip link is created by sharing the trip.")]);
+            }
+
+            // Throws unless the document exists and is visible to the caller.
+            await documentReader.GetDocumentAsync(Guid.Parse(request.PublicLinkGrant.ResourceId), cancellationToken);
         }
 
         return await writer.CreatePublicLinkGrantAsync(request.PublicLinkGrant, cancellationToken);
@@ -30,9 +45,14 @@ public sealed class CreatePublicLinkGrantCommandValidator : AbstractValidator<Cr
 {
     public CreatePublicLinkGrantCommandValidator()
     {
-        RuleFor(v => v.PublicLinkGrant.ResourceType).NotEmpty().MaximumLength(ColumnMetadata.DefaultNameLength);
-        RuleFor(v => v.PublicLinkGrant.ResourceId).NotEmpty().MaximumLength(ColumnMetadata.DefaultNameLength);
-        RuleFor(v => v.PublicLinkGrant.Scopes).NotEmpty().MaximumLength(ColumnMetadata.DefaultDescriptionLength);
+        RuleFor(v => v.PublicLinkGrant.ResourceType).NotEmpty()
+            .Must(PublicLinkTargets.IsKnown).WithMessage("Unknown public link resource type.");
+        RuleFor(v => v.PublicLinkGrant.ResourceId).NotEmpty()
+            .Must(id => Guid.TryParse(id, out var parsed) && parsed != Guid.Empty).WithMessage("The resource id must be a non-empty GUID.");
+        RuleFor(v => v.PublicLinkGrant.Scopes).NotEmpty()
+            .Must((v, scopes) => scopes == PublicLinkTargets.ScopeFor(v.PublicLinkGrant.ResourceType))
+            .When(v => PublicLinkTargets.IsKnown(v.PublicLinkGrant.ResourceType))
+            .WithMessage(v => $"A {v.PublicLinkGrant.ResourceType} link carries the scope '{PublicLinkTargets.ScopeFor(v.PublicLinkGrant.ResourceType)}'.");
         RuleFor(v => v.PublicLinkGrant.Purpose).NotEmpty().MaximumLength(ColumnMetadata.DefaultDescriptionLength);
         RuleFor(v => v.PublicLinkGrant.CreatedByPrincipalId).MaximumLength(ColumnMetadata.DefaultNameLength);
         RuleFor(v => v.PublicLinkGrant.ExpiresAt).GreaterThan(_ => DateTimeOffset.UtcNow);

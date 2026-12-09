@@ -3,6 +3,7 @@ using Common.Application.Interfaces;
 using Common.Domain.Constants;
 using TrackHub.Reporting.Application.Report.Factory.Gps;
 using TrackHub.Reporting.Application.UnitTests;
+using TrackHub.Reporting.Domain.Constants;
 using TrackHub.Reporting.Domain.Exceptions;
 using TrackHub.Reporting.Domain.Interfaces;
 using TrackHub.Reporting.Domain.Interfaces.Manager;
@@ -173,18 +174,32 @@ public class GpsReportsTests
     {
         var unit = Guid.NewGuid();
         var device = Guid.NewGuid();
-        _telemetry.Setup(t => t.GetPositionHistoryAsync(_accountId, null, null, It.IsAny<int>(), It.IsAny<DateTimeOffset?>(), It.IsAny<DateTimeOffset?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+        _telemetry.Setup(t => t.GetPositionHistoryAsync(_accountId, unit, null, It.IsAny<int>(), It.IsAny<DateTimeOffset?>(), It.IsAny<DateTimeOffset?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ManagerTransporterPositionHistoryPageVm(
                 List(new ManagerTransporterPositionHistoryVm(Guid.NewGuid(), _accountId, Guid.NewGuid(), device, unit, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, 4.6, -74.1)),
                 false, null));
         _names.Setup(n => n.GetTransporterNamesAsync(It.IsAny<IEnumerable<Guid>>(), It.IsAny<CancellationToken>())).ReturnsAsync(new Dictionary<Guid, string> { [unit] = "AAA000" });
         _names.Setup(n => n.GetDeviceSerialsAsync(_accountId, It.IsAny<CancellationToken>())).ReturnsAsync(new Dictionary<Guid, string> { [device] = "SN-1" });
 
-        var result = await new GpsPositionHistoryReport(_user.Object, _features.Object, _telemetry.Object, _names.Object, _limits).GetDatasetAsync(_filters, CancellationToken.None);
+        var filters = _filters with { Values = new Dictionary<string, string?> { [FilterNames.Transporter] = unit.ToString() } };
+        var result = await new GpsPositionHistoryReport(_user.Object, _features.Object, _telemetry.Object, _names.Object, _limits).GetDatasetAsync(filters, CancellationToken.None);
 
         Assert.That(result.Columns.Select(c => c.PropertyName), Is.EqualTo(new[] { "TransporterName", "DeviceDateTime", "Latitude", "Longitude", "Serial" }));
         Assert.That(result.Cell(0, "TransporterName"), Is.EqualTo("AAA000"));
         Assert.That(result.Cell(0, "Serial"), Is.EqualTo("SN-1"));
+    }
+
+    [Test]
+    public async Task PositionHistory_WithoutAUnit_IsRefusedBeforeAnyFetch()
+    {
+        var report = new GpsPositionHistoryReport(_user.Object, _features.Object, _telemetry.Object, _names.Object, _limits);
+        var deviceOnly = _filters with { Values = new Dictionary<string, string?> { [FilterNames.Device] = Guid.NewGuid().ToString() } };
+
+        var ex = await Assert.ThrowsAsync<ReportFilterRequiredException>(() => report.GetDatasetAsync(deviceOnly, CancellationToken.None));
+
+        Assert.That(ex!.Code, Is.EqualTo(ReportErrorCodes.FilterRequired));
+        Assert.That(ex.FilterName, Is.EqualTo(FilterNames.Transporter));
+        _telemetry.Verify(m => m.GetPositionHistoryAsync(It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<Guid?>(), It.IsAny<int>(), It.IsAny<DateTimeOffset?>(), It.IsAny<DateTimeOffset?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Test]

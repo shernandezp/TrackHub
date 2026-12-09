@@ -24,6 +24,10 @@ import ArgonButton from "components/ArgonButton";
 import ArgonTypography from "components/ArgonTypography";
 import useForm from "controls/Dialogs/useForm";
 import SupportGrantDialog from "layouts/systemadmin/components/accountSupportGrants/SupportGrantDialog";
+import type { SupportGrantPick } from "layouts/systemadmin/components/accountSupportGrants/SupportGrantDialog";
+import type { SearchOption } from "edition/SearchSelect";
+import { useAllAccounts } from "queries/accounts";
+import { useEntityNames } from "queries/entityNames";
 import { getCurrentPrincipal } from "api/manager/principals";
 import type { CurrentPrincipal } from "api/manager/principals";
 import {
@@ -66,6 +70,19 @@ function ManageAccountSupportGrants() {
   const [values, handleChange, setValues, setErrors, validate, errors] = useForm<SupportGrantFormValues>({ accessLevel: 'read' });
   const loaded = useRef(false);
   const principalId = principal?.userId || principal?.staffId || principal?.clientId || principal?.subjectId || '';
+  const [labels, setLabels] = useState<Partial<Record<SupportGrantPick, string>>>({});
+  const { data: accounts } = useAllAccounts({ enabled: expanded });
+  const accountNames = new Map((accounts ?? []).map((account) => [account.accountId, account.name]));
+  const userNames = useEntityNames([
+    ...grants.map((grant) => ({ type: 'User', id: grant.supportUserId })),
+    ...(principal?.userId ? [{ type: 'User', id: principal.userId }] : []),
+  ]);
+  const userName = (userId: string) => userNames.get(`User:${userId}`) ?? userId;
+
+  const handleSelect = (name: SupportGrantPick, option: SearchOption | null) => {
+    setValues((current) => ({ ...current, [name]: option?.value ?? '' }));
+    setLabels((current) => ({ ...current, [name]: option?.label }));
+  };
 
   const loadGrants = async () => {
     setLoading(true);
@@ -93,6 +110,7 @@ function ManageAccountSupportGrants() {
 
   const handleAddClick = () => {
     setValues({ accessLevel: 'read', supportUserId: principalId });
+    setLabels({ supportUserId: principalId ? userName(principalId) : undefined });
     setErrors({});
   };
 
@@ -171,8 +189,8 @@ function ManageAccountSupportGrants() {
               ? t('supportGrants.revokedAt')
               : (grant.approvedAt ? t('supportGrants.approvedAt') : t('supportGrants.request'));
             return {
-              account: <TextCell>{grant.accountId}</TextCell>,
-              supportUser: <TextCell>{grant.supportUserId}</TextCell>,
+              account: <TextCell>{accountNames.get(grant.accountId) ?? grant.accountId}</TextCell>,
+              supportUser: <TextCell>{userName(grant.supportUserId)}</TextCell>,
               reason: <TextCell>{grant.reason}</TextCell>,
               ticket: <TextCell>{grant.ticketReference}</TextCell>,
               accessLevel: <TextCell>{grant.accessLevel}</TextCell>,
@@ -205,6 +223,8 @@ function ManageAccountSupportGrants() {
         values={values}
         handleChange={handleChange}
         errors={errors}
+        labels={labels}
+        onSelect={handleSelect}
       />
     </>
   );

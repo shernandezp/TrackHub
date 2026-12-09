@@ -50,7 +50,7 @@ test.describe('trips', () => {
     await form.save();
 
     await expect(form.root).toBeVisible();
-    await expect(form.error('code')).toHaveText(t('validation.required', { field: 'code' }));
+    await expect(form.error('code')).toHaveText(t('validation.requiredField'));
     await form.cancel();
   });
 

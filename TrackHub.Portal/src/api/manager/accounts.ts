@@ -17,6 +17,7 @@
 import { executeGraphQL } from 'api/core/graphqlClient';
 import type { RequestOptions } from 'api/core/errors';
 import type { ListParams, Page } from 'api/core/paging';
+import { fetchAllPages } from 'api/core/paging';
 import type {
   AccountItemFragment as AccountItemType,
   AccountDtoInput,
@@ -51,6 +52,10 @@ export async function getAccounts(params: ListParams = {}, options?: RequestOpti
     search: params.search ?? null,
   }, options);
   return data.accounts;
+}
+
+export async function getAllAccounts(options?: RequestOptions): Promise<AccountsPage['items']> {
+  return fetchAllPages(async (skip, take) => (await getAccounts({ skip, take }, options)).items);
 }
 
 export async function createAccount(account: AccountDtoInput): Promise<Account> {

@@ -59,8 +59,8 @@ describe('parseFilterDefinitions', () => {
     const json = JSON.stringify([
       { name: 'transporterId', type: 'guid', labelKey: 'reports.transporter', source: 'transporters' },
       { name: 'geofenceId', type: 'guid', labelKey: 'reports.geofence', source: 'geofences' },
-      { name: 'from', type: 'datetime', labelKey: 'reports.from' },
-      { name: 'to', type: 'datetime', labelKey: 'reports.to' },
+      { name: 'from', type: 'datetime', labelKey: 'reports.from', required: true },
+      { name: 'to', type: 'datetime', labelKey: 'reports.to', required: true },
     ]);
 
     const definitions = parseFilterDefinitions(json);
@@ -68,8 +68,8 @@ describe('parseFilterDefinitions', () => {
     expect(definitions).toEqual([
       { name: 'transporterId', type: 'guid', labelKey: 'reports.transporter', source: 'transporters' },
       { name: 'geofenceId', type: 'guid', labelKey: 'reports.geofence', source: 'geofences' },
-      { name: 'from', type: 'datetime', labelKey: 'reports.from', source: undefined },
-      { name: 'to', type: 'datetime', labelKey: 'reports.to', source: undefined },
+      { name: 'from', type: 'datetime', labelKey: 'reports.from', source: undefined, required: true },
+      { name: 'to', type: 'datetime', labelKey: 'reports.to', source: undefined, required: true },
     ]);
   });
 
@@ -92,6 +92,14 @@ describe('parseFilterDefinitions', () => {
     ]);
 
     expect(parseFilterDefinitions(json).map((d) => d.name)).toEqual(['from']);
+  });
+
+  test('the GPS history device filter keeps its devices picker source', () => {
+    const json = JSON.stringify([{ name: 'deviceId', type: 'guid', labelKey: 'reports.device', source: 'devices' }]);
+
+    expect(parseFilterDefinitions(json)).toEqual([
+      { name: 'deviceId', type: 'guid', labelKey: 'reports.device', source: 'devices' },
+    ]);
   });
 
   // A newer backend may ship datatypes or picker sources this build does not know;

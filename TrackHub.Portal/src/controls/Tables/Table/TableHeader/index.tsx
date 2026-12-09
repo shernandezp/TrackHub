@@ -79,9 +79,9 @@ const TableHeader = ({ columns, handleSort, sortable = true, compact = false }: 
                 style={{ cursor: sortable ? "pointer" : "default" }}
               >
                 {hideTitle ? (
-                  <ArgonBox component="span" sx={visuallyHidden}>{title || name}</ArgonBox>
+                  <ArgonBox component="span" sx={visuallyHidden}>{title ?? name}</ArgonBox>
                 ) : (
-                  title || name
+                  title ?? name
                 )}
               </ArgonBox>
             );

@@ -27,6 +27,9 @@ public sealed class AccountBrandingReader(IApplicationDbContext context, ICurren
     // Owner-entity type of the branding logo document.
     public const string BrandingDocumentOwnerType = "AccountBranding";
 
+    // The image formats accepted as a logo.
+    public static readonly string[] LogoContentTypes = ["image/png", "image/jpeg", "image/webp"];
+
     public async Task<AccountBrandingVm> GetBrandingAsync(Guid accountId, CancellationToken cancellationToken)
     {
         var scopedAccountId = RequireAccountAccess(accountId);
@@ -55,5 +58,6 @@ public sealed class AccountBrandingReader(IApplicationDbContext context, ICurren
         => await Context.Documents.AnyAsync(d =>
             d.DocumentId == documentId
             && d.AccountId == accountId
-            && d.OwnerEntityType == BrandingDocumentOwnerType, cancellationToken);
+            && d.OwnerEntityType == BrandingDocumentOwnerType
+            && LogoContentTypes.Contains(d.ContentType), cancellationToken);
 }

@@ -48,12 +48,11 @@ Las reglas de notificación deciden **a quién se le avisa, y cómo, cuando ocur
 
 ![Diálogo Crear regla de notificación](assets/es/notification-rule-create.png)
 
-Cada fila de regla muestra su **Clave**, su **Tipo**, si está habilitada (**Estado**) y cuándo se **Modificó** por última vez, con las acciones **Editar** y **Deshabilitar**. **Deshabilitar** desactiva una regla habilitada sin eliminarla.
+Cada fila de regla muestra su **Clave**, su **Tipo** (siempre **Notifications**), si está habilitada (**Estado**) y cuándo se **Modificó** por última vez, con las acciones **Editar** y **Deshabilitar**. **Deshabilitar** desactiva una regla habilitada sin eliminarla.
 
 Para crear una regla, presione **Agregar** y complete el diálogo **Crear Regla de Notificación**. **No** escribe JSON — todo se elige mediante campos estructurados:
 
 - **Clave** (obligatorio) — un identificador corto para la regla.
-- **Tipo** (obligatorio) — la clase de regla.
 - **Evento Disparador** (obligatorio) — el evento que dispara la regla, elegido de una lista (ver abajo).
 - **Canales** — marque los canales de entrega: **En la Aplicación**, **Correo**, **Webhook** y **WhatsApp**. Al seleccionar **Webhook** aparecen los campos **URL del Webhook** y **Secreto del Webhook**.
 - **Destinatarios** — marque los roles a notificar (**Administrador**, **Gestor**) y/o **Notificar a los suscriptores**.

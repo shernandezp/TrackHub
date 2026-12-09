@@ -1,4 +1,5 @@
 using System.Globalization;
+using TrackHub.Reporting.Domain.Exceptions;
 
 namespace TrackHub.Reporting.Domain.Records;
 
@@ -28,6 +29,10 @@ public sealed record FilterDto
     // Guid.Empty reads as null: an all-zeros id is a cleared picker, not a filter.
     public Guid? GetGuid(string name)
         => Guid.TryParse(GetText(name), out var id) && id != Guid.Empty ? id : null;
+
+    public Guid RequireGuid(string name) => GetGuid(name) ?? throw new ReportFilterRequiredException(name);
+
+    public DateTimeOffset RequireDate(string name) => GetDate(name) ?? throw new ReportFilterRequiredException(name);
 
     public DateTimeOffset? GetDate(string name)
         => DateTimeOffset.TryParse(GetText(name), CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)

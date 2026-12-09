@@ -21,6 +21,16 @@ public class NotificationValidatorTests
         Assert.That(result.IsValid, Is.True);
     }
 
+    [TestCase("alert")]
+    [TestCase("Webhook")]
+    [TestCase("")]
+    public void CreateNotificationRule_TypeOtherThanNotifications_Fails(string ruleType)
+    {
+        var validator = new CreateNotificationRuleCommandValidator();
+        var result = validator.Validate(new CreateNotificationRuleCommand(Rule() with { RuleType = ruleType }));
+        Assert.That(result.Errors.Any(e => e.PropertyName == "RuleType"), Is.True);
+    }
+
     [Test]
     public void CreateNotificationRule_UnknownChannel_Fails()
     {

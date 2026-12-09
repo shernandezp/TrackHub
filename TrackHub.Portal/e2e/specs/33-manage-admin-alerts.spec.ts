@@ -45,7 +45,7 @@ test.describe('account management — alerts & notifications', () => {
     await expect(rules.form.root).toBeVisible();
     await expect(rules.form.anyError.first()).toBeVisible();
 
-    await rules.form.fill({ ruleKey, ruleType: 'alert' });
+    await rules.form.fill({ ruleKey });
     await rules.form.select('triggerEvent', t('alertEventTypes.geofenceEntered'));
     await rules.form.saveAndClose();
 
@@ -71,7 +71,7 @@ test.describe('account management — alerts & notifications', () => {
     cleanup,
   }) => {
     const subscriptions = new CrudFlow(page, 'alert-subscriptions', t);
-    const userId = await api.currentUserId();
+    const username = await api.currentUsername();
 
     await shell.open('manageAdmin');
     await subscriptions.open();
@@ -79,7 +79,7 @@ test.describe('account management — alerts & notifications', () => {
     await subscriptions.section.clickAdd();
     await subscriptions.form.waitOpen();
     await subscriptions.form.select('principalType', t('alertSubscriptions.user'));
-    await subscriptions.form.field('principalId').fill(userId);
+    await subscriptions.form.select('principalId', username);
     // A NAMED event type, not the default "all events". An account seeded with
     // all-events subscriptions for this user already holds that exact row, and an
     // identical subscription is rejected as a CONFLICT — so the named type is also
@@ -107,7 +107,7 @@ test.describe('account management — alerts & notifications', () => {
     await subscriptions.remove(event);
   });
 
-  test('the subscription dialog rejects a recipient id that is not a GUID', async ({
+  test('the subscription dialog requires a recipient', async ({
     page,
     shell,
     t,
@@ -119,14 +119,11 @@ test.describe('account management — alerts & notifications', () => {
     await subscriptions.section.clickAdd();
     await subscriptions.form.waitOpen();
     await subscriptions.form.select('principalType', t('alertSubscriptions.user'));
-    await subscriptions.form.field('principalId').fill('not-a-guid');
     await subscriptions.form.select('channel', t('notificationChannels.inApp'));
     await subscriptions.form.save();
 
     await expect(subscriptions.form.root).toBeVisible();
-    await expect(subscriptions.form.error('principalId')).toHaveText(
-      t('alertSubscriptions.invalidPrincipalId')
-    );
+    await expect(subscriptions.form.root.getByText(t('validation.requiredField'))).toBeVisible();
     await subscriptions.form.cancel();
   });
 

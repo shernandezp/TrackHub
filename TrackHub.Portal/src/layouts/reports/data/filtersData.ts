@@ -19,7 +19,7 @@ import { useOperatorLookup } from 'queries/operators';
 import { useAllGeofences } from 'queries/geofences';
 import type { SelectListItem } from 'controls/Dialogs/CustomSelect';
 import type { SearchOptionsHook } from 'edition/SearchSelect';
-import { useUserTransporterOptions } from 'edition/pickerOptions';
+import { useAccountDeviceOptions, useUserTransporterOptions } from 'edition/pickerOptions';
 import { ACCOUNT_STATUS_NAME, ACCOUNT_STATUS_I18N } from 'data/accountStatuses';
 import { LoadingContext } from 'LoadingContext';
 import { useTranslation } from 'react-i18next';
@@ -27,17 +27,18 @@ import { useAuth } from 'AuthContext';
 
 /**
  * The filter form is catalog-driven: each catalog row carries its filter definitions as JSON, so
- * adding a report or a filter is a backend-only change. Every filter is optional by contract: an
- * empty value means "no filter" server-side.
+ * adding a report or a filter is a backend-only change. A filter is optional unless its definition
+ * says `required`: an empty optional value means "no filter" server-side.
  */
 export type FilterDataType = 'text' | 'guid' | 'datetime' | 'number';
-export type FilterPickerSource = 'transporters' | 'operators' | 'geofences' | 'accountStatus';
+export type FilterPickerSource = 'transporters' | 'operators' | 'geofences' | 'accountStatus' | 'devices';
 
 export interface ReportFilterDefinition {
   name: string;
   type: FilterDataType;
   labelKey: string;
   source?: FilterPickerSource;
+  required?: boolean;
 }
 
 const DATA_TYPES: readonly FilterDataType[] = ['text', 'guid', 'datetime', 'number'];
@@ -46,6 +47,7 @@ const PICKER_SOURCES: readonly FilterPickerSource[] = [
   'operators',
   'geofences',
   'accountStatus',
+  'devices',
 ];
 
 /**
@@ -66,7 +68,7 @@ export function parseFilterDefinitions(json: string | null | undefined): ReportF
   const definitions: ReportFilterDefinition[] = [];
   for (const entry of parsed) {
     if (typeof entry !== 'object' || entry === null) continue;
-    const { name, type, labelKey, source } = entry as Record<string, unknown>;
+    const { name, type, labelKey, source, required } = entry as Record<string, unknown>;
     if (typeof name !== 'string' || name === '' || typeof labelKey !== 'string' || labelKey === '') {
       continue;
     }
@@ -77,6 +79,7 @@ export function parseFilterDefinitions(json: string | null | undefined): ReportF
       source: PICKER_SOURCES.includes(source as FilterPickerSource)
         ? (source as FilterPickerSource)
         : undefined,
+      ...(required === true ? { required: true } : {}),
     });
   }
   return definitions;
@@ -84,6 +87,7 @@ export function parseFilterDefinitions(json: string | null | undefined): ReportF
 
 export const SEARCH_PICKER_SOURCES = {
   transporters: useUserTransporterOptions,
+  devices: useAccountDeviceOptions,
 } as const satisfies Partial<Record<FilterPickerSource, SearchOptionsHook>>;
 
 export type SearchPickerSource = keyof typeof SEARCH_PICKER_SOURCES;

@@ -22,6 +22,8 @@ namespace TrackHub.Security.Infrastructure.Writers;
 
 public sealed class ClientWriter(IApplicationDbContext context) : IClientWriter
 {
+    public const string ClientUserTakenCode = "CLIENT_USER_TAKEN";
+
     public async Task<ClientVm> CreateClientAsync(ClientDto clientDto, byte[] salt, string key, CancellationToken cancellationToken)
     {
         // Client name is the identity used by IsValidClientAsync / service permissions; a duplicate is a
@@ -30,6 +32,7 @@ public sealed class ClientWriter(IApplicationDbContext context) : IClientWriter
         {
             throw new ConflictException($"A client named '{clientDto.Name}' already exists.");
         }
+        await EnsureUserHasNoOtherClientAsync(clientDto.UserId, null, cancellationToken);
 
         var client = new Client(
             clientDto.Name,
@@ -57,11 +60,21 @@ public sealed class ClientWriter(IApplicationDbContext context) : IClientWriter
     {
         var client = await context.Clients.FindAsync([clientUserDto.ClientId], cancellationToken)
             ?? throw new NotFoundException(nameof(Client), $"{clientUserDto.ClientId}");
+        await EnsureUserHasNoOtherClientAsync(clientUserDto.UserId, clientUserDto.ClientId, cancellationToken);
 
         context.Clients.Attach(client);
         client.UserId = clientUserDto.UserId;
 
         await context.SaveChangesAsync(cancellationToken);
+    }
+
+    // A user is linked to at most one client (unique index on clients.userid).
+    private async Task EnsureUserHasNoOtherClientAsync(Guid? userId, Guid? clientId, CancellationToken cancellationToken)
+    {
+        if (userId is { } id && await context.Clients.AnyAsync(c => c.UserId == id && c.ClientId != clientId, cancellationToken))
+        {
+            throw new ConflictException(ClientUserTakenCode, "The user is already linked to another client.");
+        }
     }
 
     public async Task DeleteClientAsync(Guid clientId, CancellationToken cancellationToken)

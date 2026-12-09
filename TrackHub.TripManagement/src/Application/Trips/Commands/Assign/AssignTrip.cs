@@ -58,7 +58,7 @@ public sealed class AssignTripCommandHandler(
         var assignable = await managerValidationClient.ValidateStaffAssignmentAsync(
             request.StaffId, "Transporter", transporterId, cancellationToken);
         if (!assignable)
-            throw new ForbiddenAccessException(Resources.Trips, Actions.Edit, TripErrorCodes.StaffNotAssignable);
+            throw TripValidationFailure.Create(nameof(AssignTripCommand.StaffId), TripErrorCodes.StaffNotAssignable);
 
         var assignment = await writer.AssignTripAsync(request.TripId, caller.AccountId, request.StaffId, request.TransporterId, cancellationToken);
 

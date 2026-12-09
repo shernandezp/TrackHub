@@ -119,7 +119,7 @@ function ManageNotificationRules() {
   };
 
   const handleSubmit = async () => {
-    if (!validate(['ruleKey', 'ruleType', 'triggerEvent']) || !account?.accountId) return;
+    if (!validate(['ruleKey', 'triggerEvent']) || !account?.accountId) return;
     setLoading(true);
     try {
       const rule = formValuesToRuleInput(values, account.accountId);

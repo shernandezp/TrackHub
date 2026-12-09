@@ -48,12 +48,11 @@ Notification rules decide **who gets told, and how, when an event happens** — 
 
 ![Create Notification Rule dialog](assets/en/notification-rule-create.png)
 
-Each rule row shows its **Key**, **Type**, whether it is enabled (**Status**), and when it was last **Modified**, with **Edit** and **Disable** actions. **Disable** switches an enabled rule off without deleting it.
+Each rule row shows its **Key**, **Type** (always **Notifications**), whether it is enabled (**Status**), and when it was last **Modified**, with **Edit** and **Disable** actions. **Disable** switches an enabled rule off without deleting it.
 
 To create a rule, press **Add** and fill in the **Create Notification Rule** dialog. You do **not** type JSON — everything is chosen from structured fields:
 
 - **Key** (required) — a short identifier for the rule.
-- **Type** (required) — the kind of rule.
 - **Trigger Event** (required) — the event that fires the rule, picked from a list (see below).
 - **Channels** — tick the delivery channels: **In-App**, **Email**, **Webhook** and **WhatsApp**. Selecting **Webhook** reveals **Webhook URL** and **Webhook Secret** fields.
 - **Recipients** — tick the roles to notify (**Administrator**, **Manager**) and/or **Notify subscribers**.

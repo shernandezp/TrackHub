@@ -67,4 +67,26 @@ public class ClientWriterTests
             await writer.CreateClientAsync(dto, Salt, Key, CancellationToken.None));
         Assert.That(context.Clients.Count(), Is.EqualTo(1), "the duplicate name must not create a second client");
     }
+
+    [Test]
+    public async Task CreateAndUpdate_ToAUserThatOwnsAnotherClient_ThrowClientUserTaken()
+    {
+        await using var context = NewContext(nameof(CreateAndUpdate_ToAUserThatOwnsAnotherClient_ThrowClientUserTaken));
+        var userId = Guid.NewGuid();
+        var owner = new Client("owner_client", userId, "desc", "cipher", Convert.ToBase64String(Salt), false);
+        var other = new Client("other_client", null, "desc", "cipher", Convert.ToBase64String(Salt), false);
+        await context.Clients.AddRangeAsync(owner, other);
+        await context.SaveChangesAsync(CancellationToken.None);
+        var writer = new ClientWriter(context as IApplicationDbContext);
+
+        var create = await Assert.ThrowsAsync<ConflictException>(async () =>
+            await writer.CreateClientAsync(new ClientDto(userId, "new_client", "desc", "s3cr3t"), Salt, Key, CancellationToken.None));
+        var update = await Assert.ThrowsAsync<ConflictException>(async () =>
+            await writer.UpdateClientAsync(new ClientUserDto(other.ClientId, userId), CancellationToken.None));
+
+        Assert.That(new[] { create!.Code, update!.Code }, Is.All.EqualTo(ClientWriter.ClientUserTakenCode));
+        await Assert.DoesNotThrowAsync(async () =>
+            await writer.UpdateClientAsync(new ClientUserDto(owner.ClientId, userId), CancellationToken.None),
+            "re-saving a client with the user it already owns is not a conflict");
+    }
 }

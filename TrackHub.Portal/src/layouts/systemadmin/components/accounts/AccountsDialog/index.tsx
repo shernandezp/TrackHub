@@ -152,7 +152,6 @@ function AccountsFormDialog({ open, setOpen, handleSubmit, values, handleChange,
             required
             errorMsg={errors.typeId}
           />
-          {errors.typeId && <p>{errors.typeId}</p>}
 
           <CustomCheckbox
             name="active"

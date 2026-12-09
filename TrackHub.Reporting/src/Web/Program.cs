@@ -36,6 +36,8 @@ builder.Services.AddApplicationServices();
 builder.Services.AddReportsContext(builder.Configuration);
 builder.Services.AddInfrastructureServices(builder.Configuration);
 builder.Services.AddWebServices();
+// Coded report refusals are logged as outcomes, not faults.
+builder.Services.AddSingleton<Common.Application.Interfaces.IExpectedOutcomeClassifier, TrackHub.Reporting.Web.Endpoints.ReportRefusalClassifier>();
 
 builder.Services.AddCors(options => options
     .AddPolicy("AllowFrontend",

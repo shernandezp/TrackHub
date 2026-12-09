@@ -28,15 +28,7 @@ Each existing link is shown with these columns:
 
 ## Creating a link
 
-Press **Add** to open the **Create Public Link** dialog, and fill in:
-
-- **Resource Type** (required)
-- **Resource Id** (required)
-- **Scopes (comma separated)** (required)
-- **Purpose**
-- **Expires At** (required)
-
-Press **Save**. The portal then shows the **Public Link Token** once, with the warning **"Copy this token now. It will not be shown again."** Copy it immediately — the token cannot be retrieved later. Close the dialog when you have it.
+A link is created from the thing it shares, never typed in here: use **Share** on a document (see [Documents](topic:documents)) or **Share** on a trip (see [Customer trip tracking](topic:public-trip-tracking)). Each shows the link once when you create it. Every link you create that way is listed in this section.
 
 > The **Public Links** section appears only when the public-links feature is switched on for your account. Switching it off never deletes links that were already issued.
 

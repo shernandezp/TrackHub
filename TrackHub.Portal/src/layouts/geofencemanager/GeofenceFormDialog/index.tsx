@@ -115,7 +115,7 @@ function GeofenceFormDialog({ open, setOpen, handleSubmit, handleCancel, values,
                   fullWidth
                   value={values.circleRadiusMeters ?? ''}
                   onChange={handleChange}
-                  helperText={errors.circleRadiusMeters || t('geofence.radiusHelp')}
+                  helperText={errors.circleRadiusMeters || (values.new ? t('geofence.radiusHelpNew') : t('geofence.radiusHelp'))}
                   error={!!errors.circleRadiusMeters}
                   slotProps={{ htmlInput: { min: 10, max: 100000 } }}
                 />

@@ -24,13 +24,14 @@ public sealed class GpsPositionHistoryReport(
     public async Task<ReportDataset> GetDatasetAsync(FilterDto filters, CancellationToken cancellationToken)
     {
         var accountId = await GpsReportSupport.RequireAccountAsync(user, features, FeatureKeys.GpsPositionHistory, cancellationToken);
-        Guid? transporterId = filters.GetGuid(FilterNames.Transporter);
+        // A whole fleet's raw fixes run to hundreds of thousands of rows: one unit, inside the bounded
+        // report window, is what this report is for.
+        var transporterId = filters.RequireGuid(FilterNames.Transporter);
         Guid? deviceId = filters.GetGuid(FilterNames.Device);
         var take = GpsReportSupport.ResolveTake(filters, limits);
         // The window goes to the SOURCE and the feed is followed to its end: one capped page holds only
         // the newest N fixes, so a monthly export of an active fleet would cover its last few hours.
-        var from = filters.GetDate(FilterNames.From);
-        var to = filters.GetDate(FilterNames.To);
+        var (from, to) = ReportCalendar.Window(filters);
         var history = await FeedDrain.DrainByCursorAsync<Domain.Models.Manager.ManagerTransporterPositionHistoryVm>(async cursor =>
         {
             var page = await telemetry.GetPositionHistoryAsync(accountId, transporterId, deviceId, take, from, to, cursor, cancellationToken);

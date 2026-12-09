@@ -44,6 +44,7 @@ function ManageClients() {
   const {
     data,
     users,
+    userOwners,
     open,
     confirmOpen,
     onSave,
@@ -80,7 +81,8 @@ function ManageClients() {
         values={values}
         handleChange={handleChange}
         errors={errors}
-        users={users} />
+        users={users}
+        userOwners={userOwners} />
 
       <ConfirmDialog
         title={t('clients.deleteTitle')}

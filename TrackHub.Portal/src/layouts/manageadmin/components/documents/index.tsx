@@ -29,6 +29,8 @@ import ArgonBadge from "components/ArgonBadge";
 import ArgonTypography from "components/ArgonTypography";
 import CustomTextField from 'controls/Dialogs/CustomTextField';
 import ConfirmDialog from "controls/Dialogs/ConfirmDialog";
+import ServerSearch from "controls/Tables/ServerSearch";
+import RowActionButton, { RowActions } from "controls/Tables/RowActionButton";
 import useForm from "controls/Dialogs/useForm";
 import DocumentTypeDialog from "layouts/manageadmin/components/documents/DocumentTypeDialog";
 import type { DocumentTypeFormValues } from "layouts/manageadmin/components/documents/DocumentTypeDialog";
@@ -65,6 +67,8 @@ function ManageDocuments() {
   const [docs, setDocs] = useState<DocumentVm[]>([]);
   const [expiring, setExpiring] = useState<DocumentVm[]>([]);
   const [types, setTypes] = useState<DocumentTypeVm[]>([]);
+  const [typeSearch, setTypeSearch] = useState('');
+  const [editingType, setEditingType] = useState(false);
   const [typeOpen, setTypeOpen] = useState(false);
   const [confirm, setConfirm] = useState<ConfirmState>({ open: false, id: null });
   const [filters, handleFilterChange] = useForm<FilterValues>({});
@@ -142,19 +146,33 @@ function ManageDocuments() {
   useEffect(() => { if (ctx.expiring) loadExpiring(); /* eslint-disable-next-line */ }, [ctx.expiring, expiringList.params]);
   useEffect(() => { if (ctx.types) loadTypes(); /* eslint-disable-next-line */ }, [ctx.types]);
 
-  const handleAddType = () => { setTypeValues({}); setTypeErrors({}); };
+  const handleAddType = () => { setTypeValues({}); setTypeErrors({}); setEditingType(false); };
 
-  const submitType = async () => {
-    if (!validateType(['category']) || !account?.accountId) return;
+  const handleEditType = (type: DocumentTypeVm) => {
+    setTypeValues({
+      category: type.category,
+      displayName: type.displayName ?? '',
+      required: type.required,
+      expiring: type.expiring,
+      defaultValidityDays: type.defaultValidityDays ?? '',
+    });
+    setTypeErrors({});
+    setEditingType(true);
+    setTypeOpen(true);
+  };
+
+  // configureDocumentType is an upsert by category that also re-enables the type.
+  const saveType = async (values: DocumentTypeFormValues) => {
+    if (!account?.accountId) return;
     setLoading(true);
     try {
       await configureDocumentType({
         accountId: account.accountId,
-        category: typeValues.category,
-        displayName: typeValues.displayName,
-        required: !!typeValues.required,
-        expiring: !!typeValues.expiring,
-        defaultValidityDays: typeValues.defaultValidityDays ? Number(typeValues.defaultValidityDays) : null,
+        category: values.category,
+        displayName: values.displayName,
+        required: !!values.required,
+        expiring: !!values.expiring,
+        defaultValidityDays: values.defaultValidityDays ? Number(values.defaultValidityDays) : null,
       } as DocumentTypeDtoInput);
       setTypeOpen(false);
       await loadTypes();
@@ -162,6 +180,24 @@ function ManageDocuments() {
       notifyApiError(error);
     } finally { setLoading(false); }
   };
+
+  const submitType = async () => {
+    if (!validateType(['category'])) return;
+    await saveType(typeValues);
+  };
+
+  const reactivateType = (type: DocumentTypeVm) => saveType({
+    category: type.category,
+    displayName: type.displayName ?? undefined,
+    required: type.required,
+    expiring: type.expiring,
+    defaultValidityDays: type.defaultValidityDays ?? undefined,
+  });
+
+  const typeFilter = typeSearch.trim().toLowerCase();
+  const visibleTypes = typeFilter
+    ? types.filter(ty => `${ty.category} ${ty.displayName ?? ''}`.toLowerCase().includes(typeFilter))
+    : types;
 
   const doDisableType = async () => {
     const id = confirm.id;
@@ -233,6 +269,9 @@ function ManageDocuments() {
       </TableAccordion>
 
       <TableAccordion sectionKey="document-types" title={t('documentManagement.types')} expanded={ctx.types} showAddIcon={enabled} setOpen={setTypeOpen} handleAddClick={handleAddType} setExpanded={(v) => setCtx({ ...ctx, types: v })}>
+        <ArgonBox display="flex" justifyContent="flex-end" mb={1}>
+          <ServerSearch value={typeSearch} onChange={setTypeSearch} />
+        </ArgonBox>
         <Table
           columns={[
             { name: 'category', title: t('documentManagement.category'), align: 'left' },
@@ -243,14 +282,23 @@ function ManageDocuments() {
             { name: 'action', title: t('generic.action'), align: 'center' },
             { name: 'id' },
           ]}
-          rows={types.map(ty => ({
+          rows={visibleTypes.map(ty => ({
             category: <ArgonTypography variant="caption" fontWeight="medium">{ty.displayName || ty.category}</ArgonTypography>,
             required: cap(ty.required ? '✓' : '-'),
             expiring: cap(ty.expiring ? '✓' : '-'),
             validity: cap(ty.defaultValidityDays || '-'),
             status: cap(ty.enabled ? t('generic.active') : t('generic.inactive', { defaultValue: 'Disabled' })),
-            action: ty.enabled ? (
-              <ArgonButton variant="text" color="error" onClick={() => setConfirm({ open: true, id: ty.documentTypeId })}><Icon>block</Icon></ArgonButton>
+            action: enabled ? (
+              <RowActions>
+                {ty.enabled ? (
+                  <>
+                    <RowActionButton icon="edit" label={t('generic.edit')} onClick={() => handleEditType(ty)} />
+                    <RowActionButton icon="block" color="error" label={t('generic.disable')} onClick={() => setConfirm({ open: true, id: ty.documentTypeId })} />
+                  </>
+                ) : (
+                  <RowActionButton icon="restore" color="success" label={t('generic.enable')} onClick={() => reactivateType(ty)} />
+                )}
+              </RowActions>
             ) : null,
             id: ty.documentTypeId,
           }))}
@@ -258,12 +306,12 @@ function ManageDocuments() {
         />
       </TableAccordion>
 
-      <DocumentTypeDialog open={typeOpen} setOpen={setTypeOpen} handleSubmit={submitType} values={typeValues} handleChange={handleTypeChange} errors={typeErrors} />
+      <DocumentTypeDialog open={typeOpen} setOpen={setTypeOpen} handleSubmit={submitType} values={typeValues} handleChange={handleTypeChange} errors={typeErrors} editing={editingType} />
       <ConfirmDialog
         open={confirm.open}
         setOpen={(v) => setConfirm(prev => ({ ...prev, open: typeof v === 'function' ? v(prev.open) : v }))}
         title={t('documentManagement.types')}
-        message={t('generic.confirmDelete')}
+        message={t('documentManagement.disableTypeConfirm')}
         onConfirm={doDisableType}
       />
     </>

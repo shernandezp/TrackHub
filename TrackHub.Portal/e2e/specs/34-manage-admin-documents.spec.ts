@@ -84,7 +84,7 @@ test.describe('account management — documents & sharing', () => {
     await expect(stored).toContainText('90');
 
     // A type is disabled, never deleted; the confirm dialog guards it.
-    await stored.getByRole('button').first().click();
+    await stored.getByRole('button', { name: t('generic.disable') }).click();
     await types.confirm.confirm();
     await expect
       .poll(async () => (await types.section.findRowAnyPage(category)).innerText(), {
@@ -136,7 +136,7 @@ test.describe('account management — documents & sharing', () => {
     // plain text beside the prompt, rather than through a field helper.
     await form.save();
     await expect(
-      form.root.getByText(t('validation.required', { field: 'file' }))
+      form.root.getByText(t('validation.requiredField'))
     ).toBeVisible();
 
     await form.root.locator('input[type="file"]').setInputFiles(file);
@@ -170,6 +170,18 @@ test.describe('account management — documents & sharing', () => {
     });
     await expect(share.field('shareUrl')).not.toHaveValue('');
     await share.cancel();
+
+    // Links are minted only from the resource they share; the account's list then shows and revokes them.
+    const links = new Section(page, 'public-links', t);
+    await links.expand();
+    const link = await links.findRow(title);
+    await link.getByRole('button', { name: t('publicLinks.revoke') }).click();
+    await expect
+      .poll(async () => (await links.findRow(title)).innerText(), { timeout: 45_000 })
+      .toContain(t('publicLinks.revoked'));
+
+    await qualifications.expand();
+    await expect(row).toBeVisible({ timeout: 45_000 });
 
     // Removing the reference takes the document off the record.
     await row.getByRole('button', { name: t('documentManagement.delete') }).click();
@@ -213,52 +225,4 @@ test.describe('account management — documents & sharing', () => {
     await form.cancel();
   });
 
-  test('a manager mints a public link and revokes it', async ({
-    page,
-    shell,
-    t,
-    api,
-    cleanup,
-  }) => {
-    const unitName = uniqueName('unit');
-    const transporterId = await api.createTransporter(unitName);
-    cleanup.add(`unit ${unitName}`, () => api.deleteTransporter(transporterId));
-
-    const links = new CrudFlow(page, 'public-links', t);
-    await shell.open('manageAdmin');
-    await links.open();
-
-    await links.section.clickAdd();
-    await links.form.waitOpen();
-    await links.form.save();
-    await expect(links.form.root).toBeVisible();
-    await expect(links.form.anyError.first()).toBeVisible();
-
-    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 16);
-    await links.form.fill({
-      resourceType: 'Transporter',
-      resourceId: transporterId,
-      scopes: 'track',
-      purpose: 'e2e',
-      expiresAt,
-    });
-    await links.form.save();
-
-    // The dialog stays open on purpose after a successful mint: the token is
-    // shown once and never again.
-    await expect(links.form.field('mintedToken')).not.toHaveValue('', { timeout: 45_000 });
-    await links.form.cancel();
-
-    const row = await links.section.findRow(unitName);
-    await expect(row).toContainText('track');
-
-    await links.reload(shell, 'manageAdmin');
-    const stored = await links.section.findRow(unitName);
-    await stored.getByRole('button', { name: t('publicLinks.revoke') }).click();
-    await expect
-      .poll(async () => (await links.section.findRow(unitName)).innerText(), {
-        timeout: 45_000,
-      })
-      .toContain(t('publicLinks.revoked'));
-  });
 });

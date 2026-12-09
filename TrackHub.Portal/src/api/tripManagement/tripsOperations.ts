@@ -369,6 +369,14 @@ export const GetTripRouteReplayDocument = graphql(`
   }
 `);
 
+export const GetTransporterTollClassesDocument = graphql(`
+  query GetTransporterTollClasses {
+    transporterTollClasses {
+      ...TransporterTollClassFields
+    }
+  }
+`);
+
 export const GetTollVehicleClassesDocument = graphql(`
   query GetTollVehicleClasses {
     tollVehicleClasses {

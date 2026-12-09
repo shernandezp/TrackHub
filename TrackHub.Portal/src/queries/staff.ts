@@ -90,7 +90,17 @@ export function useStaffMembersPage(
   });
 }
 
+/** The whole staff directory for name lookups; needs StaffOperations/Read only. */
+export function useStaffDirectory(options: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: [...staffKeys.all, 'directory'] as const,
+    queryFn: ({ signal }) => api.getAllStaffOptions({ signal }),
+    enabled: options.enabled ?? true,
+  });
+}
+
 /** One page of staff ids and names for the staff-operations pickers; needs StaffOperations/Read only. */
+
 export function useStaffOptions(params: { skip: number; take: number; search: string | null }) {
   return useQuery({
     queryKey: [...staffKeys.all, 'options', params] as const,
@@ -267,7 +277,7 @@ export function useStaffNames(staffIds: string[]) {
 export const useStaffSearchOptions: SearchOptionsHook = (search) => {
   const { data, isFetching } = useStaffLookup(search);
   return {
-    options: (data ?? []).map((staff) => ({ value: staff.staffId, label: staff.name })),
+    options: (data ?? []).map((staff) => ({ value: staff.staffId, label: staff.name, detail: staff.employeeCode ?? undefined })),
     loading: isFetching,
   };
 };

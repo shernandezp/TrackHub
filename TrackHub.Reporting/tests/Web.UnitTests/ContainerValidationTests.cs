@@ -59,6 +59,7 @@ public sealed class ContainerValidationTests
     // covers them transitively; naming them makes the failure point at the missing registration
     // rather than at a descriptor index.
     [TestCase(typeof(Common.Application.Interfaces.IGraphQLClientFactory))]
+    [TestCase(typeof(Common.Application.Interfaces.IExpectedOutcomeClassifier))]
     public void CriticalCrossServiceDependencies_AreResolvable(Type contract)
     {
         using var factory = new ReportingFactory();

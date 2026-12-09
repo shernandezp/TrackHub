@@ -28,15 +28,7 @@ Cada enlace existente se muestra con estas columnas:
 
 ## Crear un enlace
 
-Presione **Agregar** para abrir el diálogo **Crear Enlace Público**, y complete:
-
-- **Tipo de Recurso** (obligatorio)
-- **Id del Recurso** (obligatorio)
-- **Ámbitos (separados por coma)** (obligatorio)
-- **Propósito**
-- **Vence En** (obligatorio)
-
-Presione **Guardar**. El portal muestra entonces el **Token de Enlace Público** una sola vez, con la advertencia **"Copie este token ahora. No se mostrará de nuevo."** Cópielo de inmediato — el token no puede recuperarse más tarde. Cierre el diálogo cuando lo tenga.
+Un enlace se crea desde lo que comparte, nunca se escribe aquí: use **Compartir** en un documento (vea [Documentos](topic:documents)) o **Compartir** en un viaje (vea [Seguimiento de viajes para clientes](topic:public-trip-tracking)). Cada uno muestra el enlace una sola vez al crearlo. Todos los enlaces creados así aparecen en esta sección.
 
 > La sección **Enlaces Públicos** solo aparece cuando la funcionalidad de enlaces públicos está activada para su cuenta. Desactivarla nunca elimina los enlaces ya emitidos.
 

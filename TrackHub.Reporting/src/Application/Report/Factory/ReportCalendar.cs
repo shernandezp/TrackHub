@@ -57,17 +57,26 @@ public static class ReportCalendar
         return (from, to);
     }
 
+    // A mandatory window for a producer whose cap is tighter than the platform's.
+    public static (DateTimeOffset From, DateTimeOffset To) RequiredWindow(FilterDto filters, int maxDays)
+    {
+        var from = filters.RequireDate(FilterNames.From);
+        var to = filters.RequireDate(FilterNames.To);
+        EnsureWithinLimit(to <= from, (int)Math.Ceiling((to - from).TotalDays), maxDays);
+        return (from, to);
+    }
+
     // The cap counts calendar days inclusively, the same way the producers' validators do.
-    private static void EnsureWithinLimit(bool reversed, int days)
+    private static void EnsureWithinLimit(bool reversed, int days, int maxDays = MaxWindowDays)
     {
         if (reversed)
         {
-            throw new ReportWindowInvalidException("The report window ends before it starts.", MaxWindowDays);
+            throw new ReportWindowInvalidException("The report window must end after it starts.", maxDays);
         }
 
-        if (days > MaxWindowDays)
+        if (days > maxDays)
         {
-            throw new ReportWindowInvalidException($"The report window is limited to {MaxWindowDays} days.", MaxWindowDays);
+            throw new ReportWindowInvalidException($"The report window is limited to {maxDays} days.", maxDays);
         }
     }
 }

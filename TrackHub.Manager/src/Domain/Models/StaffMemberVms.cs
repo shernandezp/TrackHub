@@ -10,4 +10,4 @@ public readonly record struct StaffMemberVm(Guid StaffId, Guid AccountId, string
 public readonly record struct StaffAssignmentVm(Guid StaffId, Guid AccountId, string ResourceType, string ResourceId, bool Active, DateTimeOffset? StartsAt = null, DateTimeOffset? EndsAt = null, string? AssignmentType = null);
 
 /// <summary>Picker projection: nothing personal.</summary>
-public readonly record struct StaffLookupVm(Guid StaffId, string Name, bool Active);
+public readonly record struct StaffLookupVm(Guid StaffId, string Name, bool Active, string? EmployeeCode = null);

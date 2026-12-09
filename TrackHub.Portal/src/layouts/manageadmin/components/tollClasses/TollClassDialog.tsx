@@ -26,7 +26,7 @@ import type { FormChangeHandler } from 'controls/Dialogs/useForm';
 import SearchSelect from 'edition/SearchSelect';
 import type { SearchOption } from 'edition/SearchSelect';
 import { useAccountTransporterOptions } from 'edition/pickerOptions';
-import type { TollVehicleClass, TransporterTollClass } from 'api/tripManagement/trips';
+import type { TollVehicleClass } from 'api/tripManagement/trips';
 import type { TransporterTypeItem } from 'api/manager/transporterTypes';
 import { cleanString } from 'utils/stringUtils';
 import { TOLL_CLASS_TARGETS } from 'layouts/manageadmin/components/tollClasses/tollClassForm';
@@ -43,10 +43,6 @@ interface TollClassDialogProps {
   transporter: SearchOption | null;
   onTransporterChange: (option: SearchOption | null) => void;
   vehicleClasses: TollVehicleClass[];
-  /** Mappings written in this session; the backend exposes no read query yet. */
-  savedMappings: TransporterTollClass[];
-  /** Names of the vehicles picked in this session, for listing the overrides back. */
-  transporterNames: ReadonlyMap<string, string>;
   saving: boolean;
 }
 
@@ -66,8 +62,6 @@ function TollClassDialog({
   transporter,
   onTransporterChange,
   vehicleClasses,
-  savedMappings,
-  transporterNames,
   saving,
 }: TollClassDialogProps) {
   const { t } = useTranslation();
@@ -98,14 +92,6 @@ function TollClassDialog({
   }));
 
   const target = values.target ?? 'transporterType';
-
-  const describeMapping = (mapping: TransporterTollClass): string => {
-    if (mapping.transporterId) {
-      return transporterNames.get(mapping.transporterId) ?? mapping.transporterId;
-    }
-    const typeOption = typeOptions.find((option) => option.value === mapping.transporterTypeId);
-    return typeOption?.label ?? String(mapping.transporterTypeId ?? '');
-  };
 
   return (
     <FormDialog
@@ -152,11 +138,6 @@ function TollClassDialog({
                   required
                   errorMsg={errors.transporterTypeId}
                 />
-                {errors.transporterTypeId && (
-                  <ArgonTypography variant="caption" color="error">
-                    {errors.transporterTypeId}
-                  </ArgonTypography>
-                )}
               </Grid>
             ) : (
               <Grid size={{ xs: 12 }}>
@@ -183,39 +164,12 @@ function TollClassDialog({
                 required
                 errorMsg={errors.tollVehicleClassCode}
               />
-              {errors.tollVehicleClassCode && (
-                <ArgonTypography variant="caption" color="error">
-                  {errors.tollVehicleClassCode}
-                </ArgonTypography>
-              )}
             </Grid>
             <Grid size={{ xs: 12 }}>
               <ArgonTypography variant="caption" color="secondary" display="block">
                 {t('tolls.transporterClass.appliesHint')}
               </ArgonTypography>
             </Grid>
-            {savedMappings.length > 0 && (
-              <Grid size={{ xs: 12 }}>
-                <ArgonTypography variant="button" fontWeight="medium">
-                  {t('tolls.transporterClass.saved')}
-                </ArgonTypography>
-                {/* The API exposes no query for existing mappings, so only what
-                    this session wrote can be listed back. */}
-                <ArgonTypography variant="caption" color="secondary" display="block">
-                  {t('tolls.transporterClass.savedHint')}
-                </ArgonTypography>
-                {savedMappings.map((mapping) => (
-                  <ArgonTypography
-                    key={mapping.transporterTollClassId}
-                    variant="caption"
-                    color="text"
-                    display="block"
-                  >
-                    {describeMapping(mapping)} → {mapping.tollVehicleClassCode}
-                  </ArgonTypography>
-                ))}
-              </Grid>
-            )}
             {saving && (
               <Grid size={{ xs: 12 }}>
                 <ArgonTypography variant="caption" color="secondary">

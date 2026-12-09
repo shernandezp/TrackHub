@@ -369,6 +369,35 @@ public class TripVisibilityEnforcementTests
             Times.Never);
     }
 
+    [Test]
+    public async Task AStaffNotAssignableToTheUnit_IsAValidationRefusal()
+    {
+        var reader = new Mock<ITripReader>();
+        reader.Setup(r => r.TransporterExistsInAccountAsync(
+                TestFactory.TransporterId, TestFactory.AccountId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        var validation = new Mock<IManagerValidationClient>();
+        validation.Setup(v => v.ValidateStaffAssignmentAsync(TestFactory.StaffId, "Transporter", TestFactory.TransporterId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+        var writer = new Mock<ITripWriter>();
+        var handler = new CreateTripCommandHandler(
+            writer.Object,
+            reader.Object,
+            TestFactory.UserReader().Object,
+            TestFactory.User().Object,
+            validation.Object,
+            new Mock<IServiceOrderValidator>().Object,
+            new Mock<ITransporterTollClassStore>().Object);
+
+        var ex = await Assert.ThrowsAsync<global::Common.Application.Exceptions.ValidationException>(async () =>
+            await handler.Handle(new CreateTripCommand(Trip(null) with { StaffId = TestFactory.StaffId }), CancellationToken.None));
+
+        Assert.That(ex!.Code, Is.EqualTo(TripErrorCodes.StaffNotAssignable));
+        writer.Verify(
+            w => w.CreateTripAsync(It.IsAny<TripDto>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
     /// <summary>A null reference means "no service order" and must never reach the port.</summary>
     [Test]
     public async Task ANullServiceOrderReference_IsNotValidated()

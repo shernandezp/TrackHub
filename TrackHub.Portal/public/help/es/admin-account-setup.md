@@ -32,7 +32,8 @@ Las contraseñas deben tener al menos **8 caracteres** e incluir **una letra may
 Abra **Administración de Cuentas → Cuenta y Suscripción → Personalización**.
 
 - **Nombre para Mostrar** — el nombre que representa a su cuenta. Es el único campo de personalización con un efecto visible en otro lugar: aparece en la parte superior de las **exportaciones de reportes en PDF**, y en la pantalla de estado si su cuenta llegara a suspenderse. Póngale el nombre de su organización.
-- **Documento del Logo**, **Color Primario** y **Encabezado de Reporte / Exportación** — estos se guardan para uso futuro. En la versión actual todavía no cambian la apariencia del portal ni el contenido de sus exportaciones, así que no prometa a sus colegas un tema con la marca basándose en ellos.
+- **Logo** — cargue una imagen PNG, JPEG o WebP. Se guarda para uso futuro, como los dos ajustes siguientes.
+- **Color Primario** y **Encabezado de Reporte / Exportación** — estos se guardan para uso futuro. En la versión actual todavía no cambian la apariencia del portal ni el contenido de sus exportaciones, así que no prometa a sus colegas un tema con la marca basándose en ellos.
 
 Presione **Guardar**.
 

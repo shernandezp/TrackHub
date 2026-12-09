@@ -67,9 +67,9 @@ public class RouterReader(IGraphQLClientFactory graphQLClient)
             Query = PositionsByTransporterQuery,
             Variables = new
             {
-                transporterId = filters.GetGuid(FilterNames.Transporter),
-                from = filters.GetDate(FilterNames.From),
-                to = filters.GetDate(FilterNames.To)
+                transporterId = filters.RequireGuid(FilterNames.Transporter),
+                from = filters.RequireDate(FilterNames.From),
+                to = filters.RequireDate(FilterNames.To)
             }
         };
         return await QueryAsync<IEnumerable<PositionVm>>(request, cancellationToken);

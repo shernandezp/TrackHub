@@ -13,7 +13,9 @@
 //  limitations under the License.
 //
 
+using Moq;
 using TrackHub.Reporting.Application.Report.Factory;
+using TrackHub.Reporting.Domain.Interfaces.Router;
 using TrackHub.Reporting.Domain.Exceptions;
 using TrackHub.Reporting.Domain.Records;
 
@@ -36,5 +38,21 @@ public class ReportCalendarTests
     {
         Assert.DoesNotThrow(() => ReportCalendar.Period(Window(Start, Start.AddDays(399)), null));
         Assert.Throws<ReportWindowInvalidException>(() => ReportCalendar.Period(Window(Start, Start.AddDays(400)), null));
+    }
+
+    [Test]
+    public async Task PositionRecord_IsRefusedBeyondTheRouterRange_BeforeAnyFetch()
+    {
+        var report = new PositionRecord(new Mock<IRouterReader>(MockBehavior.Strict).Object);
+        static FilterDto Range(DateTimeOffset to) => new()
+        {
+            Values = FilterValues.Of((FilterNames.Transporter, Guid.NewGuid().ToString()), (FilterNames.From, Start.ToString("O")), (FilterNames.To, to.ToString("O")))
+        };
+
+        var tooLong = await Assert.ThrowsAsync<ReportWindowInvalidException>(() => report.GetDatasetAsync(Range(Start.AddDays(31).AddSeconds(1)), CancellationToken.None));
+        await Assert.ThrowsAsync<ReportWindowInvalidException>(() => report.GetDatasetAsync(Range(Start), CancellationToken.None));
+
+        Assert.That(tooLong!.MaxDays, Is.EqualTo(PositionRecord.MaxRangeDays));
+        Assert.DoesNotThrow(() => ReportCalendar.RequiredWindow(Range(Start.AddDays(31)), PositionRecord.MaxRangeDays));
     }
 }

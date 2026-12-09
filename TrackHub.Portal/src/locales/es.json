@@ -70,7 +70,10 @@
   "branding": {
     "title": "Personalización",
     "displayName": "Nombre para Mostrar",
-    "logoDocumentId": "Documento del Logo",
+    "logo": "Logo",
+    "logoSet": "Hay un logo configurado.",
+    "noLogo": "No se ha cargado un logo.",
+    "removeLogo": "Quitar logo",
     "primaryColor": "Color Primario",
     "reportHeader": "Encabezado de Reporte / Exportación",
     "preview": "Vista Previa",
@@ -389,7 +392,7 @@
     "create": "Crear Suscripción",
     "update": "Actualizar Suscripción",
     "principalType": "Tipo de Destinatario",
-    "principalId": "Id del Destinatario",
+    "principalId": "Destinatario",
     "user": "Usuario",
     "staff": "Personal",
     "eventType": "Tipo de Evento",
@@ -399,7 +402,6 @@
     "enabled": "Habilitada",
     "deleteTitle": "Eliminar Suscripción",
     "deleteMessage": "¿Está seguro de que desea eliminar esta suscripción?",
-    "invalidPrincipalId": "El id del destinatario debe ser un GUID válido",
     "invalidContact": "El contacto no coincide con el formato del canal seleccionado"
   },
   "notificationDeliveries": {
@@ -458,18 +460,12 @@
   },
   "publicLinks": {
     "title": "Enlaces Públicos",
-    "create": "Crear Enlace Público",
+    "createdFromResource": "Los enlaces se crean desde lo que comparten: Compartir en un documento o Compartir en un viaje.",
     "revoke": "Revocar Enlace Público",
-    "token": "Token de Enlace Público",
-    "tokenWarning": "Copie este token ahora. No se mostrará de nuevo.",
     "resource": "Recurso",
-    "resourceType": "Tipo de Recurso",
-    "resourceId": "Id del Recurso",
-    "scopes": "Ámbitos (separados por coma)",
     "scopesHeader": "Ámbitos",
     "purpose": "Propósito",
     "expiresAt": "Vence En",
-    "revokedAt": "Revocado En",
     "revoked": "Revocado",
     "accessCount": "Accesos",
     "status": "Estado"
@@ -540,6 +536,7 @@
       }
     },
     "noDocumentTypes": "Esta cuenta aún no tiene tipos de documento. Agregue uno primero en la sección Tipos de Documento.",
+    "disableTypeConfirm": "¿Desactivar este tipo de documento? Los documentos ya archivados lo conservan, pero deja de ofrecerse para nuevas cargas.",
     "expiresAtKeepsCurrent": "Deje en blanco para conservar el vencimiento actual"
   },
   "supportGrants": {
@@ -558,6 +555,7 @@
     "approvedAt": "Aprobado"
   },
   "errors": {
+    "clientUserTaken": "Ese usuario ya está vinculado a otro cliente. Elija un usuario sin cliente.",
     "unexpected": "No se pudo completar la solicitud. Inténtelo de nuevo.",
     "featureDisabled": "Esta funcionalidad no está habilitada para su cuenta.",
     "accountSuspended": "Esta cuenta no está operativa actualmente.",
@@ -606,6 +604,7 @@
     "positionHistoryLimitExceeded": "Este historial es demasiado grande para cargarlo de una vez. Elija un periodo más corto.",
     "unpagedReadLimitExceeded": "Esta lista es demasiado grande para cargarla completa. Acótela con un filtro o una búsqueda.",
     "reportWindowInvalid": "El periodo del reporte no es válido o supera el máximo permitido. Elija un rango más corto.",
+    "reportFilterRequired": "Este reporte necesita más filtros. Complete los obligatorios e intente de nuevo.",
     "tripNotFound": "No se encontró el viaje.",
     "tripForbidden": "No tiene acceso a este viaje.",
     "deliveryOutcomeRecorded": "Esta entrega ya tiene un resultado registrado y no puede modificarse.",
@@ -781,6 +780,7 @@
     "dwellThresholdHelp": "1–10080 min",
     "radius": "Radio (m)",
     "radiusHelp": "10–100000 m",
+    "radiusHelpNew": "10–100000 m. Déjelo vacío para conservar el radio dibujado en el mapa.",
     "center": "Centro",
     "drawPolygon": "Dibujar polígono",
     "drawCircle": "Dibujar círculo",
@@ -1307,8 +1307,9 @@
     "viewFullScreen": "Ver en Pantalla Completa"
   },
   "validation": {
-    "selectValue": "Por favor seleccione un valor para el campo {{field}}",
     "required": "Por favor llene el campo {{field}}",
+    "requiredField": "Este campo es obligatorio",
+    "selectField": "Por favor seleccione un valor",
     "invalidEmail": "Por favor ingrese un correo electrónico válido",
     "passwordComplexity": "La contraseña debe tener al menos 8 caracteres e incluir una letra mayúscula, una letra minúscula y un número",
     "fieldsMustMatch": "Los campos deben coincidir"
@@ -2056,8 +2057,8 @@
       "required": "Obligatorio",
       "appliesHint": "La asociación se aplica a los viajes creados de ahora en adelante. Los viajes existentes conservan la clase con la que se crearon.",
       "saving": "Guardando…",
-      "saved": "Guardado en esta sesión",
-      "savedHint": "Solo se listan las asociaciones guardadas desde este cuadro de diálogo: el servicio todavía no expone una consulta para leer las existentes.",
+      "none": "Aún no hay asociaciones de clase de peaje.",
+      "appliesTo": "Tipo de vehículo o vehículo",
       "noClasses": "Aún no hay clases de vehículo para peajes. Un administrador de la plataforma debe definirlas en el catálogo de peajes antes de poder asociar un vehículo."
     },
     "catalog": {

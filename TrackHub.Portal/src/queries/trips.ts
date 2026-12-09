@@ -41,6 +41,7 @@ export const tripKeys = {
     [...tripKeys.all, 'replay', tripId, maxPoints ?? ''] as const,
   tolls: ['tolls'] as const,
   vehicleClasses: () => [...tripKeys.tolls, 'vehicleClasses'] as const,
+  transporterTollClasses: () => [...tripKeys.tolls, 'transporterTollClasses'] as const,
   stations: (filters: TollStationFilters = {}) => [...tripKeys.tolls, 'stations', filters] as const,
   stationDetail: (tollStationId: string) =>
     [...tripKeys.tolls, 'stationDetail', tollStationId] as const,
@@ -58,12 +59,12 @@ export const tripKeys = {
  */
 export const TRIP_BOARD_POLL_MS = 30_000;
 
-export function useTrips(filters: TripListFilters = {}, options: { enabled?: boolean } = {}) {
+export function useTrips(filters: TripListFilters = {}, options: { enabled?: boolean; poll?: boolean } = {}) {
   return useQuery({
     queryKey: tripKeys.list(filters),
     queryFn: ({ signal }) => api.getTrips(filters, { signal }),
     enabled: options.enabled ?? true,
-    refetchInterval: TRIP_BOARD_POLL_MS,
+    refetchInterval: options.poll === false ? undefined : TRIP_BOARD_POLL_MS,
     // A backgrounded tab stops hitting the backend; the focus refetch below is what
     // makes coming back to it show the truth immediately rather than up to 30 s late.
     refetchIntervalInBackground: false,
@@ -392,6 +393,14 @@ export function useRevokeTripShare() {
     mutationFn: ({ tripId, tripShareId }: { tripId: string; tripShareId: string }) =>
       api.revokeTripShare(tripId, tripShareId),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: tripKeys.all }),
+  });
+}
+
+export function useTransporterTollClasses(options: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: tripKeys.transporterTollClasses(),
+    queryFn: ({ signal }) => api.getTransporterTollClasses({ signal }),
+    enabled: options.enabled ?? true,
   });
 }
 

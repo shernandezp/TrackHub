@@ -27,9 +27,9 @@ internal sealed class CoreReportCatalogContribution : IReportCatalogContribution
     public IReadOnlyList<(string Code, string Description, string Category, string? RequiredFeatureKey, bool ManagerOnly, bool SupportsPdf, int SortOrder, IReadOnlyList<ReportFilterDefinition> Filters)> Reports { get; } =
     [
         (Common.Domain.Constants.Reports.LiveReport, "Live Report", "Operations", null, false, false, 10, []),
-        (Common.Domain.Constants.Reports.PositionRecord, "Position Record", "Operations", null, false, false, 20, [Transporter, From, To]),
+        (Common.Domain.Constants.Reports.PositionRecord, "Position Record", "Operations", null, false, false, 20, [Mandatory(Transporter), Mandatory(From), Mandatory(To)]),
         (Common.Domain.Constants.Reports.TransportersInGeofence, "Transporters In Geofence", "Operations", FeatureKeys.Geofencing, false, false, 30, []),
-        (Common.Domain.Constants.Reports.GeofenceEvents, "Geofence Events", "Operations", FeatureKeys.Geofencing, false, false, 40, [Transporter, Geofence, From, To]),
+        (Common.Domain.Constants.Reports.GeofenceEvents, "Geofence Events", "Operations", FeatureKeys.Geofencing, false, false, 40, [Transporter, Geofence, Mandatory(From), Mandatory(To)]),
 
         (Common.Domain.Constants.Reports.GpsProviderHealthSummary, "GPS Provider Health Summary", "Gps", FeatureKeys.GpsIntegration, true, true, 10, [LookbackHours]),
         (Common.Domain.Constants.Reports.GpsProviderSyncHistory, "GPS Provider Sync History", "Gps", FeatureKeys.GpsIntegration, false, false, 20, [Operator, MaxRows, From, To]),
@@ -40,7 +40,7 @@ internal sealed class CoreReportCatalogContribution : IReportCatalogContribution
         (Common.Domain.Constants.Reports.GpsIgnoredDevices, "GPS Ignored Devices", "Gps", FeatureKeys.GpsIntegration, false, false, 70, [Operator]),
         (Common.Domain.Constants.Reports.GpsAssignmentHistory, "GPS Assignment History", "Gps", FeatureKeys.GpsIntegration, false, false, 80, [Transporter, From, To]),
         (Common.Domain.Constants.Reports.GpsLatestPositionFreshness, "GPS Latest Position Freshness", "Gps", FeatureKeys.GpsIntegration, false, false, 90, []),
-        (Common.Domain.Constants.Reports.GpsPositionHistory, "GPS Position History", "Gps", FeatureKeys.GpsPositionHistory, false, false, 100, [Transporter, Device, MaxRows, From, To]),
+        (Common.Domain.Constants.Reports.GpsPositionHistory, "GPS Position History", "Gps", FeatureKeys.GpsPositionHistory, false, false, 100, [Mandatory(Transporter), Device, MaxRows, From, To]),
 
         ("documents-expiring", "Documents expiring within a window", "Documents", FeatureKeys.Documents, false, true, 10, [WithinDays]),
         ("documents-missing-required", "Transporters missing required documents", "Documents", FeatureKeys.Documents, false, true, 20, []),

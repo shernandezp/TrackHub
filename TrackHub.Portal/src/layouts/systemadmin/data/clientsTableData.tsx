@@ -62,6 +62,11 @@ function useClientsTableData(
   const updateClient = useUpdateClient();
   const deleteClient = useDeleteClient();
 
+  const userOwners = useMemo(
+    () => new Map(clients.flatMap(client => (client.userId ? [[client.userId, client.clientId] as const] : []))),
+    [clients]
+  );
+
   const users = useMemo<ClientUserOption[]>(
     () => (usersQuery.data ?? []).map(user => ({ value: user.userId, label: user.emailAddress })),
     [usersQuery.data]
@@ -157,6 +162,7 @@ function useClientsTableData(
   return {
     data,
     users,
+    userOwners,
     open,
     confirmOpen,
     onSave,

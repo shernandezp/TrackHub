@@ -26,6 +26,8 @@ import { useDebouncedValue } from 'utils/useDebouncedValue';
 export interface SearchOption {
   value: string;
   label: string;
+  /** Secondary text that tells apart records sharing a label. */
+  detail?: string;
 }
 
 export type SearchOptionsHook = (search: string, take?: number) => { options: SearchOption[]; loading: boolean };
@@ -50,7 +52,7 @@ function SearchSelect({ id, label, value, valueLabel, onChange, useOptions, plac
 
   // Autocomplete resets the typed text whenever the value object changes identity.
   const selectedLabel = valueLabel ?? options.find((option) => option.value === value)?.label ?? '';
-  const selected = useMemo(() => (value ? { value, label: selectedLabel } : null), [value, selectedLabel]);
+  const selected = useMemo<SearchOption | null>(() => (value ? { value, label: selectedLabel } : null), [value, selectedLabel]);
 
   return (
     <ArgonBox mt={1} mb={1}>
@@ -67,6 +69,18 @@ function SearchSelect({ id, label, value, valueLabel, onChange, useOptions, plac
         }}
         onChange={(_, option) => onChange(option)}
         getOptionLabel={(option) => option.label}
+        renderOption={({ key: _key, ...props }, option) => (
+          <li {...props} key={option.value}>
+            <ArgonBox display="flex" flexDirection="column">
+              <span>{option.label}</span>
+              {option.detail ? (
+                <ArgonTypography variant="caption" color="secondary">
+                  {option.detail}
+                </ArgonTypography>
+              ) : null}
+            </ArgonBox>
+          </li>
+        )}
         isOptionEqualToValue={(option, current) => option.value === current.value}
         renderInput={(params) => <TextField {...params} placeholder={placeholder} sx={textFieldSx} error={Boolean(errorMsg)} />}
       />
