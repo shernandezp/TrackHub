@@ -58,8 +58,8 @@ public class GeofenceReader(IGraphQLClientFactory graphQLClient)
                 Query = GeofenceEventsQuery,
                 Variables = new
                 {
-                    from = filters.GetDate(FilterNames.From),
-                    to = filters.GetDate(FilterNames.To),
+                    from = filters.RequireDate(FilterNames.From),
+                    to = filters.RequireDate(FilterNames.To),
                     transporterId = filters.GetGuid(FilterNames.Transporter),
                     geofenceId = filters.GetGuid(FilterNames.Geofence),
                     skip,

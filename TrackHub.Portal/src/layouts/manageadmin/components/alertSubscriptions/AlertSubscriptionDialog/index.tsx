@@ -21,6 +21,9 @@ import CustomCheckbox from 'controls/Dialogs/CustomCheckbox';
 import CustomSelect from 'controls/Dialogs/CustomSelect';
 import CustomTextField from 'controls/Dialogs/CustomTextField';
 import type { FormChangeHandler } from 'controls/Dialogs/useForm';
+import SearchSelect from 'edition/SearchSelect';
+import { useAccountUserOptions } from 'edition/pickerOptions';
+import { useStaffSearchOptions } from 'queries/staff';
 import { ALERT_EVENT_TYPES, SUBSCRIPTION_CHANNELS } from 'utils/notificationsCatalog';
 import { toCamelCase } from 'utils/stringUtils';
 
@@ -45,6 +48,8 @@ interface AlertSubscriptionDialogProps {
   errors: Record<string, string>;
   emailEnabled: boolean;
   whatsAppEnabled: boolean;
+  principalLabel?: string | null;
+  onPrincipalLabelChange: (label: string | null) => void;
 }
 
 function AlertSubscriptionDialog({
@@ -56,6 +61,8 @@ function AlertSubscriptionDialog({
   errors,
   emailEnabled,
   whatsAppEnabled,
+  principalLabel,
+  onPrincipalLabelChange,
 }: AlertSubscriptionDialogProps) {
   const { t } = useTranslation();
 
@@ -101,21 +108,27 @@ function AlertSubscriptionDialog({
           id="principalType"
           label={t('alertSubscriptions.principalType')}
           value={values.principalType || ''}
-          handleChange={handleChange}
+          handleChange={(event) => {
+            handleChange(event);
+            handleChange({ target: { name: 'principalId', value: '' } });
+            onPrincipalLabelChange(null);
+          }}
           numericValue={false}
           required
           errorMsg={errors.principalType}
         />
-        <CustomTextField
-          margin="normal"
-          name="principalId"
+        <SearchSelect
+          key={values.principalType || 'none'}
           id="principalId"
           label={t('alertSubscriptions.principalId')}
-          type="text"
-          fullWidth
-          value={values.principalId || ''}
-          onChange={handleChange}
-          required
+          value={values.principalId || null}
+          valueLabel={principalLabel}
+          disabled={!values.principalType}
+          useOptions={values.principalType === 'Staff' ? useStaffSearchOptions : useAccountUserOptions}
+          onChange={(option) => {
+            handleChange({ target: { name: 'principalId', value: option?.value ?? '' } });
+            onPrincipalLabelChange(option?.label ?? null);
+          }}
           errorMsg={errors.principalId}
         />
         <CustomSelect

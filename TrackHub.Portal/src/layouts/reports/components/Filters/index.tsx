@@ -47,7 +47,7 @@ function toWireValue(definition: ReportFilterDefinition, raw: string | undefined
   return formatJSONValue(raw?.trim() || null);
 }
 
-/** Every filter is optional: a picker's empty option is a selectable "All" ("no filter" server-side). */
+/** An optional picker's empty option is a selectable "All" ("no filter" server-side); a required one has none. */
 function ReportFilters({ selectedReport, filtersJson, supportsPdf = false, running = false, onRun }: ReportFiltersProps) {
   const [values, handleChange, setValues, setErrors, validate, errors] =
     useForm<FormValues>({});
@@ -64,7 +64,7 @@ function ReportFilters({ selectedReport, filtersJson, supportsPdf = false, runni
   }, [selectedReport]);
 
   async function run(action: ReportAction) {
-    if (validate([])) {
+    if (validate(definitions.filter((definition) => definition.required).map((definition) => definition.name))) {
       const wireValues: ReportFilterValues = {};
       for (const definition of definitions) {
         wireValues[definition.name] = toWireValue(definition, values[definition.name]);
@@ -95,7 +95,8 @@ function ReportFilters({ selectedReport, filtersJson, supportsPdf = false, runni
                   valueLabel={searchLabels[definition.name]}
                   onChange={(option) => selectSearchOption(definition.name, option)}
                   useOptions={SEARCH_PICKER_SOURCES[definition.source]}
-                  placeholder={t('reports.all')}
+                  placeholder={definition.required ? undefined : t('reports.all')}
+                  errorMsg={errors[definition.name]}
                 />
               </ArgonBox>
             ) : definition.source ? (
@@ -107,8 +108,10 @@ function ReportFilters({ selectedReport, filtersJson, supportsPdf = false, runni
                 label={label(definition)}
                 value={values[definition.name] || ''}
                 numericValue={false}
-                allowEmpty
-                placeholder={t('reports.all')}
+                allowEmpty={!definition.required}
+                placeholder={definition.required ? undefined : t('reports.all')}
+                required={definition.required}
+                errorMsg={errors[definition.name]}
               />
             ) : (
               <CustomTextField
@@ -123,6 +126,7 @@ function ReportFilters({ selectedReport, filtersJson, supportsPdf = false, runni
                       : 'text'
                 }
                 fullWidth
+                required={definition.required}
                 value={values[definition.name] || ''}
                 errorMsg={errors[definition.name]}
                 onChange={handleChange} />

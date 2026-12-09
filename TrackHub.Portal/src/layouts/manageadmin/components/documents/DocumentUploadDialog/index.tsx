@@ -80,7 +80,7 @@ function DocumentUploadDialog({ open, setOpen, onUpload, categories = [], replac
     if (!replaceMode && categoryOptions.length === 0) return;
     const required = replaceMode ? [] : ['category'];
     if (!validate(required) || !file) {
-      if (!file) setErrors({ ...errors, file: t('validation.required', { field: 'file' }) });
+      if (!file) setErrors({ ...errors, file: t('validation.requiredField') });
       return;
     }
     await onUpload({

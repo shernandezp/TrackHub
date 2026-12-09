@@ -34,7 +34,7 @@ interface TransporterFormDialogProps {
 
 function TransporterFormDialog({ open, setOpen, handleSubmit, values, handleChange, errors }: TransporterFormDialogProps) {
   const { t } = useTranslation();
-  const translatedTypes = transporterTypes.map(type => ({
+  const translatedTypes = transporterTypes.filter(type => type.value !== 0).map(type => ({
     ...type,
     label: t(`transporterTypes.${type.label.toLowerCase()}` as 'transporterTypes.car')
   }));
@@ -71,7 +71,6 @@ function TransporterFormDialog({ open, setOpen, handleSubmit, values, handleChan
             required
             errorMsg={errors.transporterTypeId}
           />
-          {errors.transporterTypeId && <p>{errors.transporterTypeId}</p>}
 
         </form>
       </FormDialog>

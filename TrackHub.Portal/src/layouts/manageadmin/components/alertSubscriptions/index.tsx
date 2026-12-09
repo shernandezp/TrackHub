@@ -14,7 +14,7 @@
 *  limitations under the License.
 */
 
-import { useContext, useEffect, useState } from 'react';
+import { useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import Icon from '@mui/material/Icon';
@@ -43,13 +43,14 @@ import { notifyApiError } from "api/core/errors";
 import { LoadingContext } from 'LoadingContext';
 import { validateEmail } from 'utils/validationUtils';
 import { toCamelCase } from 'utils/stringUtils';
+import { useUserLookup } from 'queries/users';
+import { useStaffNames } from 'queries/staff';
 import {
   NOTIFICATIONS_FEATURE_KEY,
   NOTIFICATIONS_EMAIL_FEATURE_KEY,
   NOTIFICATIONS_WHATSAPP_FEATURE_KEY,
 } from 'utils/notificationsCatalog';
 
-const GUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Light phone check for WhatsApp contacts: optional +, 7–15 digits.
 const PHONE_PATTERN = /^\+?\d{7,15}$/;
 
@@ -82,6 +83,19 @@ function ManageAlertSubscriptions() {
   const [pageLength, setPageLength] = useState(0);
   const { page, setPage, params } = useServerList(PAGE_SIZE);
   useClampPage(page, PAGE_SIZE, totalCount, setPage);
+  const [principalLabel, setPrincipalLabel] = useState<string | null>(null);
+  const [editing, setEditing] = useState<AlertSubscription | null>(null);
+  const usersQuery = useUserLookup({ enabled: expanded });
+  const staffIds = useMemo(
+    () => [...new Set(subscriptions.filter((s) => s.principalType === 'Staff').map((s) => s.principalId))],
+    [subscriptions]
+  );
+  const staffQuery = useStaffNames(staffIds);
+  const principalName = (subscription: AlertSubscription): string =>
+    (subscription.principalType === 'Staff'
+      ? staffQuery.data?.find((staff) => staff.staffId === subscription.principalId)?.name
+      : usersQuery.data?.find((user) => user.userId === subscription.principalId)?.username)
+    ?? subscription.principalId.substring(0, 8);
 
   const loadSubscriptions = async () => {
     setLoading(true);
@@ -108,6 +122,8 @@ function ManageAlertSubscriptions() {
 
   const handleAddClick = () => {
     setValues({ enabled: true, eventTypeFilter: ALL_EVENTS });
+    setPrincipalLabel(null);
+    setEditing(null);
     setErrors({});
   };
 
@@ -121,15 +137,14 @@ function ManageAlertSubscriptions() {
       contact: subscription.contact || '',
       enabled: subscription.enabled,
     });
+    setPrincipalLabel(null);
+    setEditing(subscription);
     setErrors({});
     setOpen(true);
   };
 
   const validateExtra = (): boolean => {
     const extra: Record<string, string> = {};
-    if (values.principalId && !GUID_PATTERN.test(values.principalId.trim())) {
-      extra.principalId = t('alertSubscriptions.invalidPrincipalId');
-    }
     const contact = (values.contact || '').trim();
     if (contact) {
       if (values.channel === 'Email' && !validateEmail(contact)) {
@@ -153,7 +168,7 @@ function ManageAlertSubscriptions() {
       const subscription = {
         accountId: account.accountId,
         principalType: values.principalType,
-        principalId: values.principalId?.trim(),
+        principalId: values.principalId,
         eventTypeFilter: values.eventTypeFilter && values.eventTypeFilter !== ALL_EVENTS
           ? values.eventTypeFilter
           : null,
@@ -225,7 +240,7 @@ function ManageAlertSubscriptions() {
                   : t('alertSubscriptions.user')}
               </TextCell>
             ),
-            principalId: <TextCell>{(subscription.principalId || '').substring(0, 8)}</TextCell>,
+            principalId: <TextCell>{principalName(subscription)}</TextCell>,
             eventType: <TextCell>{eventLabel(subscription.eventTypeFilter)}</TextCell>,
             channel: (
               <TextCell>
@@ -273,6 +288,8 @@ function ManageAlertSubscriptions() {
         errors={errors}
         emailEnabled={emailEnabled}
         whatsAppEnabled={whatsAppEnabled}
+        principalLabel={principalLabel ?? (editing && values.principalId === editing.principalId ? principalName(editing) : null)}
+        onPrincipalLabelChange={setPrincipalLabel}
       />
       <ConfirmDialog
         open={confirm.open}

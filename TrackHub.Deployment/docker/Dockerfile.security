@@ -31,13 +31,13 @@ COPY TrackHubSecurity/tests/Application.UnitTests/Application.UnitTests.csproj T
 COPY TrackHubSecurity/tests/Infrastructure.UnitTests/Infrastructure.UnitTests.csproj TrackHubSecurity/tests/Infrastructure.UnitTests/
 COPY TrackHubSecurity/tests/Web.UnitTests/Web.UnitTests.csproj TrackHubSecurity/tests/Web.UnitTests/
 
-RUN --mount=type=cache,id=nuget,target=/root/.nuget/packages dotnet restore TrackHubSecurity/src/Web/Web.csproj
+RUN --mount=type=cache,id=nuget,target=/root/.nuget/packages,sharing=locked dotnet restore TrackHubSecurity/src/Web/Web.csproj
 
 # Then the sources.
 COPY TrackHubCommon/ TrackHubCommon/
 COPY TrackHubSecurity/ TrackHubSecurity/
 
-RUN --mount=type=cache,id=nuget,target=/root/.nuget/packages dotnet publish TrackHubSecurity/src/Web/Web.csproj -c Release -o /app/publish
+RUN --mount=type=cache,id=nuget,target=/root/.nuget/packages,sharing=locked dotnet publish TrackHubSecurity/src/Web/Web.csproj -c Release -o /app/publish
 
 FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS runtime
 WORKDIR /app

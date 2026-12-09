@@ -74,7 +74,7 @@ public class GetStaffOptionsQueryHandler(IStaffMemberReader reader, IUserReader 
         var caller = await userReader.GetUserAsync(UserId, cancellationToken);
         var (skip, take) = PageRequest.Clamp(request.Skip, request.Take);
         var page = await reader.GetStaffMembersByAccountAsync(caller.AccountId, request.Search, null, skip, take, cancellationToken);
-        return new StaffOptionsPageVm([.. page.Items.Select(d => new StaffLookupVm(d.StaffId, d.Name, d.Active))], page.TotalCount);
+        return new StaffOptionsPageVm([.. page.Items.Select(d => new StaffLookupVm(d.StaffId, d.Name, d.Active, d.EmployeeCode))], page.TotalCount);
     }
 }
 

@@ -61,7 +61,6 @@ function AccountStatusDialog({ open, setOpen, handleSubmit, values, handleChange
           required
           errorMsg={errors.targetStatus}
         />
-        {errors.targetStatus && <p>{errors.targetStatus}</p>}
 
         <CustomTextField
           margin="dense"

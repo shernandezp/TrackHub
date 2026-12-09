@@ -60,7 +60,7 @@ export interface TableAccordionProps {
    * Language-independent handle rendered as `data-testid="section-<key>"`: screens stack many
    * structurally identical sections, so e2e tests need one that does not move with locale or order.
    */
-  sectionKey?: string;
+  sectionKey: string;
   expanded: boolean;
   showAddIcon?: boolean;
   setOpen?: (open: boolean) => void;
@@ -89,7 +89,7 @@ const TableAccordion = ({
 
   const nav = useContext(SectionNavContext);
   const group = useContext(SectionGroupContext);
-  const navKey = sectionKey ?? title;
+  const navKey = sectionKey;
   const register = nav?.register;
   const unregister = nav?.unregister;
   const selected = nav?.active === navKey;
@@ -146,7 +146,7 @@ const TableAccordion = ({
       onChange={() => setExpanded(!expanded)}
       slots={{ heading: "div" }}
       sx={accordionSx}
-      data-testid={sectionKey ? `section-${sectionKey}` : undefined}
+      data-testid={`section-${sectionKey}`}
     >
       <AccordionSummary
         component="div"
@@ -154,7 +154,7 @@ const TableAccordion = ({
         aria-controls={`${title}-content`}
         id={`${title}-header`}
         sx={summarySx}
-        data-testid={sectionKey ? `section-${sectionKey}-header` : undefined}
+        data-testid={`section-${sectionKey}-header`}
       >
         <ArgonBox display="flex" alignItems="center" justifyContent="space-between" width="100%">
           <ArgonTypography variant="h6" fontWeight="medium">
@@ -167,7 +167,7 @@ const TableAccordion = ({
                 color="primary"
                 onClick={handleOpen}
                 aria-label={t("generic.add", { defaultValue: "Add" })}
-                data-testid={sectionKey ? `section-${sectionKey}-add` : undefined}
+                data-testid={`section-${sectionKey}-add`}
                 sx={{ mr: 1 }}
               >
                 <AddIcon fontSize="small" />

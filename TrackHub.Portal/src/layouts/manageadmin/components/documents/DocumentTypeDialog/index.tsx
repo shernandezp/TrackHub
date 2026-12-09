@@ -37,9 +37,10 @@ interface DocumentTypeDialogProps {
   values: DocumentTypeFormValues;
   handleChange: FormChangeHandler;
   errors: Record<string, string>;
+  editing?: boolean;
 }
 
-function DocumentTypeDialog({ open, setOpen, handleSubmit, values, handleChange, errors }: DocumentTypeDialogProps) {
+function DocumentTypeDialog({ open, setOpen, handleSubmit, values, handleChange, errors, editing = false }: DocumentTypeDialogProps) {
   const { t } = useTranslation();
 
   return (
@@ -47,7 +48,7 @@ function DocumentTypeDialog({ open, setOpen, handleSubmit, values, handleChange,
       <form>
         <CustomTextField
           autoFocus margin="dense" name="category" id="category" label={t('documentManagement.category')} type="text" fullWidth
-          value={values.category || ''} onChange={handleChange} required errorMsg={errors.category}
+          value={values.category || ''} onChange={handleChange} required errorMsg={errors.category} disabled={editing}
         />
         <CustomTextField
           margin="normal" name="displayName" id="displayName" label={t('documentManagement.displayTitle')} type="text" fullWidth

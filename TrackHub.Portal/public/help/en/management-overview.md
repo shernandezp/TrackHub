@@ -33,7 +33,7 @@ A **section list** on the left names every section under its group; the section 
 ### Account & Subscription
 
 - **Account** — your account's **Name**, **Description**, **Type** and **Modified** date. **Edit** opens **Account Details**, where you change the name, the description and the **Time zone**. Every date TrackHub works out for your account — "today", daily totals, report ranges — is read in that time zone.
-- **Branding** — **Display Name**, **Logo Document**, **Primary Color** (with a live **Preview**), and **Report / Export Header**.
+- **Branding** — **Display Name**, **Logo** (an uploaded image), **Primary Color** (with a live **Preview**), and **Report / Export Header**.
 - **Account Features** — a read-only list of the features switched on for your account. See the [Feature catalogue](topic:feature-catalog).
 - **Holiday Calendar** — your company's holidays, year by year. Pick the **Year**, add each holiday with its **Date** and **Name**, and press **Save year**. Saving replaces the whole year, so add Sundays too if your company treats them as holidays.
 

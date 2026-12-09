@@ -57,7 +57,7 @@ public sealed partial class UpdateAccountBrandingValidator : AbstractValidator<U
         RuleFor(x => x.Branding)
             .MustAsync(async (b, ct) => !b.LogoDocumentId.HasValue
                 || await brandingReader.LogoDocumentBelongsToAccountAsync(b.AccountId, b.LogoDocumentId.Value, ct))
-            .WithMessage("The logo document must be an AccountBranding document owned by the same account.")
+            .WithMessage("The logo must be a PNG, JPEG or WebP image uploaded to this account's branding.")
             .OverridePropertyName("Branding.LogoDocumentId");
     }
 

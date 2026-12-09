@@ -19,6 +19,9 @@ import { useTranslation } from 'react-i18next';
 import FormDialog from "controls/Dialogs/FormDialog";
 import CustomTextField from 'controls/Dialogs/CustomTextField';
 import type { FormChangeHandler } from 'controls/Dialogs/useForm';
+import SearchSelect from 'edition/SearchSelect';
+import type { SearchOption } from 'edition/SearchSelect';
+import { useAccountOptions, useAccountUserOptions } from 'edition/pickerOptions';
 import type { SupportGrantFormValues } from 'layouts/systemadmin/components/accountSupportGrants';
 
 interface SupportGrantDialogProps {
@@ -28,9 +31,13 @@ interface SupportGrantDialogProps {
   values: SupportGrantFormValues;
   handleChange: FormChangeHandler;
   errors: Record<string, string>;
+  labels: Partial<Record<SupportGrantPick, string>>;
+  onSelect: (name: SupportGrantPick, option: SearchOption | null) => void;
 }
 
-function SupportGrantDialog({ open, setOpen, handleSubmit, values, handleChange, errors }: SupportGrantDialogProps) {
+export type SupportGrantPick = 'accountId' | 'supportUserId';
+
+function SupportGrantDialog({ open, setOpen, handleSubmit, values, handleChange, errors, labels, onSelect }: SupportGrantDialogProps) {
   const { t } = useTranslation();
 
   return (
@@ -41,29 +48,22 @@ function SupportGrantDialog({ open, setOpen, handleSubmit, values, handleChange,
       setOpen={setOpen}
       maxWidth="md">
       <form>
-        <CustomTextField
-          autoFocus
-          margin="dense"
-          name="accountId"
+        <SearchSelect
           id="accountId"
           label={t('account.title')}
-          type="text"
-          fullWidth
-          value={values.accountId || ''}
-          onChange={handleChange}
-          required
+          value={values.accountId || null}
+          valueLabel={labels.accountId}
+          useOptions={useAccountOptions}
+          onChange={(option) => onSelect('accountId', option)}
           errorMsg={errors.accountId}
         />
-        <CustomTextField
-          margin="normal"
-          name="supportUserId"
+        <SearchSelect
           id="supportUserId"
           label={t('supportGrants.supportUserId')}
-          type="text"
-          fullWidth
-          value={values.supportUserId || ''}
-          onChange={handleChange}
-          required
+          value={values.supportUserId || null}
+          valueLabel={labels.supportUserId}
+          useOptions={useAccountUserOptions}
+          onChange={(option) => onSelect('supportUserId', option)}
           errorMsg={errors.supportUserId}
         />
         <CustomTextField

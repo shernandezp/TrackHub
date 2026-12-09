@@ -33,7 +33,7 @@ Una **lista de secciones** a la izquierda nombra cada sección bajo su grupo; la
 ### Cuenta y Suscripción
 
 - **Cuenta** — el **Nombre**, la **Descripción**, el **Tipo** y la fecha **Modificado** de su cuenta. **Editar** abre **Detalle de la Cuenta**, donde cambia el nombre, la descripción y la **Zona horaria**. Toda fecha que TrackHub calcula para su cuenta — "hoy", totales diarios, rangos de reportes — se interpreta en esa zona horaria.
-- **Personalización** — **Nombre para Mostrar**, **Documento del Logo**, **Color Primario** (con **Vista Previa**) y **Encabezado de Reporte / Exportación**.
+- **Personalización** — **Nombre para Mostrar**, **Logo** (una imagen cargada), **Color Primario** (con **Vista Previa**) y **Encabezado de Reporte / Exportación**.
 - **Funcionalidades de Cuenta** — una lista de solo lectura de las funcionalidades activadas para su cuenta. Vea el [Catálogo de funcionalidades](topic:feature-catalog).
 - **Calendario de Festivos** — los festivos de su empresa, año por año. Elija el **Año**, agregue cada festivo con su **Fecha** y su **Nombre**, y presione **Guardar año**. Al guardar se reemplaza el año completo, así que agregue también los domingos si su empresa los trata como festivos.
 

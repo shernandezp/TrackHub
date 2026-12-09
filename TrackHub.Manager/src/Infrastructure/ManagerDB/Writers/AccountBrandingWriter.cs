@@ -17,6 +17,7 @@ using Common.Application.Interfaces;
 using TrackHub.Manager.Domain.Constants;
 using TrackHub.Manager.Infrastructure.Entities;
 using TrackHub.Manager.Infrastructure.Interfaces;
+using TrackHub.Manager.Infrastructure.ManagerDB.Readers;
 
 namespace TrackHub.Manager.Infrastructure.ManagerDB.Writers;
 
@@ -39,6 +40,19 @@ public sealed class AccountBrandingWriter(IApplicationDbContext context, ICurren
         var existing = await Context.AccountBrandings
             .AsTracking()
             .FirstOrDefaultAsync(b => b.AccountId == accountId, cancellationToken);
+
+        // A replaced logo, and an upload abandoned for a day, are referenced by nothing.
+        var previousLogoId = existing?.LogoDocumentId;
+        var abandonedBefore = DateTimeOffset.UtcNow.AddDays(-1);
+        var unreferenced = await Context.Documents.AsTracking()
+            .Where(d => d.AccountId == accountId && d.OwnerEntityType == AccountBrandingReader.BrandingDocumentOwnerType
+                && d.DocumentId != branding.LogoDocumentId && d.Status != DocumentStatuses.Deleted
+                && (d.DocumentId == previousLogoId || d.Created < abandonedBefore))
+            .ToListAsync(cancellationToken);
+        foreach (var document in unreferenced)
+        {
+            document.Status = DocumentStatuses.Deleted;
+        }
 
         string? oldValuesJson;
         if (existing is null)

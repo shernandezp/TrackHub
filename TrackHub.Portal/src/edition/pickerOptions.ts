@@ -16,7 +16,7 @@
 
 import { useUsersByAccount } from 'queries/users';
 import { useTransportersByAccount, useTransportersByUser } from 'queries/transporters';
-import { useUnassignedSynchronizedDevices } from 'queries/devices';
+import { useDevicesByAccount, useUnassignedSynchronizedDevices } from 'queries/devices';
 import { useGroups } from 'queries/groups';
 import { usePointsOfInterestByAccount } from 'queries/pointsOfInterest';
 import { useAccounts } from 'queries/accounts';
@@ -50,6 +50,14 @@ export const useAccountTransporterOptions: SearchOptionsHook = (search, take) =>
   const { data, isFetching } = useTransportersByAccount(pageParams(search, take));
   return {
     options: (data?.items ?? []).map((transporter) => ({ value: transporter.transporterId, label: transporter.name })),
+    loading: isFetching,
+  };
+};
+
+export const useAccountDeviceOptions: SearchOptionsHook = (search, take) => {
+  const { data, isFetching } = useDevicesByAccount(pageParams(search, take));
+  return {
+    options: (data?.items ?? []).map((device) => ({ value: device.deviceId, label: device.name, detail: device.serial })),
     loading: isFetching,
   };
 };
@@ -98,7 +106,7 @@ export const accountStaffOptions =
     return {
       options: (data?.items ?? [])
         .filter((staff) => !activeOnly || staff.active)
-        .map((staff) => ({ value: staff.staffId, label: staff.name })),
+        .map((staff) => ({ value: staff.staffId, label: staff.name, detail: staff.employeeCode ?? undefined })),
       loading: isFetching,
     };
   };
@@ -106,7 +114,7 @@ export const accountStaffOptions =
 export const useStaffOperationsOptions: SearchOptionsHook = (search, take) => {
   const { data, isFetching } = useStaffOptions(pageParams(search, take));
   return {
-    options: (data?.items ?? []).map((staff) => ({ value: staff.staffId, label: staff.name })),
+    options: (data?.items ?? []).map((staff) => ({ value: staff.staffId, label: staff.name, detail: staff.employeeCode ?? undefined })),
     loading: isFetching,
   };
 };

@@ -237,7 +237,7 @@ public sealed class StaffMemberReader(IApplicationDbContext context, ICurrentPri
         return await query
             .OrderBy(x => x.Name).ThenBy(x => x.StaffId)
             .Take(fetchSize)
-            .Select(x => new StaffLookupVm(x.StaffId, x.Name, x.Active))
+            .Select(x => new StaffLookupVm(x.StaffId, x.Name, x.Active, x.EmployeeCode))
             .ToListAsync(cancellationToken);
     }
 }

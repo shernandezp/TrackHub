@@ -115,7 +115,7 @@ test.describe('spanish', () => {
     await groups.form.save();
 
     await expect(groups.form.error('name')).toHaveText(
-      t('validation.required', { field: 'name' })
+      t('validation.requiredField')
     );
     expect(await leakedKeys(page)).toEqual([]);
     await groups.form.cancel();

@@ -138,7 +138,6 @@ function OperatorFormDialog({ open, setOpen, handleSubmit, values, handleChange,
             required
             errorMsg={errors.protocolTypeId}
           />
-          {errors.protocolTypeId && <p>{errors.protocolTypeId}</p>}
           {minPositionIntervalSeconds > 0 && (
             <Alert severity="info" sx={{ mt: 1 }}>
               {t('operator.providerPositionLimit', { seconds: minPositionIntervalSeconds })}

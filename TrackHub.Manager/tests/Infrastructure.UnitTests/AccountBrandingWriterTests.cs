@@ -1,5 +1,6 @@
 using Common.Application.Interfaces;
 using Moq;
+using TrackHub.Manager.Domain.Constants;
 using TrackHub.Manager.Domain.Records;
 using TrackHub.Manager.Infrastructure;
 using TrackHub.Manager.Infrastructure.Entities;
@@ -77,6 +78,52 @@ public class AccountBrandingWriterTests
         Assert.That(branding.AccountId, Is.EqualTo(accountId));
         Assert.That(branding.PrimaryColor, Is.EqualTo(AccountBrandingReader.DefaultPrimaryColor));
         Assert.That(branding.DisplayName, Is.EqualTo("Acme")); // defaults to the account name
+    }
+
+    private static async Task<Document> SeedLogoAsync(ApplicationDbContext context, Guid accountId, DateTimeOffset created, string contentType = "image/png")
+    {
+        var doc = new Document(accountId, AccountBrandingReader.BrandingDocumentOwnerType, accountId.ToString(),
+            "User", "u", "local", "key", contentType, 10, "hash", "internal", DocumentStatuses.Active, null, "account", "clean")
+        { Created = created };
+        await context.Documents.AddAsync(doc);
+        await context.SaveChangesAsync(CancellationToken.None);
+        return doc;
+    }
+
+    [Test]
+    public async Task UpsertBrandingAsync_RetiresTheReplacedLogoAndAbandonedUploads_KeepsAFreshOne()
+    {
+        await using var context = NewContext(nameof(UpsertBrandingAsync_RetiresTheReplacedLogoAndAbandonedUploads_KeepsAFreshOne));
+        var accountId = await SeedAccountAsync(context);
+        var writer = new AccountBrandingWriter(context, Principal(accountId));
+        var now = DateTimeOffset.UtcNow;
+        var first = await SeedLogoAsync(context, accountId, now);
+        await writer.UpsertBrandingAsync(new AccountBrandingDto(accountId, "Acme", first.DocumentId, "#1A73E8", null), CancellationToken.None);
+        var second = await SeedLogoAsync(context, accountId, now);
+        var abandoned = await SeedLogoAsync(context, accountId, now.AddDays(-2));
+        var pending = await SeedLogoAsync(context, accountId, now);
+
+        await writer.UpsertBrandingAsync(new AccountBrandingDto(accountId, "Acme", second.DocumentId, "#1A73E8", null), CancellationToken.None);
+
+        string StatusOf(Document d) => context.Documents.Single(x => x.DocumentId == d.DocumentId).Status;
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(StatusOf(first), Is.EqualTo(DocumentStatuses.Deleted));
+            Assert.That(StatusOf(abandoned), Is.EqualTo(DocumentStatuses.Deleted));
+            Assert.That(StatusOf(second), Is.EqualTo(DocumentStatuses.Active));
+            Assert.That(StatusOf(pending), Is.EqualTo(DocumentStatuses.Active));
+        }
+    }
+
+    [Test]
+    public async Task LogoDocumentBelongsToAccountAsync_RefusesFormatsTheRendererCannotDecode()
+    {
+        await using var context = NewContext(nameof(LogoDocumentBelongsToAccountAsync_RefusesFormatsTheRendererCannotDecode));
+        var accountId = await SeedAccountAsync(context);
+        var svg = await SeedLogoAsync(context, accountId, DateTimeOffset.UtcNow, "image/svg+xml");
+        var reader = new AccountBrandingReader(context, Principal(accountId));
+
+        Assert.That(await reader.LogoDocumentBelongsToAccountAsync(accountId, svg.DocumentId, CancellationToken.None), Is.False);
     }
 
     [Test]

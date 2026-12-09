@@ -35,7 +35,8 @@ public static class NotificationRuleContractRules
         }
 
         validator.RuleFor(x => selector(x).RuleKey).NotEmpty().MaximumLength(255).OverridePropertyName("RuleKey");
-        validator.RuleFor(x => selector(x).RuleType).NotEmpty().MaximumLength(255).OverridePropertyName("RuleType");
+        validator.RuleFor(x => selector(x).RuleType).Equal(NotificationRuleTypes.Notifications).OverridePropertyName("RuleType")
+            .WithMessage("A notification rule is of type Notifications.");
         validator.RuleFor(x => selector(x).TriggerEvent).NotEmpty().MaximumLength(255).Must(AlertEventTypes.All.Contains).OverridePropertyName("TriggerEvent")
             .WithMessage("triggerEvent must be one of the platform alert event types.");
         validator.RuleFor(x => selector(x).ChannelsJson).Must(BeValidChannels).OverridePropertyName("ChannelsJson")

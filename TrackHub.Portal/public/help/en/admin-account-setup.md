@@ -32,7 +32,8 @@ Passwords must be at least **8 characters** with **an uppercase letter, a lowerc
 Open **Account Management → Account & Subscription → Branding**.
 
 - **Display Name** — the name that represents your account. This is the one branding field with a visible effect elsewhere: it appears at the top of **PDF report exports**, and on the status screen if your account is ever suspended. Set it to your organisation's name.
-- **Logo Document**, **Primary Color**, and **Report / Export Header** — these are stored for future use. In the current release they do not yet change the portal's appearance or the content of your exports, so do not promise colleagues a branded theme on the strength of them.
+- **Logo** — upload a PNG, JPEG or WebP image. It is stored for future use, like the two settings below.
+- **Primary Color** and **Report / Export Header** — these are stored for future use. In the current release they do not yet change the portal's appearance or the content of your exports, so do not promise colleagues a branded theme on the strength of them.
 
 Press **Save**.
 

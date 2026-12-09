@@ -276,7 +276,13 @@ export async function getStaffLookup(search?: string | null, staffIds?: string[]
   return data.staffLookup;
 }
 
+/** Every staff member's picker fields (id, name, active, employee code): the operational read, not the HR record. */
+export async function getAllStaffOptions(options?: RequestOptions): Promise<StaffLookup[]> {
+  return fetchAllPages(async (skip, take) => (await getStaffOptions({ skip, take }, options)).items);
+}
+
 /** The account's staff, active or not, for the staff-operations pickers (StaffOperations/Read). */
+
 export async function getStaffOptions(params: ListParams = {}, options?: RequestOptions): Promise<Page<StaffLookup>> {
   const data = await executeGraphQL('manager', GetStaffOptionsDocument, {
     search: params.search || null,

@@ -135,11 +135,13 @@ function GeofenceManager() {
         fieldErrors.dwellThresholdMinutes = t('geofence.validation.dwellRange');
       }
     }
-    // For existing circles the radius comes from the (editable) dialog field, so
-    // validate it up front. New circles get their radius from the map drag and
-    // are bounds-checked server-side.
-    if (!values.new && values.shape === 'circle') {
-      const radius = Number(values.circleRadiusMeters);
+    // A radius typed in the dialog wins over the one dragged on the map; a new circle with the
+    // field left blank keeps the dragged radius.
+    const typedRadius = values.circleRadiusMeters === undefined || values.circleRadiusMeters === null || values.circleRadiusMeters === ''
+      ? null
+      : Number(values.circleRadiusMeters);
+    if (values.shape === 'circle' && (!values.new || typedRadius !== null)) {
+      const radius = Number(typedRadius);
       if (!Number.isFinite(radius) || radius < 10 || radius > 100000) {
         fieldErrors.circleRadiusMeters = t('geofence.validation.radiusRange');
       }
@@ -158,14 +160,14 @@ function GeofenceManager() {
         // leaflet-editable commits a circle on a single click (radius 0). Reject
         // a degenerate radius here instead of letting it fall through to the
         // polygon save path (which dereferences an undefined geom and throws).
-        const radius = Number(result.radiusMeters);
+        const radius = typedRadius ?? Number(result.radiusMeters);
         if (!Number.isFinite(radius) || radius < 10 || radius > 100000) {
           setErrors({ circleRadiusMeters: t('geofence.validation.radiusRange') });
           setOpen(true);
           return;
         }
         next.circleCenter = result.center ? { latitude: result.center.lat, longitude: result.center.lng } : null;
-        next.circleRadiusMeters = result.radiusMeters ?? null;
+        next.circleRadiusMeters = radius;
         next.geom = undefined;
       } else {
         next.geom = { srid: 4326, coordinates: result.latlngs.map(coord => ({ latitude: coord.lat, longitude: coord.lng })) };

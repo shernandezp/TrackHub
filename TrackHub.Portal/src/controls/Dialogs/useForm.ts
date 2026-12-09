@@ -84,7 +84,7 @@ function useForm<T extends object>(initialValues: T | (() => T)): UseFormResult<
       switch (type) {
         case 'select-one':
           if (value === '0') {
-            newErrors[field] = t('validation.selectValue', { field });
+            newErrors[field] = t('validation.selectField');
           }
           break;
         case 'email':
@@ -99,7 +99,7 @@ function useForm<T extends object>(initialValues: T | (() => T)): UseFormResult<
           break;
         default:
           if (!value || value === '') {
-            newErrors[field] = t('validation.required', { field });
+            newErrors[field] = t('validation.requiredField');
           }
       }
     }

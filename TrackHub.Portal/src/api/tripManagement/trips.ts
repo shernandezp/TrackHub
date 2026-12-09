@@ -54,6 +54,7 @@ import {
   GetTripTimelineDocument,
   GetTripRouteReplayDocument,
   GetTollVehicleClassesDocument,
+  GetTransporterTollClassesDocument,
   GetTollStationsDocument,
   GetTollStationDetailDocument,
   EstimateTollsDocument,
@@ -205,6 +206,11 @@ export async function getTripRouteReplay(
     maxPoints: maxPoints ?? null,
   }, options);
   return data.tripRouteReplay;
+}
+
+export async function getTransporterTollClasses(options?: RequestOptions): Promise<TransporterTollClass[]> {
+  const data = await executeGraphQL('tripManagement', GetTransporterTollClassesDocument, undefined, options);
+  return data.transporterTollClasses;
 }
 
 export async function getTollVehicleClasses(options?: RequestOptions): Promise<TollVehicleClass[]> {

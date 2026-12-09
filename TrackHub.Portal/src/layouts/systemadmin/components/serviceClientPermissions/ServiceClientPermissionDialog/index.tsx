@@ -20,6 +20,9 @@ import FormDialog from "controls/Dialogs/FormDialog";
 import CustomTextField from 'controls/Dialogs/CustomTextField';
 import CustomCheckbox from 'controls/Dialogs/CustomCheckbox';
 import type { FormChangeHandler } from 'controls/Dialogs/useForm';
+import SearchSelect from 'edition/SearchSelect';
+import type { SearchOption } from 'edition/SearchSelect';
+import { useAccountOptions } from 'edition/pickerOptions';
 import type { ServiceClientPermissionFormValues } from 'layouts/systemadmin/components/serviceClientPermissions';
 
 interface ServiceClientPermissionDialogProps {
@@ -29,9 +32,11 @@ interface ServiceClientPermissionDialogProps {
   values: ServiceClientPermissionFormValues;
   handleChange: FormChangeHandler;
   errors: Record<string, string>;
+  accountLabel?: string;
+  onAccountChange: (option: SearchOption | null) => void;
 }
 
-function ServiceClientPermissionDialog({ open, setOpen, handleSubmit, values, handleChange, errors }: ServiceClientPermissionDialogProps) {
+function ServiceClientPermissionDialog({ open, setOpen, handleSubmit, values, handleChange, errors, accountLabel, onAccountChange }: ServiceClientPermissionDialogProps) {
   const { t } = useTranslation();
 
   return (
@@ -109,15 +114,14 @@ function ServiceClientPermissionDialog({ open, setOpen, handleSubmit, values, ha
           value={values.active !== false}
           handleChange={handleChange}
           label={t('serviceClientPermissions.active')} />
-        <CustomTextField
-          margin="normal"
-          name="accountId"
+        <SearchSelect
           id="accountId"
           label={t('serviceClientPermissions.account')}
-          type="text"
-          fullWidth
-          value={values.accountId || ''}
-          onChange={handleChange}
+          value={values.accountId || null}
+          valueLabel={accountLabel}
+          placeholder={t('serviceClientPermissions.allAccounts')}
+          useOptions={useAccountOptions}
+          onChange={onAccountChange}
           errorMsg={errors.accountId}
         />
         <CustomTextField

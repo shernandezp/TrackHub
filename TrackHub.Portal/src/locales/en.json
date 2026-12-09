@@ -70,7 +70,10 @@
   "branding": {
     "title": "Branding",
     "displayName": "Display Name",
-    "logoDocumentId": "Logo Document",
+    "logo": "Logo",
+    "logoSet": "A logo is set.",
+    "noLogo": "No logo uploaded.",
+    "removeLogo": "Remove logo",
     "primaryColor": "Primary Color",
     "reportHeader": "Report / Export Header",
     "preview": "Preview",
@@ -389,7 +392,7 @@
     "create": "Create Subscription",
     "update": "Update Subscription",
     "principalType": "Recipient Type",
-    "principalId": "Recipient Id",
+    "principalId": "Recipient",
     "user": "User",
     "staff": "Staff",
     "eventType": "Event Type",
@@ -399,7 +402,6 @@
     "enabled": "Enabled",
     "deleteTitle": "Delete Subscription",
     "deleteMessage": "Are you sure you want to delete this subscription?",
-    "invalidPrincipalId": "The recipient id must be a valid GUID",
     "invalidContact": "The contact does not match the selected channel format"
   },
   "notificationDeliveries": {
@@ -458,18 +460,12 @@
   },
   "publicLinks": {
     "title": "Public Links",
-    "create": "Create Public Link",
+    "createdFromResource": "Links are created from what they share: Share on a document, or Share on a trip.",
     "revoke": "Revoke Public Link",
-    "token": "Public Link Token",
-    "tokenWarning": "Copy this token now. It will not be shown again.",
     "resource": "Resource",
-    "resourceType": "Resource Type",
-    "resourceId": "Resource Id",
-    "scopes": "Scopes (comma separated)",
     "scopesHeader": "Scopes",
     "purpose": "Purpose",
     "expiresAt": "Expires At",
-    "revokedAt": "Revoked At",
     "revoked": "Revoked",
     "accessCount": "Access Count",
     "status": "Status"
@@ -540,6 +536,7 @@
       }
     },
     "noDocumentTypes": "This account has no document types yet. Add one in the Document Types section first.",
+    "disableTypeConfirm": "Disable this document type? Documents already filed keep it, but it is no longer offered for new uploads.",
     "expiresAtKeepsCurrent": "Leave blank to keep the current expiry"
   },
   "supportGrants": {
@@ -558,6 +555,7 @@
     "approvedAt": "Approved At"
   },
   "errors": {
+    "clientUserTaken": "That user is already linked to another client. Pick a user without a client.",
     "unexpected": "The request could not be completed. Please try again.",
     "featureDisabled": "This feature is not enabled for your account.",
     "accountSuspended": "This account is not currently operational.",
@@ -606,6 +604,7 @@
     "positionHistoryLimitExceeded": "This history is too large to load at once. Choose a shorter period.",
     "unpagedReadLimitExceeded": "This list is too large to load in full. Narrow it with a filter or search.",
     "reportWindowInvalid": "The report period is invalid or longer than allowed. Choose a shorter range.",
+    "reportFilterRequired": "This report needs more filters. Fill in the required ones and try again.",
     "tripNotFound": "The trip could not be found.",
     "tripForbidden": "You do not have access to this trip.",
     "deliveryOutcomeRecorded": "This delivery already has a recorded outcome and can no longer be changed.",
@@ -781,6 +780,7 @@
     "dwellThresholdHelp": "1–10080 min",
     "radius": "Radius (m)",
     "radiusHelp": "10–100000 m",
+    "radiusHelpNew": "10–100000 m. Leave blank to keep the radius drawn on the map.",
     "center": "Center",
     "drawPolygon": "Draw polygon",
     "drawCircle": "Draw circle",
@@ -1307,8 +1307,9 @@
     "viewFullScreen": "View Fullscreen"
   },
   "validation": {
-    "selectValue": "Please select a value for the {{field}} field",
     "required": "Please fill the {{field}} field",
+    "requiredField": "This field is required",
+    "selectField": "Please select a value",
     "invalidEmail": "Please enter a valid email address",
     "passwordComplexity": "Password must be at least 8 characters and include an uppercase letter, a lowercase letter and a number",
     "fieldsMustMatch": "Fields must match"
@@ -2056,8 +2057,8 @@
       "required": "Required",
       "appliesHint": "The mapping applies to trips created from now on. Trips that already exist keep the class they were created with.",
       "saving": "Saving…",
-      "saved": "Saved in this session",
-      "savedHint": "Only the mappings written from this dialog are listed: the service does not yet expose a query to read the existing ones back.",
+      "none": "No toll class mappings yet.",
+      "appliesTo": "Vehicle type or vehicle",
       "noClasses": "There are no toll vehicle classes yet. A platform administrator has to define them in the toll catalog before a vehicle can be mapped."
     },
     "catalog": {

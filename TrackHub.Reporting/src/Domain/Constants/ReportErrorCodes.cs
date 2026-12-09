@@ -22,4 +22,5 @@ public static class ReportErrorCodes
     public const string UnsupportedFormat = "UNSUPPORTED_REPORT_FORMAT";
     public const string RowLimitExceeded = "REPORT_ROW_LIMIT_EXCEEDED";
     public const string WindowInvalid = "REPORT_WINDOW_INVALID";
+    public const string FilterRequired = "REPORT_FILTER_REQUIRED";
 }

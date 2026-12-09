@@ -20,8 +20,9 @@ namespace Common.Domain.Evidence;
 public static class PlatformDocumentCategories
 {
     public const string Pod = nameof(Pod);
+    public const string BrandingLogo = nameof(BrandingLogo);
 
     public static readonly IReadOnlySet<string> StaffUploadable = new HashSet<string>(StringComparer.Ordinal) { Pod };
 
-    public static readonly IReadOnlySet<string> All = StaffUploadable;
+    public static readonly IReadOnlySet<string> All = new HashSet<string>(StaffUploadable, StringComparer.Ordinal) { BrandingLogo };
 }

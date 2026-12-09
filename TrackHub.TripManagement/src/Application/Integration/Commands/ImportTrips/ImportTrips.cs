@@ -103,7 +103,7 @@ public sealed class ImportTripsCommandHandler(
             var assignable = await managerValidationClient.ValidateStaffAssignmentAsync(
                 effectiveStaffId, "Transporter", item.TransporterId, cancellationToken);
             if (!assignable)
-                throw new ForbiddenAccessException(Resources.Trips, Actions.Write, TripErrorCodes.StaffNotAssignable);
+                return new TripImportResultVm(item.ExternalReference, false, existing?.TripId, TripErrorCodes.StaffNotAssignable, "The staff member is not assignable to this unit.");
         }
 
         // A re-send updates only what the partner contract carries: an optional field the partner

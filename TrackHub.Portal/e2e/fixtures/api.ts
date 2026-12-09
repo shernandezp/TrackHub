@@ -322,12 +322,9 @@ export class ApiClient {
     return data.transporterLookupByAccount;
   }
 
-  async currentUserId(): Promise<string> {
-    const data = await this.gql<{ currentPrincipal: { userId: string } }>(
-      'manager',
-      'query { currentPrincipal { userId principalType } }'
-    );
-    return data.currentPrincipal.userId;
+  async currentUsername(): Promise<string> {
+    const data = await this.gql<{ currentUser: { username: string } }>('security', 'query { currentUser { username } }');
+    return data.currentUser.username;
   }
 }
 

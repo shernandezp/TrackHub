@@ -33,6 +33,8 @@ import {
 } from "queries/serviceClientPermissions";
 import type { ServiceClientPermission, ServiceClientPermissionDtoInput } from "api/security/serviceClientPermissions";
 import { LoadingContext } from 'LoadingContext';
+import type { SearchOption } from "edition/SearchSelect";
+import { useAllAccounts } from "queries/accounts";
 import { formatDateTime } from "utils/dateUtils";
 
 export interface ServiceClientPermissionFormValues {
@@ -68,6 +70,14 @@ function ManageServiceClientPermissions() {
   const [values, handleChange, setValues, setErrors, validate, errors] = useForm<ServiceClientPermissionFormValues>({});
 
   const permissionsQuery = useServiceClientPermissions({ enabled: expanded });
+  const { data: accounts } = useAllAccounts({ enabled: expanded });
+  const accountNames = new Map((accounts ?? []).map((account) => [account.accountId, account.name]));
+  const [accountLabel, setAccountLabel] = useState<string | undefined>();
+
+  const handleAccountChange = (option: SearchOption | null) => {
+    setValues((current) => ({ ...current, accountId: option?.value ?? null }));
+    setAccountLabel(option?.label);
+  };
   const permissions = permissionsQuery.data ?? [];
   const createPermission = useCreateServiceClientPermission();
   const updatePermission = useUpdateServiceClientPermission();
@@ -79,11 +89,13 @@ function ManageServiceClientPermissions() {
 
   const handleAddClick = () => {
     setValues({});
+    setAccountLabel(undefined);
     setErrors({});
   };
 
   const handleEditClick = (permission: ServiceClientPermission) => {
     setValues({ ...permission });
+    setAccountLabel(permission.accountId ? accountNames.get(permission.accountId) : undefined);
     setErrors({});
     setOpen(true);
   };
@@ -157,7 +169,7 @@ function ManageServiceClientPermissions() {
           ]}
           rows={permissions.map(p => ({
             client: <TextCell>{p.clientId}</TextCell>,
-            account: <TextCell>{p.accountId || t('serviceClientPermissions.allAccounts')}</TextCell>,
+            account: <TextCell>{p.accountId ? (accountNames.get(p.accountId) ?? p.accountId) : t('serviceClientPermissions.allAccounts')}</TextCell>,
             resource: <TextCell>{p.resource}</TextCell>,
             action: <TextCell>{p.action}</TextCell>,
             scope: <TextCell>{p.scope}</TextCell>,
@@ -187,6 +199,8 @@ function ManageServiceClientPermissions() {
         values={values}
         handleChange={handleChange}
         errors={errors}
+        accountLabel={accountLabel}
+        onAccountChange={handleAccountChange}
       />
 
       <ConfirmDialog

@@ -31,10 +31,16 @@ interface ClientsFormDialogProps {
   handleChange: FormChangeHandler;
   errors: Record<string, string>;
   users: ClientUserOption[];
+  /** userId → the client that already owns it; a user may be linked to one client only. */
+  userOwners: ReadonlyMap<string, string>;
 }
 
-function ClientsFormDialog({ open, setOpen, handleSubmit, values, handleChange, errors, users }: ClientsFormDialogProps) {
+function ClientsFormDialog({ open, setOpen, handleSubmit, values, handleChange, errors, users, userOwners }: ClientsFormDialogProps) {
   const { t } = useTranslation();
+  const availableUsers = users.filter(user => {
+    const owner = userOwners.get(user.value);
+    return !owner || owner === values.clientId;
+  });
   return (
     <FormDialog
           title={t('clients.details')}
@@ -87,7 +93,7 @@ function ClientsFormDialog({ open, setOpen, handleSubmit, values, handleChange, 
             )}
 
             <CustomSelect
-                list={users}
+                list={availableUsers}
                 handleChange={handleChange}
                 name="userId"
                 id="userId"

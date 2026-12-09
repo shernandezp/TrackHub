@@ -14,18 +14,22 @@
 *  limitations under the License.
 */
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import TableAccordion from 'controls/Accordions/TableAccordion';
+import Table from 'controls/Tables/Table';
+import RowActionButton, { RowActions } from 'controls/Tables/RowActionButton';
 import useForm from 'controls/Dialogs/useForm';
 import ArgonBox from 'components/ArgonBox';
 import ArgonTypography from 'components/ArgonTypography';
 import type { SearchOption } from 'edition/SearchSelect';
 import { usePermissions } from 'context/permissions';
 import { PermissionActions, PermissionResources } from 'constants/permissions';
-import { useSetTransporterTollClass, useTollVehicleClasses } from 'queries/trips';
+import { useSetTransporterTollClass, useTollVehicleClasses, useTransporterTollClasses } from 'queries/trips';
 import { useTransporterTypes } from 'queries/transporterTypes';
+import { useTransporterNames } from 'queries/transporters';
 import type { TransporterTollClass } from 'api/tripManagement/trips';
+import { cleanString } from 'utils/stringUtils';
 import { buildTollClassVariables } from 'layouts/manageadmin/components/tollClasses/tollClassForm';
 import type { TollClassFormValues } from 'layouts/manageadmin/components/tollClasses/tollClassForm';
 import TollClassDialog from './TollClassDialog';
@@ -40,19 +44,47 @@ function ManageTollClasses() {
     target: 'transporterType',
   });
   const [transporter, setTransporter] = useState<SearchOption | null>(null);
-  const [transporterNames, setTransporterNames] = useState<Map<string, string>>(new Map());
-  const [savedMappings, setSavedMappings] = useState<TransporterTollClass[]>([]);
 
+  const mappingsQuery = useTransporterTollClasses({ enabled: canEdit && expanded });
   const vehicleClassesQuery = useTollVehicleClasses({ enabled: canEdit && (expanded || open) });
-  const transporterTypesQuery = useTransporterTypes({ enabled: canEdit && open });
+  const transporterTypesQuery = useTransporterTypes({ enabled: canEdit && (expanded || open) });
   const setTransporterTollClass = useSetTransporterTollClass();
+
+  const mappings = useMemo(() => mappingsQuery.data ?? [], [mappingsQuery.data]);
+  const overrideIds = useMemo(
+    () => mappings.flatMap((mapping) => (mapping.transporterId ? [mapping.transporterId] : [])),
+    [mappings]
+  );
+  const transporterNames = useTransporterNames(overrideIds);
 
   if (!canEdit) return null;
 
-  const openDialog = () => {
-    setValues({ target: 'transporterType' });
-    setTransporter(null);
+  const typeLabel = (transporterTypeId: number | null | undefined): string => {
+    const type = transporterTypesQuery.data?.find((candidate) => candidate.transporterTypeId === transporterTypeId);
+    return type
+      ? t(`transporterTypes.${cleanString(type.type)}` as 'transporterTypes.car', { defaultValue: type.type })
+      : String(transporterTypeId ?? '');
+  };
+
+  const classLabel = (code: string): string => {
+    const vehicleClass = vehicleClassesQuery.data?.find((candidate) => candidate.code === code);
+    return vehicleClass ? `${vehicleClass.code} · ${vehicleClass.name}` : code;
+  };
+
+  const openDialog = (mapping?: TransporterTollClass) => {
     setErrors({});
+    if (mapping?.transporterId) {
+      setValues({ target: 'transporter', transporterId: mapping.transporterId, tollVehicleClassCode: mapping.tollVehicleClassCode });
+      setTransporter({ value: mapping.transporterId, label: transporterNames.get(mapping.transporterId) ?? mapping.transporterId });
+    } else {
+      setValues({
+        target: 'transporterType',
+        transporterTypeId: mapping?.transporterTypeId ?? null,
+        tollVehicleClassCode: mapping?.tollVehicleClassCode,
+      });
+      setTransporter(null);
+    }
+    setOpen(true);
   };
 
   const changeTransporter = (option: SearchOption | null) => {
@@ -71,19 +103,34 @@ function ManageTollClasses() {
       return;
     }
     try {
-      const mapping = await setTransporterTollClass.mutateAsync(variables);
-      if (transporter) {
-        setTransporterNames((previous) => new Map(previous).set(transporter.value, transporter.label));
-      }
-      setSavedMappings((previous) => [
-        ...previous.filter((candidate) => candidate.transporterTollClassId !== mapping.transporterTollClassId),
-        mapping,
-      ]);
-      setErrors({});
+      await setTransporterTollClass.mutateAsync(variables);
+      setOpen(false);
     } catch {
       // Surfaced by the global toast.
     }
   };
+
+  const rows = [...mappings]
+    .sort((a, b) => Number(!!a.transporterId) - Number(!!b.transporterId))
+    .map((mapping) => ({
+      appliesTo: (
+        <ArgonTypography variant="caption" fontWeight="medium">
+          {mapping.transporterId ? transporterNames.get(mapping.transporterId) ?? mapping.transporterId : typeLabel(mapping.transporterTypeId)}
+        </ArgonTypography>
+      ),
+      target: (
+        <ArgonTypography variant="caption">
+          {t(`tolls.transporterClass.targets.${mapping.transporterId ? 'transporter' : 'transporterType'}`)}
+        </ArgonTypography>
+      ),
+      vehicleClass: <ArgonTypography variant="caption">{classLabel(mapping.tollVehicleClassCode)}</ArgonTypography>,
+      actions: (
+        <RowActions>
+          <RowActionButton icon="edit" label={t('generic.edit')} onClick={() => openDialog(mapping)} />
+        </RowActions>
+      ),
+      id: mapping.transporterTollClassId,
+    }));
 
   return (
     <>
@@ -93,8 +140,7 @@ function ManageTollClasses() {
         showAddIcon
         expanded={expanded}
         setExpanded={setExpanded}
-        setOpen={setOpen}
-        handleAddClick={openDialog}
+        handleAddClick={() => openDialog()}
       >
         <ArgonTypography variant="caption" color="secondary" display="block">
           {t('tolls.transporterClass.description')}
@@ -106,6 +152,23 @@ function ManageTollClasses() {
             </ArgonTypography>
           </ArgonBox>
         )}
+        <ArgonBox mt={1}>
+          {mappingsQuery.isSuccess && mappings.length === 0 ? (
+            <ArgonTypography variant="caption" color="secondary">
+              {t('tolls.transporterClass.none')}
+            </ArgonTypography>
+          ) : (
+            <Table
+              columns={[
+                { name: 'appliesTo', title: t('tolls.transporterClass.appliesTo') },
+                { name: 'target', title: t('tolls.transporterClass.target') },
+                { name: 'vehicleClass', title: t('tolls.transporterClass.vehicleClass') },
+                { name: 'actions', title: t('generic.action'), align: 'center' },
+              ]}
+              rows={rows}
+            />
+          )}
+        </ArgonBox>
       </TableAccordion>
       <TollClassDialog
         open={open}
@@ -118,8 +181,6 @@ function ManageTollClasses() {
         transporter={transporter}
         onTransporterChange={changeTransporter}
         vehicleClasses={vehicleClassesQuery.data ?? []}
-        savedMappings={savedMappings}
-        transporterNames={transporterNames}
         saving={setTransporterTollClass.isPending}
       />
     </>

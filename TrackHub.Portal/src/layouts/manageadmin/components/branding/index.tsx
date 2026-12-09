@@ -24,6 +24,7 @@ import ArgonTypography from "components/ArgonTypography";
 import useForm from 'controls/Dialogs/useForm';
 import { getAccountByUser } from "api/manager/accounts";
 import { getAccountBranding, updateAccountBranding } from "api/manager/branding";
+import { uploadDocument } from "api/manager/documents";
 import type { AccountBranding, AccountBrandingDtoInput } from "api/manager/branding";
 import { notifyApiError } from "api/core/errors";
 import { LoadingContext } from 'LoadingContext';
@@ -32,6 +33,9 @@ type BrandingFormValues = Partial<AccountBranding>;
 
 const HEX_COLOR = /^#[0-9A-Fa-f]{6}$/;
 const DEFAULT_COLOR = '#1A73E8';
+// Must match AccountBrandingReader.BrandingDocumentOwnerType and PlatformDocumentCategories.BrandingLogo.
+const LOGO_OWNER_TYPE = 'AccountBranding';
+const LOGO_CATEGORY = 'BrandingLogo';
 
 function ManageBranding() {
   const { t } = useTranslation();
@@ -39,6 +43,7 @@ function ManageBranding() {
   const [values, handleChange, setValues, setErrors, validate, errors] = useForm<BrandingFormValues>({});
   const { setLoading } = useContext(LoadingContext);
   const hasLoaded = useRef(false);
+  const [logoFileName, setLogoFileName] = useState<string | null>(null);
 
   useEffect(() => {
     if (expanded && !hasLoaded.current) {
@@ -84,6 +89,31 @@ function ManageBranding() {
     }
   };
 
+  const handleLogoFile = async (file: File | undefined) => {
+    if (!file || !values.accountId) return;
+    setLoading(true);
+    try {
+      const document = await uploadDocument(file, {
+        accountId: values.accountId,
+        ownerEntityType: LOGO_OWNER_TYPE,
+        ownerEntityId: values.accountId,
+        category: LOGO_CATEGORY,
+        classification: 'Public',
+      });
+      setValues((current) => ({ ...current, logoDocumentId: document.documentId }));
+      setLogoFileName(document.fileName);
+    } catch (error) {
+      notifyApiError(error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const clearLogo = () => {
+    setValues((current) => ({ ...current, logoDocumentId: null }));
+    setLogoFileName(null);
+  };
+
   const previewColor = HEX_COLOR.test(values.primaryColor || '') ? values.primaryColor : 'transparent';
 
   return (
@@ -103,15 +133,23 @@ function ManageBranding() {
           errorMsg={errors.displayName}
           required
         />
-        <CustomTextField
-          name="logoDocumentId"
-          id="logoDocumentId"
-          label={t('branding.logoDocumentId')}
-          type="text"
-          fullWidth
-          value={values.logoDocumentId || ''}
-          onChange={handleChange}
-        />
+        <ArgonBox mt={1} mb={1}>
+          <ArgonTypography variant="caption" fontWeight="bold" display="block">{t('branding.logo')}</ArgonTypography>
+          <ArgonBox display="flex" alignItems="center" gap={2} flexWrap="wrap">
+            <ArgonTypography variant="caption" color="secondary">
+              {logoFileName ?? (values.logoDocumentId ? t('branding.logoSet') : t('branding.noLogo'))}
+            </ArgonTypography>
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              aria-label={t('branding.logo')}
+              onChange={(event) => { void handleLogoFile(event.target.files?.[0]); event.target.value = ''; }}
+            />
+            {values.logoDocumentId ? (
+              <ArgonButton variant="text" color="error" size="small" onClick={clearLogo}>{t('branding.removeLogo')}</ArgonButton>
+            ) : null}
+          </ArgonBox>
+        </ArgonBox>
         <ArgonBox display="flex" alignItems="center" gap={2} mt={1}>
           <CustomTextField
             name="primaryColor"

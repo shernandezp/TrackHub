@@ -48,6 +48,7 @@ export const ERROR_CODE_I18N: Record<string, string> = {
   PUBLIC_LINK_EXPIRY_TOO_LONG: 'errors.publicLinkExpiryTooLong',
   GEOFENCE_ID_MISMATCH: 'errors.geofenceIdMismatch',
   REPORT_WINDOW_INVALID: 'errors.reportWindowInvalid',
+  REPORT_FILTER_REQUIRED: 'errors.reportFilterRequired',
   OPERATOR_NOT_FOUND: 'errors.operatorNotFound',
   OPERATOR_DISABLED: 'errors.operatorDisabled',
   PROVIDER_CAPABILITY_NOT_SUPPORTED: 'errors.providerCapabilityNotSupported',
@@ -86,6 +87,7 @@ export const ERROR_CODE_I18N: Record<string, string> = {
   TOLL_DUPLICATE_VEHICLE_CLASS: 'errors.tollDuplicateVehicleClass',
   UNKNOWN_VEHICLE_CLASS: 'errors.unknownVehicleClass',
   TRIP_SHARE_REVOKED: 'errors.tripShareRevoked',
+  CLIENT_USER_TAKEN: 'errors.clientUserTaken',
 };
 
 /**

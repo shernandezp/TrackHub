@@ -241,6 +241,7 @@ export const GetStaffOptionsDocument = graphql(`
         staffId
         name
         active
+        employeeCode
       }
       totalCount
     }
@@ -253,6 +254,7 @@ export const GetStaffLookupDocument = graphql(`
       staffId
       name
       active
+      employeeCode
     }
   }
 `);

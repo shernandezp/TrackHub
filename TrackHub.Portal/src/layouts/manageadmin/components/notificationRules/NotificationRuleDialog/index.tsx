@@ -36,6 +36,7 @@ export interface RuleContact {
   address: string;
 }
 
+const NOTIFICATION_RULE_TYPE = 'Notifications';
 const RECIPIENT_ROLES = ['Administrator', 'Manager'] as const;
 
 /** The record's JSON columns expanded into structured fields; see ruleToFormValues / formValuesToRuleInput. */
@@ -44,7 +45,6 @@ export interface NotificationRuleFormValues {
   version?: number;
   accountId?: string;
   ruleKey?: string;
-  ruleType?: string;
   enabled?: boolean;
   triggerEvent?: string;
   channels?: string[];
@@ -84,7 +84,6 @@ export function ruleToFormValues(rule: NotificationRule): NotificationRuleFormVa
     version: rule.version,
     accountId: rule.accountId,
     ruleKey: rule.ruleKey,
-    ruleType: rule.ruleType,
     enabled: rule.enabled,
     triggerEvent: rule.triggerEvent,
     channels: Array.isArray(channels) ? channels : [],
@@ -133,7 +132,7 @@ export function formValuesToRuleInput(
   return {
     accountId,
     ruleKey: values.ruleKey,
-    ruleType: values.ruleType,
+    ruleType: NOTIFICATION_RULE_TYPE,
     enabled: values.enabled !== false,
     triggerEvent: values.triggerEvent,
     recipientSelector: JSON.stringify(recipientSelector),
@@ -262,18 +261,6 @@ function NotificationRuleDialog({
           onChange={handleChange}
           required
           errorMsg={errors.ruleKey}
-        />
-        <CustomTextField
-          margin="normal"
-          name="ruleType"
-          id="ruleType"
-          label={t('notificationRules.type')}
-          type="text"
-          fullWidth
-          value={values.ruleType || ''}
-          onChange={handleChange}
-          required
-          errorMsg={errors.ruleType}
         />
         <CustomSelect
           list={eventOptions}

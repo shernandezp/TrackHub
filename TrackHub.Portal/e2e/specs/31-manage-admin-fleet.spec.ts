@@ -89,7 +89,7 @@ test.describe('account management — fleet & tracking', () => {
     await units.form.save();
 
     await expect(units.form.root).toBeVisible();
-    await expect(units.form.error('name')).toHaveText(t('validation.required', { field: 'name' }));
+    await expect(units.form.error('name')).toHaveText(t('validation.requiredField'));
     await units.form.cancel();
   });
 

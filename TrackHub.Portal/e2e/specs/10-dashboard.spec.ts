@@ -184,10 +184,10 @@ test.describe('dashboard', () => {
     // The unit picker preselects the first unit, so the missing halves are the
     // dates — and the form says so instead of asking the backend.
     await expect(page.locator('#startDate-helper-text')).toHaveText(
-      t('validation.required', { field: 'startDate' })
+      t('validation.requiredField')
     );
     await expect(page.locator('#endDate-helper-text')).toHaveText(
-      t('validation.required', { field: 'endDate' })
+      t('validation.requiredField')
     );
 
     // The CSV export stays disabled until a search returns something.

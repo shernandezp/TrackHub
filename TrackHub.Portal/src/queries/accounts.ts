@@ -52,6 +52,15 @@ export function useAccounts(params: ListParams = {}, options: { enabled?: boolea
   });
 }
 
+/** Every account, for resolving account ids to names. */
+export function useAllAccounts(options: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: [...accountKeys.all, 'all'] as const,
+    queryFn: ({ signal }) => api.getAllAccounts({ signal }),
+    enabled: options.enabled ?? true,
+  });
+}
+
 export function useCreateAccount() {
   const queryClient = useQueryClient();
   return useMutation({
