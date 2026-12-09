@@ -58,7 +58,7 @@ kills the largest process when the host itself runs out.
 
 ### PostgreSQL
 
-PostgreSQL 14+, installed and reachable from the application server, with two databases:
+PostgreSQL 18+, installed and reachable from the application server, with two databases:
 `TrackHubSecurity` (identity, users, roles, policies, OAuth clients) and `TrackHub` (everything
 else, including the `public.logs` table of the log sink). The `TrackHub` database needs the
 `postgis` extension, created by a superuser.

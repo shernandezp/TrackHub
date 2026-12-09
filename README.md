@@ -9,9 +9,9 @@
 [English](README.md) · [Español](README.es.md)
 
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
-[![.NET](https://img.shields.io/badge/.NET-10-512BD4.svg)](global.json)
+[![.NET](https://img.shields.io/badge/.NET-11-512BD4.svg)](global.json)
 [![React](https://img.shields.io/badge/React-19-61DAFB.svg)](TrackHub.Portal)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-14%2B%20%2B%20PostGIS-336791.svg)](TrackHub.Deployment/QUICKSTART.md)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18%2B%20%2B%20PostGIS-336791.svg)](TrackHub.Deployment/QUICKSTART.md)
 [![CI](https://github.com/shernandezp/TrackHub/actions/workflows/ci.yml/badge.svg)](https://github.com/shernandezp/TrackHub/actions/workflows/ci.yml)
 
 <img src="TrackHub.AuthorityServer/src/Web/wwwroot/images/side-image.png" alt="TrackHub" width="420" />
@@ -133,7 +133,7 @@ the gotchas specific to it.
 
 ### Deploy the whole stack
 
-A Linux host with Docker and PostgreSQL 14+ with PostGIS. Follow
+A Linux host with Docker and PostgreSQL 18+ with PostGIS. Follow
 **[QUICKSTART.md](TrackHub.Deployment/QUICKSTART.md)** end to end — the databases, migrations,
 certificates and OAuth clients have to happen in that order. **[INSTALL.md](TrackHub.Deployment/INSTALL.md)**
 covers configuration, upgrades, backups, rollback and troubleshooting.
@@ -177,7 +177,7 @@ Each service also has its own `.slnx`, for working on it without loading the who
 |---|---|
 | **Backend** | .NET 11, HotChocolate GraphQL, EF Core + Npgsql, NetTopologySuite, FluentValidation, Serilog, OpenIddict |
 | **Frontend** | React 19, TypeScript 7, Vite 8, MUI 9, TanStack Query, Vitest 5, Playwright, Leaflet / Google Maps |
-| **Data** | PostgreSQL 14+ with PostGIS — two databases (`TrackHub`, `TrackHubSecurity`), one schema per service |
+| **Data** | PostgreSQL 18+ with PostGIS — two databases (`TrackHub`, `TrackHubSecurity`), one schema per service |
 | **Integration** | GraphQL everywhere, including service-to-service; OAuth 2.0 client credentials for service identities |
 | **Delivery** | Docker Compose behind nginx, GitHub Actions CI, versioned images with one-command rollback |
 
