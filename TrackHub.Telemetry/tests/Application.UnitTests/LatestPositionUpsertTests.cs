@@ -34,8 +34,14 @@ public class LatestPositionUpsertTests
     [TearDown]
     public async Task TearDown()
     {
-        await _services.DisposeAsync();
-        await _database.DisposeAsync();
+        if (_services is not null)
+        {
+            await _services.DisposeAsync();
+        }
+        if (_database is not null)
+        {
+            await _database.DisposeAsync();
+        }
     }
 
     [Test]
