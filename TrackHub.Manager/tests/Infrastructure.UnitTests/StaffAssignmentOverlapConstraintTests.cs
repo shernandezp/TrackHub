@@ -44,7 +44,13 @@ public class StaffAssignmentOverlapConstraintTests
     }
 
     [TearDown]
-    public async Task TearDown() => await _database.DisposeAsync();
+    public async Task TearDown()
+    {
+        if (_database is not null)
+        {
+            await _database.DisposeAsync();
+        }
+    }
 
     [Test]
     public async Task The_database_rejects_a_second_assignment_covering_the_same_time()
