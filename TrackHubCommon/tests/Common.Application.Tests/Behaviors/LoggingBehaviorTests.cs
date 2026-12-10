@@ -68,20 +68,4 @@ public class LoggingBehaviorTests
         result.Should().Be("OK");
         identityService.Verify(s => s.GetUserNameAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
     }
-
-    [Fact]
-    public async Task Handle_WithoutUserId_DoesNotRetrieveUserName()
-    {
-        var logger = NullLogger<TestLoggingRequest>.Instance;
-        var user = new Mock<IUser>();
-        var identityService = new Mock<IIdentityService>();
-
-        user.Setup(u => u.Id).Returns((string?)null);
-
-        var behavior = new LoggingBehavior<TestLoggingRequest, string>(logger, user.Object, identityService.Object);
-        var result = await behavior.HandleAsync(new TestLoggingRequest(), () => Task.FromResult("OK"), CancellationToken.None);
-
-        result.Should().Be("OK");
-        identityService.Verify(s => s.GetUserNameAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
 }

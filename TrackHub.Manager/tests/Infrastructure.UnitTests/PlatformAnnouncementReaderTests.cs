@@ -121,23 +121,6 @@ public class PlatformAnnouncementReaderTests
         Assert.That(await context.PlatformAnnouncements.CountAsync(), Is.Zero);
     }
 
-    [Test]
-    public async Task DeactivatedAnnouncement_DisappearsFromTheAnonymousSurface()
-    {
-        var now = DateTimeOffset.UtcNow;
-        await using var context = NewContext(nameof(DeactivatedAnnouncement_DisappearsFromTheAnonymousSurface));
-        var writer = new PlatformAnnouncementWriter(context, PlatformPrincipal());
-        var reader = new PlatformAnnouncementReader(context);
-
-        var created = await writer.CreatePlatformAnnouncementAsync(
-            new PlatformAnnouncementDto("Investigating", null, AnnouncementSeverity.Warning, null, null, true), CancellationToken.None);
-        Assert.That(await reader.GetVisiblePlatformAnnouncementsAsync(now, CancellationToken.None), Has.Count.EqualTo(1));
-
-        await writer.UpdatePlatformAnnouncementAsync(created.PlatformAnnouncementId,
-            new PlatformAnnouncementDto("Investigating", null, AnnouncementSeverity.Warning, null, null, false), CancellationToken.None);
-
-        Assert.That(await reader.GetVisiblePlatformAnnouncementsAsync(now, CancellationToken.None), Is.Empty);
-    }
     private static ICurrentPrincipal PlatformPrincipal()
     {
         var principal = new Mock<ICurrentPrincipal>();

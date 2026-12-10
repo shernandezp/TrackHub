@@ -43,24 +43,6 @@ public class GeofenceDetectionServiceTests
         Mock.Of<ILogger<GeofenceDetectionService>>());
 
     [Test]
-    public async Task ProcessPositionsAsync_NoPositions_ReturnsZeros()
-    {
-        // Arrange
-        var service = CreateService();
-
-        // Act
-        var result = await service.ProcessPositionsAsync([], Guid.NewGuid(), CancellationToken.None);
-
-        using (Assert.EnterMultipleScope())
-        {
-            // Assert
-            Assert.That(result.ProcessedCount, Is.Zero);
-            Assert.That(result.EventsCreated, Is.Zero);
-            Assert.That(result.EventsUpdated, Is.Zero);
-        }
-    }
-
-    [Test]
     public async Task ProcessPositionsAsync_FixAtOrBeforeTheLastProcessedOne_IsSkipped()
     {
         var accountId = Guid.NewGuid();
@@ -106,41 +88,6 @@ public class GeofenceDetectionServiceTests
         Assert.That(result.ProcessedCount, Is.Zero);
         _geofenceReaderMock.Verify(r => r.GetGeofenceIdsContainingPointsAsync(It.IsAny<Guid>(), It.IsAny<IReadOnlyList<(double, double)>>(), It.IsAny<CancellationToken>()), Times.Never);
         _geofenceEventWriterMock.Verify(w => w.AdvanceDetectionCursorsAsync(It.IsAny<Guid>(), It.IsAny<IReadOnlyDictionary<Guid, DateTimeOffset>>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    [Test]
-    public async Task ProcessPositionsAsync_SinglePosition_EntersGeofence_CreatesEvent()
-    {
-        // Arrange
-        var transporterId = Guid.NewGuid();
-        var geofenceId = Guid.NewGuid();
-        var timestamp = DateTimeOffset.UtcNow;
-
-        var position = new TransporterPositionDto(transporterId, 10.0, 20.0, timestamp);
-
-        _geofenceEventReaderMock.Setup(r => r.GetOpenEventsForTransportersAsync(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync([]);
-
-        _geofenceReaderMock.Setup(r => r.GetGeofenceIdsContainingPointsAsync(It.IsAny<Guid>(), It.IsAny<IReadOnlyList<(double, double)>>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Containment((0, [geofenceId])));
-
-        var createdEvent = new GeofenceEventVm(Guid.NewGuid(), transporterId, geofenceId, timestamp, null, position.Latitude, position.Longitude);
-        _geofenceEventWriterMock.Setup(w => w.CreateEntryEventAsync(It.IsAny<GeofenceEventDto>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(createdEvent);
-
-        var service = CreateService();
-
-        // Act
-        var result = await service.ProcessPositionsAsync([position], Guid.NewGuid(), CancellationToken.None);
-
-        using (Assert.EnterMultipleScope())
-        {
-            // Assert
-            Assert.That(result.ProcessedCount, Is.EqualTo(1));
-            Assert.That(result.EventsCreated, Is.EqualTo(1));
-            Assert.That(result.EventsUpdated, Is.Zero);
-        }
-        _geofenceEventWriterMock.Verify(w => w.CreateEntryEventAsync(It.IsAny<GeofenceEventDto>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Test]

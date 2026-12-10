@@ -33,7 +33,7 @@ public sealed class DeviceReader(
         // Traccar answers `api/devices?id=` with an ARRAY even for one id; reading it as a single
         // object failed to deserialise.
         var devices = await HttpClientService.GetAsync<IEnumerable<Device>>(url, cancellationToken: cancellationToken);
-        var device = devices?.FirstOrDefault()
+        var device = devices?.Cast<Device?>().FirstOrDefault()
             ?? throw new InvalidOperationException($"Traccar returned no device for id {deviceDto.Identifier}.");
         return DeviceMapper.Instance.Map(device, deviceDto);
     }

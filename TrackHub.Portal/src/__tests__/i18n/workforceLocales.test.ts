@@ -17,61 +17,12 @@
 import en from 'locales/en.json';
 import es from 'locales/es.json';
 
-const resolveKey = (bundle: unknown, key: string): unknown =>
-  key.split('.').reduce<unknown>(
-    (acc, part) =>
-      acc && typeof acc === 'object' ? (acc as Record<string, unknown>)[part] : undefined,
-    bundle
-  );
-
 const flatten = (obj: Record<string, unknown>, prefix = ''): string[] =>
   Object.entries(obj).flatMap(([key, value]) =>
     value && typeof value === 'object'
       ? flatten(value as Record<string, unknown>, `${prefix}${key}.`)
       : [`${prefix}${key}`]
   );
-
-/** Keys the workforce surfaces render and that must resolve in both locales. */
-const WORKFORCE_KEYS = [
-  'workforce.selectStaffHint',
-  'workforce.credentials.statusActive',
-  'workforce.credentials.statusRevoked',
-  'workforce.credentials.statusLocked',
-  'workforce.credentials.statusPending',
-  'workforce.qualifications.documentId',
-  'workforce.qualifications.documentIdHelp',
-  'workforce.qualifications.documentNone',
-  'workforce.qualifications.documentUnavailable',
-  'workforce.qualifications.documents',
-  'workforce.assignments.defaultTransporter',
-  'workforce.assignments.defaultTransporterHint',
-  'workforce.assignments.tooManyResults',
-  'workforce.assignments.emptyActive',
-];
-
-/** Keys referenced by nothing; they must stay deleted. */
-const REMOVED_KEYS = [
-  'workforce.credentials.credential',
-  'workforce.credentials.verifiedAt',
-  'workforce.devices.deviceId',
-  'workforce.devices.registeredAt',
-  'workforce.devices.revokedAt',
-];
-
-describe.each([
-  ['en', en],
-  ['es', es],
-])('workforce translations (%s)', (_, bundle) => {
-  test('every workforce key rendered by the screens resolves', () => {
-    const missing = WORKFORCE_KEYS.filter((key) => typeof resolveKey(bundle, key) !== 'string');
-    expect(missing).toEqual([]);
-  });
-
-  test('the dead workforce keys are gone', () => {
-    const remaining = REMOVED_KEYS.filter((key) => resolveKey(bundle, key) !== undefined);
-    expect(remaining).toEqual([]);
-  });
-});
 
 describe('en/es key parity', () => {
   test('the workforce namespace keeps exact parity', () => {

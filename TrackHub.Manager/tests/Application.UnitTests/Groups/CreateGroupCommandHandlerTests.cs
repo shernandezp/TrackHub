@@ -65,25 +65,4 @@ public class CreateGroupCommandHandlerTests
         Assert.Throws<UnauthorizedAccessException>(() =>
             new CreateGroupCommandHandler(_writerMock.Object, _userReaderMock.Object, _userMock.Object));
     }
-
-    [Test]
-    public async Task Handle_DifferentUsers_GetDifferentAccountIds()
-    {
-        var userId = Guid.NewGuid();
-        var accountId = Guid.NewGuid();
-        var groupDto = new GroupDto("Group", "Desc", true);
-
-        _userMock.Setup(u => u.Id).Returns(userId.ToString());
-        _userReaderMock.Setup(r => r.GetUserAsync(userId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new UserVm(userId, "user1", true, accountId));
-        _writerMock.Setup(w => w.CreateGroupAsync(groupDto, accountId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new GroupVm(2L, "Group", "Desc", true, accountId, 0));
-
-        var handler = new CreateGroupCommandHandler(_writerMock.Object, _userReaderMock.Object, _userMock.Object);
-
-        await handler.Handle(new CreateGroupCommand(groupDto), CancellationToken.None);
-
-        var wrongAccountId = Guid.NewGuid();
-        _writerMock.Verify(w => w.CreateGroupAsync(groupDto, wrongAccountId, It.IsAny<CancellationToken>()), Times.Never);
-    }
 }

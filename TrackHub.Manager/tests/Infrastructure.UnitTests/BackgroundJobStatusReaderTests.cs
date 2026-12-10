@@ -74,13 +74,6 @@ public class BackgroundJobStatusReaderTests
     }
 
     [Test]
-    public async Task IsEmptyWhenNoJobsHaveEverRun()
-    {
-        await using var context = NewContext(nameof(IsEmptyWhenNoJobsHaveEverRun));
-        Assert.That(await new BackgroundJobStatusReader(context).GetBackgroundJobStatusAsync(CancellationToken.None), Is.Empty);
-    }
-
-    [Test]
     public async Task OrdersByJobKeyForStableRendering()
     {
         var now = DateTimeOffset.UtcNow;

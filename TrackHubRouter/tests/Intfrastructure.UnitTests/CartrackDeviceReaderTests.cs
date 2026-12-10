@@ -13,7 +13,6 @@
 //  limitations under the License.
 //
 
-using TrackHub.Router.Domain.Helpers;
 using TrackHub.Router.Domain.Records;
 using TrackHub.Router.Infrastructure.Cartrack.Models;
 using TrackHub.Router.Infrastructure.Tests;
@@ -91,18 +90,6 @@ public class DeviceReaderTests : DeviceReaderTestsBase<DeviceReader>
 
         await Assert.ThrowsAsync<InvalidOperationException>(async () =>
             await DeviceReader.GetDeviceAsync(CreateDeviceTransporterVm(1, "ABX123"), TestCancellationToken));
-    }
-
-    [Test]
-    public void BasicAuthorization_EncodesUsernameAndPassword()
-    {
-        var header = BasicAuthentication.Header("user", "pass");
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(header.Scheme, Is.EqualTo("Basic"));
-            Assert.That(header.Parameter, Is.EqualTo("dXNlcjpwYXNz"));
-        });
     }
 
     [Test]

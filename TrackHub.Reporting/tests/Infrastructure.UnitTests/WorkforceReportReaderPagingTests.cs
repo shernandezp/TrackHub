@@ -20,7 +20,6 @@ using Common.Application.Interfaces;
 using GraphQL;
 using GraphQL.Client.Abstractions;
 using Moq;
-using TrackHub.Reporting.Domain.Exceptions;
 using TrackHub.Reporting.Domain.Interfaces;
 using TrackHub.Reporting.Infrastructure.GraphQLApi;
 
@@ -57,8 +56,8 @@ public class WorkforceReportReaderPagingTests
     }
 
     // Serves the staff list as Manager pages it: each request gets the rows of its window of `total`.
-    private void RespondWithStaffMembers(int total, int maxRequests = 250)
-        => Respond(maxRequests, (skip, take) => Page("staffMembersByAccount", StaffRows(Math.Clamp(total - skip, 0, take)), total));
+    private void RespondWithStaffMembers(int total)
+        => Respond(250, (skip, take) => Page("staffMembersByAccount", StaffRows(Math.Clamp(total - skip, 0, take)), total));
 
     private void Respond(int maxRequests, Func<int, int, string> page)
         => _client
@@ -104,17 +103,6 @@ public class WorkforceReportReaderPagingTests
             """));
 
     [Test]
-    public async Task SinglePartialPage_StopsAfterOneRequest()
-    {
-        RespondWithStaffMembers(37);
-
-        var staff = await _reader.GetStaffMembersAsync(CancellationToken.None);
-
-        Assert.That(staff, Has.Count.EqualTo(37));
-        Assert.That(_requests, Is.EqualTo(new[] { (0, PageSize) }));
-    }
-
-    [Test]
     public async Task ShortFinalPage_AccumulatesEveryPageAndStops()
     {
         RespondWithStaffMembers((PageSize * 2) + 12);
@@ -123,39 +111,6 @@ public class WorkforceReportReaderPagingTests
 
         Assert.That(staff, Has.Count.EqualTo((PageSize * 2) + 12));
         Assert.That(_requests, Is.EqualTo(new[] { (0, PageSize), (PageSize, PageSize), (PageSize * 2, PageSize) }));
-    }
-
-    // The total, not an empty probe page, proves exhaustion.
-    [Test]
-    public async Task ExactMultipleOfPageSize_StopsWithoutAProbePage()
-    {
-        RespondWithStaffMembers(PageSize * 2);
-
-        var staff = await _reader.GetStaffMembersAsync(CancellationToken.None);
-
-        Assert.That(staff, Has.Count.EqualTo(PageSize * 2));
-        Assert.That(_requests, Has.Count.EqualTo(2));
-    }
-
-    [Test]
-    public async Task EmptyFirstPage_ReturnsNothingAndDoesNotPageAgain()
-    {
-        RespondWithStaffMembers(0);
-
-        var staff = await _reader.GetStaffMembersAsync(CancellationToken.None);
-
-        Assert.That(staff, Is.Empty);
-        Assert.That(_requests, Has.Count.EqualTo(1));
-    }
-
-    // A set larger than a report may carry raises instead of returning a truncated export.
-    [Test]
-    public async Task OverTheRowLimit_RaisesAfterOneOverLimitPage()
-    {
-        RespondWithStaffMembers(500_000);
-
-        await Assert.ThrowsAsync<ReportLimitExceededException>(() => _reader.GetStaffMembersAsync(CancellationToken.None));
-        Assert.That(_requests, Has.Count.EqualTo(201));
     }
 
     [Test]

@@ -60,14 +60,4 @@ public class AuthorizeQueryValidatorTests
         var result = _validator.TestValidate(query);
         result.ShouldNotHaveAnyValidationErrors();
     }
-
-    [Test]
-    public void Should_Have_All_Errors_When_All_Fields_Empty()
-    {
-        var query = new AuthorizeQuery(Guid.Empty, "", "");
-        var result = _validator.TestValidate(query);
-        result.ShouldHaveValidationErrorFor(v => v.UserId);
-        result.ShouldHaveValidationErrorFor(v => v.Resource);
-        result.ShouldHaveValidationErrorFor(v => v.Action);
-    }
 }

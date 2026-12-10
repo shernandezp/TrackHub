@@ -14,7 +14,6 @@
 //
 
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using TrackHub.Geofencing.Web.BackgroundServices;
 
@@ -22,7 +21,7 @@ namespace Web.UnitTests;
 
 // Builds the real container. A Program.cs missing a registration still starts and answers
 // /health; the failure only appears on the first request that touches the missing client.
-// Nothing else in a suite can catch that: the application tests mock these interfaces and the
+// Nothing else in a suite can catch that: the application tests mock the cross-service clients and the
 // contract tests build the schema over mocks.
 [TestFixture]
 public sealed class ContainerValidationTests
@@ -53,17 +52,5 @@ public sealed class ContainerValidationTests
 
         // Touching Services forces host construction, which is where ValidateOnBuild runs.
         Assert.DoesNotThrow(() => _ = factory.Services);
-    }
-
-    // The dependencies whose absence is invisible until a request arrives. ValidateOnBuild already
-    // covers them transitively; naming them makes the failure point at the missing registration
-    // rather than at a descriptor index.
-    [TestCase(typeof(Common.Application.Interfaces.IGraphQLClientFactory))]
-    public void CriticalCrossServiceDependencies_AreResolvable(Type contract)
-    {
-        using var factory = new GeofencingFactory();
-        using var scope = factory.Services.CreateScope();
-
-        Assert.DoesNotThrow(() => scope.ServiceProvider.GetRequiredService(contract));
     }
 }

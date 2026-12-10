@@ -133,27 +133,6 @@ public class PositionReaderTests : PositionReaderTestsBase<PositionReader>
     }
 
     [Test]
-    public async Task GetPositionAsync_WithPlaybackData_ReturnsPositions()
-    {
-        // Arrange
-        var deviceDto = CreateDeviceTransporterVm(1, "TestDevice", "IMEI123");
-        var from = DateTimeOffset.Now.AddHours(-1);
-        var to = DateTimeOffset.Now;
-        var playbackRecord = "113.97196,22.568616,1406858664,0,228;113.97196,22.56861,1406858684,0,228;113.97196,22.56861,1406858704,0,228";
-        var response = new PlaybackResponse(0, playbackRecord);
-
-        HttpClientServiceMock.Setup(x => x.GetAsync<PlaybackResponse>(It.IsAny<string>(), It.IsAny<IDictionary<string, string>>(), TestCancellationToken))
-            .ReturnsAsync(response);
-
-        // Act
-        var result = await PositionReader.GetPositionAsync(from, to, deviceDto, TestCancellationToken);
-
-        // Assert
-        AssertIsNotEmpty(result);
-        Assert.That(result.Count(), Is.EqualTo(3));
-    }
-
-    [Test]
     public async Task GetPositionAsync_WithPagedPlayback_AggregatesAllPages()
     {
         // Arrange
@@ -207,19 +186,6 @@ public class PositionReaderTests : PositionReaderTestsBase<PositionReader>
         Assert.That(result[0].Latitude, Is.EqualTo(22.568616));
         Assert.That(result[0].Speed, Is.EqualTo(0));
         Assert.That(result[0].Course, Is.EqualTo(228));
-    }
-
-    [Test]
-    public void ParsePlaybackRecord_WithEmptyString_ReturnsEmptyList()
-    {
-        // Arrange
-        var deviceDto = CreateDeviceTransporterVm(1, "TestDevice", "IMEI123");
-
-        // Act
-        var result = PositionReader.ParsePlaybackRecord("", deviceDto);
-
-        // Assert
-        Assert.That(result, Is.Empty);
     }
 
     [Test]

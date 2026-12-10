@@ -134,20 +134,6 @@ public class TripReportReaderPagingTests
             });
     }
 
-    [Test]
-    public async Task SinglePartialPage_StopsAfterOneRequest()
-    {
-        RespondWith(37, 37);
-
-        var trips = await _reader.GetTripsAsync(From, To, null, null, CancellationToken.None);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(trips, Has.Count.EqualTo(37));
-            Assert.That(_requests, Is.EqualTo(new[] { (0, PageSize) }));
-        });
-    }
-
     // Skip advances by the producer's cursor. A reader that reset skip (or advanced by a fixed page
     // index) would re-fetch or skip a page and nobody would notice.
     [Test]

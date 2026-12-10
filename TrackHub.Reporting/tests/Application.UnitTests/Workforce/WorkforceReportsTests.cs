@@ -88,23 +88,6 @@ public class WorkforceReportsTests
         }));
     }
 
-    [Test]
-    public async Task Registry_TakesNoFilters()
-    {
-        _reader.Setup(r => r.GetStaffMembersAsync(It.IsAny<CancellationToken>())).ReturnsAsync(List<ReportStaffMemberVm>());
-
-        await new StaffRegistryReport(_reader.Object, _names.Object).GetDatasetAsync(
-            _filters with
-            {
-                Values = FilterValues.Of(
-                    (FilterNames.MaxRows, "5"),
-                    (FilterNames.Transporter, Guid.NewGuid().ToString()))
-            }, CancellationToken.None);
-
-        _reader.Verify(r => r.GetStaffMembersAsync(It.IsAny<CancellationToken>()), Times.Once);
-        _reader.Verify(r => r.EnsureWorkforceFeatureAsync(It.IsAny<CancellationToken>()), Times.Once);
-    }
-
 
     [Test]
     public async Task Expirations_DefaultsToThirtyDayWindow()

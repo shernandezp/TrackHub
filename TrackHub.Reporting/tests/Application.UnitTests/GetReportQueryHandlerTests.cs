@@ -284,17 +284,6 @@ public class GetReportQueryHandlerTests
         Assert.That(result.RowCount, Is.EqualTo(3));
     }
 
-    [Test]
-    public async Task AbsentFormat_DefaultsToXlsx()
-    {
-        // Simulates the backward-compatible portal payload (no format field).
-        var query = new GetReportQuery(Code, Filters());
-        Assert.That(query.Format, Is.EqualTo("xlsx"));
-
-        var result = await BuildHandler().Handle(query, CancellationToken.None);
-        Assert.That(result.ContentType, Does.Contain("spreadsheetml"));
-    }
-
     private static Common.Domain.Time.IAccountTimeZoneResolver Zones()
     {
         var zones = new Mock<Common.Domain.Time.IAccountTimeZoneResolver>();

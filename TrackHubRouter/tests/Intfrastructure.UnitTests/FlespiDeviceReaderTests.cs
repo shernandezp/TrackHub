@@ -46,47 +46,11 @@ public class DeviceReaderTests : DeviceReaderTestsBase<DeviceReader>
     }
 
     [Test]
-    public async Task GetDevicesAsync_WithValidDevices_ReturnsListOfDeviceVm()
-    {
-        // Arrange
-        var devices = CreateDeviceTransporterVmList(1, 2);
-        var device1 = new Device(1, "Device1", "IMEI123", 0);
-        var device2 = new Device(2, "Device2", "IMEI456", 0);
-        var response = new DeviceListResponse([device1, device2]);
-
-        HttpClientServiceMock.Setup(x => x.GetAsync<DeviceListResponse>("gw/devices/all", null, TestCancellationToken))
-            .ReturnsAsync(response);
-
-        // Act
-        var result = await DeviceReader.GetDevicesAsync(devices, TestCancellationToken);
-
-        // Assert
-        AssertIsNotEmpty(result);
-    }
-
-    [Test]
     public async Task GetDevicesAsync_WithEmptyResult_ReturnsEmptyList()
     {
         // Arrange
         var devices = CreateDeviceTransporterVmList(1, 2);
         var response = new DeviceListResponse(null);
-
-        HttpClientServiceMock.Setup(x => x.GetAsync<DeviceListResponse>("gw/devices/all", null, TestCancellationToken))
-            .ReturnsAsync(response);
-
-        // Act
-        var result = await DeviceReader.GetDevicesAsync(devices, TestCancellationToken);
-
-        // Assert
-        AssertIsEmpty(result);
-    }
-
-    [Test]
-    public async Task GetDevicesAsync_WithNoDevices_ReturnsEmptyList()
-    {
-        // Arrange
-        var devices = new List<DeviceTransporterVm>();
-        var response = new DeviceListResponse([]);
 
         HttpClientServiceMock.Setup(x => x.GetAsync<DeviceListResponse>("gw/devices/all", null, TestCancellationToken))
             .ReturnsAsync(response);

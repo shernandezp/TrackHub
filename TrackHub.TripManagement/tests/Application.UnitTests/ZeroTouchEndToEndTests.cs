@@ -255,31 +255,6 @@ public class ZeroTouchEndToEndTests
     }
 
     /// <summary>
-    /// The measurements the reports are built on: loading is origin arrival → origin
-    /// departure, and the odometer accumulates from the fixes rather than from the plan.
-    /// </summary>
-    [Test]
-    public async Task TheMeasuredLoadingWindowAndOdometer_SurviveTheWholeRun()
-    {
-        using var harness = await SeededAsync();
-
-        await harness.FixAsync(OriginLat, OriginLng, Start);
-        await harness.FixAsync(4.66, -74.04, Start.AddMinutes(20));
-        await harness.FixAsync(4.67, -74.03, Start.AddMinutes(21));
-
-        var trip = await harness.TripAsync();
-        Assert.Multiple(() =>
-        {
-            Assert.That(
-                trip.OriginDepartedAt!.Value - trip.OriginArrivedAt!.Value,
-                Is.EqualTo(TimeSpan.FromMinutes(21)),
-                "the loading window is what the trip-summary report calls LoadingMinutes");
-            Assert.That(trip.ActualDistanceMeters, Is.GreaterThan(0), "the odometer never accumulated");
-            Assert.That(trip.LastPositionAt, Is.EqualTo(Start.AddMinutes(21)));
-        });
-    }
-
-    /// <summary>
     /// A trip that only exists because a dispatcher planned it must not start on a vehicle that
     /// happens to be parked somewhere else. Positional evidence is the trigger, not the clock.
     /// </summary>

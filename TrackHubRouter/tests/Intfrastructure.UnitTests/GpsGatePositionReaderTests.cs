@@ -29,23 +29,6 @@ public class PositionReaderTests : PositionReaderTestsBase<PositionReader>
         => new(httpClientFactory, httpClientService);
 
     [Test]
-    public async Task GetDevicePositionAsync_WithValidDeviceDto_ReturnsPositionVm()
-    {
-        // Arrange
-        var deviceDto = CreateDeviceTransporterVm(1, "TestDevice");
-        var device = new Device(1, "TestDevice", "IMEI123", 4.710989, -74.072092, null, null);
-
-        HttpClientServiceMock.Setup(x => x.GetAsync<Device>(It.IsAny<string>(), null, TestCancellationToken))
-            .ReturnsAsync(device);
-
-        // Act
-        var result = await PositionReader.GetDevicePositionAsync(deviceDto, TestCancellationToken);
-
-        // Assert
-        Assert.That(result.TransporterId, Is.EqualTo(deviceDto.TransporterId));
-    }
-
-    [Test]
     public async Task GetDevicePositionAsync_WithMultipleDevices_ReturnsPositionVmList()
     {
         // Arrange

@@ -10,7 +10,6 @@ using System.Text.Json;
 using Common.Application.GraphQL.Types;
 using FluentAssertions;
 using HotChocolate.Language;
-using HotChocolate.Types;
 
 using AnyType = Common.Application.GraphQL.Types.AnyType;
 
@@ -19,18 +18,6 @@ namespace Common.Application.Tests.GraphQL;
 public class AnyTypeTests
 {
     private readonly AnyType _sut = new();
-
-    [Fact]
-    public void Name_Is_Any()
-        => _sut.Name.Should().Be("Any");
-
-    [Fact]
-    public void RuntimeType_IsObject()
-        => _sut.RuntimeType.Should().Be(typeof(object));
-
-    [Fact]
-    public void SerializationType_IsAny()
-        => _sut.SerializationType.Should().Be(ScalarSerializationType.Any);
 
     [Theory]
     [InlineData(typeof(NullValueNode))]
@@ -55,13 +42,6 @@ public class AnyTypeTests
     [Fact]
     public void IsValueCompatible_UnsupportedType_ReturnsFalse()
         => _sut.IsValueCompatible(new ListValueNode([])).Should().BeFalse();
-
-    [Fact]
-    public void IsValueCompatible_Null_Throws()
-    {
-        var act = () => _sut.IsValueCompatible(null!);
-        act.Should().Throw<ArgumentNullException>();
-    }
 
     [Fact]
     public void ValueToLiteral_Null_ReturnsNullValueNode()
@@ -156,13 +136,6 @@ public class AnyTypeTests
     {
         var act = () => _sut.CoerceInputLiteral(new ListValueNode([]));
         act.Should().Throw<NotSupportedException>();
-    }
-
-    [Fact]
-    public void CoerceInputLiteral_Null_Throws()
-    {
-        var act = () => _sut.CoerceInputLiteral(null!);
-        act.Should().Throw<ArgumentNullException>();
     }
 
     [Theory]

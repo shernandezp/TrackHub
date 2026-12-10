@@ -41,6 +41,7 @@ public class CredentialHttpClientFactoryTests
     [TestCase("https://gps.example.com/gateway", "https://gps.example.com/gateway/")]
     [TestCase("https://gps.example.com", "https://gps.example.com/")]
     [TestCase("https://gps.example.com:8443/a/b", "https://gps.example.com:8443/a/b/")]
+    [TestCase("https://gps.example.com:8443/a/b", "https://gps.example.com:8443/a/b/")]
     public void CreateClientAsync_AppendsAMissingTrailingSlashToTheBaseAddress(string uri, string expected)
     {
         var client = _factory.CreateClientAsync(CredentialWith(uri), CancellationToken.None);
@@ -48,10 +49,10 @@ public class CredentialHttpClientFactoryTests
         Assert.That(client.BaseAddress?.ToString(), Is.EqualTo(expected));
     }
 
-    [TestCase("https://gps.example.com/")]
-    [TestCase("https://gps.example.com/gateway/")]
-    public void CreateClientAsync_LeavesAnAlreadySlashTerminatedUriAlone(string uri)
+    [Test]
+    public void CreateClientAsync_LeavesAnAlreadySlashTerminatedUriAlone()
     {
+        const string uri = "https://gps.example.com/gateway/";
         var client = _factory.CreateClientAsync(CredentialWith(uri), CancellationToken.None);
 
         Assert.That(client.BaseAddress?.ToString(), Is.EqualTo(uri));

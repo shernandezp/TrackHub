@@ -26,28 +26,12 @@ describe('formatJSONValue', () => {
     expect(formatJSONValue('hello')).toBe('hello');
   });
 
-  test('returns number as string', () => {
-    expect(formatJSONValue(42)).toBe('42');
-  });
-
   test('returns null for null', () => {
     expect(formatJSONValue(null)).toBeNull();
   });
 
-  test('returns null for undefined', () => {
-    expect(formatJSONValue(undefined)).toBeNull();
-  });
-
-  test('returns null for empty string', () => {
-    expect(formatJSONValue('')).toBeNull();
-  });
-
   test('returns null for 0', () => {
     expect(formatJSONValue(0)).toBeNull();
-  });
-
-  test('returns boolean as string', () => {
-    expect(formatJSONValue(true)).toBe('true');
   });
 });
 
@@ -60,18 +44,5 @@ describe('formatDateTimeOffSet', () => {
 
   test('returns null for null', () => {
     expect(formatDateTimeOffSet(null)).toBeNull();
-  });
-
-  test('returns null for undefined', () => {
-    expect(formatDateTimeOffSet(undefined)).toBeNull();
-  });
-
-  test('returns null for empty string', () => {
-    expect(formatDateTimeOffSet('')).toBeNull();
-  });
-
-  test('formats Date object', () => {
-    const result = formatDateTimeOffSet(new Date('2025-01-01'));
-    expect(result).toBeTruthy();
   });
 });

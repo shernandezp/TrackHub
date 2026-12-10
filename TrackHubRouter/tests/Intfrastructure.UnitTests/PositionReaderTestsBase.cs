@@ -56,42 +56,6 @@ public abstract class PositionReaderTestsBase<TPositionReader>
     protected List<DeviceTransporterVm> CreateDeviceTransporterVmList(params int[] identifiers)
         => identifiers.Select((id, index) => CreateDeviceTransporterVm(id, $"TestDevice{index + 1}")).ToList();
 
-    protected PositionVm CreateExpectedPositionVm(
-        Guid? transporterId = null,
-        string deviceName = "TestDevice",
-        string transporterType = "Truck",
-        double latitude = 0,
-        double longitude = 0,
-        double? altitude = null,
-        DateTimeOffset? deviceDateTime = null,
-        DateTimeOffset? serverDateTime = null,
-        double speed = 0,
-        double? course = null,
-        int? eventId = null,
-        string? address = null,
-        string? city = null,
-        string? state = null,
-        string? country = null,
-        AttributesVm? attributes = null)
-        => new(
-            transporterId ?? Guid.Empty,
-            deviceName,
-            transporterType,
-            latitude,
-            longitude,
-            altitude,
-            deviceDateTime ?? DateTimeOffset.MinValue,
-            serverDateTime,
-            speed,
-            course,
-            eventId,
-            address,
-            city,
-            state,
-            country,
-            attributes
-        );
-
     protected void AssertIsEmpty<T>(IEnumerable<T> result)
     {
         Assert.That(result, Is.Empty);
@@ -100,31 +64,5 @@ public abstract class PositionReaderTestsBase<TPositionReader>
     protected void AssertIsNotEmpty<T>(IEnumerable<T> result)
     {
         Assert.That(result, Is.Not.Empty);
-    }
-
-    // PositionVm is compared property by property to handle struct equality.
-    protected void AssertEquals<T>(T result, T expected)
-    {
-        if (typeof(T) == typeof(PositionVm))
-        {
-            var resultPosition = (PositionVm)(object)result!;
-            var expectedPosition = (PositionVm)(object)expected!;
-
-            using (Assert.EnterMultipleScope())
-            {
-                Assert.That(resultPosition.TransporterId, Is.EqualTo(expectedPosition.TransporterId), "TransporterId mismatch");
-                Assert.That(resultPosition.DeviceName ?? string.Empty, Is.EqualTo(expectedPosition.DeviceName ?? string.Empty), "DeviceName mismatch");
-                Assert.That(resultPosition.TransporterType ?? string.Empty, Is.EqualTo(expectedPosition.TransporterType ?? string.Empty), "TransporterType mismatch");
-                Assert.That(resultPosition.Latitude, Is.EqualTo(expectedPosition.Latitude), "Latitude mismatch");
-                Assert.That(resultPosition.Longitude, Is.EqualTo(expectedPosition.Longitude), "Longitude mismatch");
-                Assert.That(resultPosition.Altitude, Is.EqualTo(expectedPosition.Altitude), "Altitude mismatch");
-                Assert.That(resultPosition.DeviceDateTime, Is.EqualTo(expectedPosition.DeviceDateTime), "DeviceDateTime mismatch");
-                Assert.That(resultPosition.Speed, Is.EqualTo(expectedPosition.Speed), "Speed mismatch");
-            }
-        }
-        else
-        {
-            Assert.That(result, Is.EqualTo(expected));
-        }
     }
 }

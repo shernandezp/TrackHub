@@ -17,7 +17,6 @@ using Application.UnitTests;
 using Moq;
 using Microsoft.Extensions.Configuration;
 using TrackHub.Router.Application.Devices.Queries.Get;
-using TrackHub.Router.Application.Devices.Queries.GetByOperator;
 using TrackHub.Router.Domain.Interfaces.Manager;
 using TrackHub.Router.Domain.Interfaces.Operator;
 using TrackHub.Router.Domain.Interfaces.Registry;
@@ -52,37 +51,6 @@ public class GetDevicesQueriesTests : TestsContext
             .Returns((Guid _, CancellationToken ct) => _operatorReaderMock.Object.GetOperatorsAsync(ct));
 
         _configurationMock.Setup(x => x["AppSettings:EncryptionKey"]).Returns("4F2C2E66-107F-452A-ACDE-402DFD47B84C");
-    }
-
-    [Test]
-    public async Task GetDevicesByOperator_WithCredential_ReturnsDevices()
-    {
-        // Arrange
-        var operatorId = Guid.NewGuid();
-        var @operator = new OperatorVm(operatorId, (int)ProtocolType.CommandTrack, Guid.NewGuid(), TestCredentialTokenVm);
-        var devices = new[] { new DeviceVm { DeviceId = Guid.NewGuid(), Name = "Device 1" } };
-
-        var readerMock = new Mock<IExternalDeviceReader>();
-        readerMock.SetupGet(r => r.Protocol).Returns(ProtocolType.CommandTrack);
-        readerMock.Setup(x => x.Init(It.IsAny<CredentialTokenDto>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
-        readerMock.Setup(x => x.GetDevicesAsync(It.IsAny<IEnumerable<DeviceTransporterVm>>(), It.IsAny<CancellationToken>())).ReturnsAsync(devices);
-        readerMock.Setup(x => x.GetDevicesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(devices);
-
-        _deviceRegistryMock.Setup(x => x.GetReader(ProtocolType.CommandTrack)).Returns(readerMock.Object);
-        _operatorReaderMock.Setup(x => x.GetOperatorAsync(operatorId, It.IsAny<CancellationToken>())).ReturnsAsync(@operator);
-
-        var handler = new GetDevicesByOperatorQueryHandler(
-            _configurationMock.Object,
-            _operatorReaderMock.Object,
-            _operatorSystemReaderMock.Object,
-            _deviceRegistryMock.Object);
-
-        // Act
-        var result = await handler.Handle(new GetDevicesByOperatorQuery(operatorId), CancellationToken.None);
-
-        // Assert
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result.Count(), Is.EqualTo(devices.Length));
     }
 
     [Test]

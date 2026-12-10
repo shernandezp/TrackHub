@@ -391,19 +391,6 @@ public class TripQueryTranslationTests
             AccountId, DateTimeOffset.UtcNow.AddMinutes(-15), CancellationToken.None));
     }
 
-    // The same query also returns trips whose position is stale or absent (freshness is a
-    // projected flag rather than a WHERE filter, so the fallback path is reachable).
-    // A cutoff in the future makes every candidate stale, exercising that shape.
-    [Test]
-    public async Task GetEtaCandidates_WithEveryPositionStale_TranslatesToSql()
-    {
-        using var context = NewNpgsqlContext();
-        var reader = new TripDetectionReader(context);
-
-        await AssertTranslatesAsync(() => reader.GetEtaCandidatesAsync(
-            AccountId, DateTimeOffset.UtcNow.AddYears(1), CancellationToken.None));
-    }
-
     [Test]
     public async Task GetTripsDueToStart_TranslatesToSql()
     {

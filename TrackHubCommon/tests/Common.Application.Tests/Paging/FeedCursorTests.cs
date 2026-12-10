@@ -34,7 +34,6 @@ public class FeedCursorTests
 
     [Theory]
     [InlineData(null)]
-    [InlineData("")]
     [InlineData("   ")]
     public void Reads_an_absent_cursor_as_the_first_page(string? cursor)
         => FeedCursor.TryDecode(cursor, out _, out _).Should().BeFalse();

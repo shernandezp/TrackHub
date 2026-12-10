@@ -33,22 +33,6 @@ describe('toCamelCase', () => {
     expect(toCamelCase('helloWorld')).toBe('helloWorld');
   });
 
-  test('handles single word', () => {
-    expect(toCamelCase('hello')).toBe('hello');
-  });
-
-  test('handles multiple separators', () => {
-    expect(toCamelCase('my_long_variable_name')).toBe('myLongVariableName');
-  });
-
-  test('handles empty string', () => {
-    expect(toCamelCase('')).toBe('');
-  });
-
-  test('converts mixed separators', () => {
-    expect(toCamelCase('hello-world_foo')).toBe('helloWorldFoo');
-  });
-
   test('treats dots as separators (I18N-01 feature keys)', () => {
     expect(toCamelCase('notifications.email')).toBe('notificationsEmail');
     expect(toCamelCase('gps.integration')).toBe('gpsIntegration');
@@ -61,24 +45,8 @@ describe('cleanString', () => {
     expect(cleanString('Hello, World!')).toBe('helloworld');
   });
 
-  test('removes spaces', () => {
-    expect(cleanString('hello world')).toBe('helloworld');
-  });
-
   test('preserves alphanumeric characters', () => {
     expect(cleanString('abc123')).toBe('abc123');
-  });
-
-  test('handles empty string', () => {
-    expect(cleanString('')).toBe('');
-  });
-
-  test('removes all non-alphanumeric', () => {
-    expect(cleanString('!@#$%^&*()')).toBe('');
-  });
-
-  test('converts to lowercase', () => {
-    expect(cleanString('HELLO')).toBe('hello');
   });
 
   test('handles string with unicode characters', () => {

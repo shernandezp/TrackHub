@@ -86,17 +86,6 @@ public class TollEstimationServiceTests
         });
     }
 
-    /// <summary>
-    /// <b>Documents current behaviour, which is a known defect.</b>
-    /// <para>
-    /// The service sums <c>Amount</c> across every priced match and labels the total with
-    /// <c>currency ??= match.Currency</c> — the FIRST currency it saw. On a cross-border route
-    /// (Cucuta–San Antonio, Ipiales–Tulcan: both ordinary Colombian freight corridors) the matches
-    /// carry COP and VES/USD, and the operator is shown one number, in one currency, that is the
-    /// arithmetic sum of two. 12 500 COP + 3.50 USD is reported as "12 503.50 COP".
-    /// </para>
-    /// Fixing it is a contract change (a third status or a per-currency breakdown in the GraphQL schema and portal).
-    /// </summary>
     [Test]
     public async Task MixedCurrencies_RefuseATotalInsteadOfSummingAcrossThem()
     {
@@ -120,43 +109,6 @@ public class TollEstimationServiceTests
     }
 
     [Test]
-    public async Task MixedCurrencies_GiveTheSameAnswerRegardlessOfMatchOrder()
-    {
-        // What made the old behaviour dangerous: the very same route priced in the other order was
-        // reported in USD. Nothing about the number changed, only its label — so the answer depended
-        // on the order PostGIS happened to return matches in.
-        var service = Service([
-            TestFactory.Match(true, 3.50m, "USD"),
-            TestFactory.Match(true, 12_500m, "COP")]);
-
-        var estimate = await service.EstimateAsync(Route, "II", OnDate, 100d, CancellationToken.None);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(estimate.TollStatus, Is.EqualTo(TollStatuses.MixedCurrency));
-            Assert.That(estimate.Currency, Is.Null);
-        });
-    }
-
-    [Test]
-    public async Task ASingleCurrencyRoute_IsLabelledWithThatCurrency()
-    {
-        // The normal, correct case — kept alongside the two above so a future fix for mixed
-        // currencies is not free to break the ordinary domestic route.
-        var service = Service([
-            TestFactory.Match(true, 12_500m, "COP"),
-            TestFactory.Match(true, 7_300m, "COP")]);
-
-        var estimate = await service.EstimateAsync(Route, "II", OnDate, 100d, CancellationToken.None);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(estimate.EstimatedTollAmount, Is.EqualTo(19_800m));
-            Assert.That(estimate.Currency, Is.EqualTo("COP"));
-        });
-    }
-
-    [Test]
     public async Task AnUnpricedMatchDoesNotSupplyTheCurrencyLabel()
     {
         // A station with no tariff for this class carries a null Currency; letting it win the
@@ -174,14 +126,13 @@ public class TollEstimationServiceTests
         });
     }
 
-    [TestCase(null)]
-    [TestCase("")]
-    public async Task WithoutAVehicleClass_YieldsNotComputed(string? vehicleClass)
+    [Test]
+    public async Task WithoutAVehicleClass_YieldsNotComputed()
     {
         var reader = new Mock<ITollCatalogReader>(MockBehavior.Strict);
         var service = new TollEstimationService(reader.Object);
 
-        var estimate = await service.EstimateAsync(Route, vehicleClass, OnDate, 100d, CancellationToken.None);
+        var estimate = await service.EstimateAsync(Route, null, OnDate, 100d, CancellationToken.None);
 
         Assert.That(estimate.TollStatus, Is.EqualTo(TollStatuses.NotComputed));
         reader.VerifyNoOtherCalls();

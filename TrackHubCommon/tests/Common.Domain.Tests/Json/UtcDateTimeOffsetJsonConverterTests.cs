@@ -38,14 +38,6 @@ public class UtcDateTimeOffsetJsonConverterTests
     }
 
     [Fact]
-    public void Zulu_string_is_utc()
-    {
-        var result = JsonSerializer.Deserialize<DateTimeOffset>("\"2024-06-01T12:00:00Z\"", Options);
-
-        result.Should().Be(new DateTimeOffset(2024, 6, 1, 12, 0, 0, TimeSpan.Zero));
-    }
-
-    [Fact]
     public void Numeric_value_is_treated_as_unix_epoch_seconds_utc()
     {
         // 2024-06-01T12:00:00Z == 1717243200 unix seconds

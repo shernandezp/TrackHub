@@ -22,7 +22,7 @@ namespace Web.UnitTests;
 
 // A Program.cs missing a registration still STARTS and answers /health; the failure only appears
 // on the first request that touches a cross-service client. Nothing else in a suite can catch
-// that — the application tests mock these interfaces and the contract tests build the schema over
+// that — the application tests mock the cross-service clients and the contract tests build the schema over
 // mocks. This is the only place the real container is ever constructed.
 [TestFixture]
 public sealed class ContainerValidationTests
@@ -55,16 +55,14 @@ public sealed class ContainerValidationTests
         Assert.DoesNotThrow(() => _ = factory.Services);
     }
 
-    // The dependencies whose absence is invisible until a request arrives. ValidateOnBuild already
-    // covers them transitively; naming them makes the failure point at the missing registration
-    // rather than at a descriptor index.
-    [TestCase(typeof(Common.Application.Interfaces.IGraphQLClientFactory))]
-    [TestCase(typeof(Common.Application.Interfaces.IExpectedOutcomeClassifier))]
-    public void CriticalCrossServiceDependencies_AreResolvable(Type contract)
+    // The pipeline takes classifiers as an optional enumerable, so ValidateOnBuild cannot notice a
+    // missing one: report refusals (4xx) would then be logged as unhandled errors.
+    [Test]
+    public void ReportRefusals_AreClassifiedAsExpectedOutcomes()
     {
         using var factory = new ReportingFactory();
-        using var scope = factory.Services.CreateScope();
 
-        Assert.DoesNotThrow(() => scope.ServiceProvider.GetRequiredService(contract));
+        Assert.That(factory.Services.GetServices<Common.Application.Interfaces.IExpectedOutcomeClassifier>(),
+            Has.Some.InstanceOf<ReportRefusalClassifier>());
     }
 }

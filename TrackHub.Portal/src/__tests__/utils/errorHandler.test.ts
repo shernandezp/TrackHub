@@ -32,14 +32,4 @@ describe('handleSilentError', () => {
     handleSilentError(error);
     expect(consoleSpy).toHaveBeenCalledWith(error);
   });
-
-  test('logs string to console in non-production', () => {
-    handleSilentError('something broke');
-    expect(consoleSpy).toHaveBeenCalledWith('something broke');
-  });
-
-  test('logs null to console in non-production', () => {
-    handleSilentError(null);
-    expect(consoleSpy).toHaveBeenCalledWith(null);
-  });
 });

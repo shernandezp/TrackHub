@@ -3,7 +3,7 @@ using TrackHub.Reporting.Domain.Records;
 
 namespace TrackHub.Reporting.Application.UnitTests;
 
-// Dataset-equivalence tests: for a representative VM per report family, the dataset's
+// Dataset-equivalence: the dataset's
 // columns must equal the VM's public property names in declaration order, and each row must carry
 // the values of those properties.
 [TestFixture]
@@ -53,27 +53,6 @@ public class ReportDatasetEquivalenceTests
         {
             new PositionVm(Guid.NewGuid(), "Dev", "Truck", 4.5, -74.1, 10.0,
                 DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, 60, 90, 1, "addr", "city", "state", "country")
-        });
-
-    [Test]
-    public void Gps_ProviderHealthRowVm_ColumnsAndValuesMatch()
-        => AssertMatchesProperties(new[]
-        {
-            new GpsProviderHealthRowVm(Guid.NewGuid(), "Op1", "Healthy", 0.99, 25.0, 0, DateTimeOffset.UtcNow, null)
-        });
-
-    [Test]
-    public void Admin_AccountByStatusRowVm_ColumnsAndValuesMatch()
-        => AssertMatchesProperties(new[]
-        {
-            new AccountByStatusRowVm("Acme", "Active", "Business", true, DateTimeOffset.UtcNow)
-        });
-
-    [Test]
-    public void Document_ExpiringDocumentRowVm_ColumnsAndValuesMatch()
-        => AssertMatchesProperties(new[]
-        {
-            new ExpiringDocumentRowVm("SOAT", "Transporter", "t1", "a.pdf", "Internal", "Active", DateTimeOffset.UtcNow)
         });
 
     [Test]

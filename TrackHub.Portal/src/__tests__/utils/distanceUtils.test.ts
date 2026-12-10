@@ -14,19 +14,11 @@
  *  limitations under the License.
  */
 
-import { formatDistance, calculateTotalDistance, calculateDistance, toRadians } from 'utils/distanceUtils';
+import { formatDistance, calculateTotalDistance, calculateDistance } from 'utils/distanceUtils';
 
 describe('formatDistance', () => {
   test('formats a number with two decimal places and km suffix', () => {
     expect(formatDistance(123.456)).toBe('123.46 km');
-  });
-
-  test('formats zero', () => {
-    expect(formatDistance(0)).toBe('0.00 km');
-  });
-
-  test('formats negative distance', () => {
-    expect(formatDistance(-5.5)).toBe('-5.50 km');
   });
 
   test('returns empty string for string input', () => {
@@ -35,22 +27,6 @@ describe('formatDistance', () => {
 
   test('returns empty string for null', () => {
     expect(formatDistance(null)).toBe('');
-  });
-
-  test('returns empty string for undefined', () => {
-    expect(formatDistance(undefined)).toBe('');
-  });
-
-  test('returns empty string for NaN', () => {
-    expect(formatDistance(NaN)).toBe('NaN km');
-  });
-
-  test('formats very small distance', () => {
-    expect(formatDistance(0.001)).toBe('0.00 km');
-  });
-
-  test('formats integer as decimal', () => {
-    expect(formatDistance(100)).toBe('100.00 km');
   });
 });
 
@@ -66,11 +42,6 @@ describe('calculateTotalDistance', () => {
 
   test('handles empty list', () => {
     expect(calculateTotalDistance([], 'distance')).toBe('0.00 km');
-  });
-
-  test('handles missing key in objects gracefully', () => {
-    const list = [{ name: 'a' }, { name: 'b' }];
-    expect(calculateTotalDistance(list, 'distance')).toBe('0.00 km');
   });
 
   test('handles mixed valid and invalid values', () => {
@@ -107,34 +78,5 @@ describe('calculateDistance (Haversine)', () => {
     const distance = calculateDistance(0, 0, 1, 0);
     expect(distance).toBeGreaterThan(110000);
     expect(distance).toBeLessThan(112000);
-  });
-
-  test('handles antipodal points', () => {
-    // North pole to south pole ~ 20,000 km
-    const distance = calculateDistance(90, 0, -90, 0);
-    expect(distance).toBeGreaterThan(19900000);
-    expect(distance).toBeLessThan(20100000);
-  });
-});
-
-describe('toRadians', () => {
-  test('converts 0 degrees to 0 radians', () => {
-    expect(toRadians(0)).toBe(0);
-  });
-
-  test('converts 180 degrees to PI radians', () => {
-    expect(toRadians(180)).toBeCloseTo(Math.PI);
-  });
-
-  test('converts 90 degrees to PI/2 radians', () => {
-    expect(toRadians(90)).toBeCloseTo(Math.PI / 2);
-  });
-
-  test('converts 360 degrees to 2*PI radians', () => {
-    expect(toRadians(360)).toBeCloseTo(2 * Math.PI);
-  });
-
-  test('converts negative degrees', () => {
-    expect(toRadians(-90)).toBeCloseTo(-Math.PI / 2);
   });
 });

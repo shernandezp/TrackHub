@@ -58,6 +58,16 @@ interface LoginAttempts {
   lastAttempt: number | null;
 }
 
+// Every attempt leaves the page for the identity provider, so the count must outlive the page.
+export const LOGIN_ATTEMPTS_KEY = 'login_attempts';
+const MAX_LOGIN_ATTEMPTS = 3;
+const COOLDOWN_PERIOD = 30000;
+
+const readLoginAttempts = (): LoginAttempts => {
+  const stored = sessionStorage.getItem(LOGIN_ATTEMPTS_KEY);
+  return stored ? (JSON.parse(stored) as LoginAttempts) : { count: 0, lastAttempt: null };
+};
+
 export const AuthProvider = ({ children, navigate }: AuthProviderProps) => {
   const [accessToken, setAccessTokenState] = useState<string | null>(null);
   const [refreshToken, setRefreshToken] = useState<string | null>(null);
@@ -65,9 +75,6 @@ export const AuthProvider = ({ children, navigate }: AuthProviderProps) => {
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [authError, setAuthError] = useState(false);
   const codeVerifierRef = useRef<string | undefined>(undefined);
-  const loginAttemptsRef = useRef<LoginAttempts>({ count: 0, lastAttempt: null });
-  const MAX_LOGIN_ATTEMPTS = 3;
-  const COOLDOWN_PERIOD = 30000; // 30 seconds
 
   // Mirror the access token into the framework-agnostic token store so the
   // api layer (plain functions, not hooks) can authenticate requests.
@@ -78,27 +85,20 @@ export const AuthProvider = ({ children, navigate }: AuthProviderProps) => {
 
   const login = (): void => {
     const now = Date.now();
-    if (loginAttemptsRef.current.lastAttempt) {
-      const timeSinceLastAttempt = now - loginAttemptsRef.current.lastAttempt;
-      if (
-        loginAttemptsRef.current.count >= MAX_LOGIN_ATTEMPTS &&
-        timeSinceLastAttempt < COOLDOWN_PERIOD
-      ) {
-        if (process.env.NODE_ENV !== 'production') {
-          console.warn('Too many login attempts. Please wait before trying again.');
-        }
-        setAuthError(true);
-        return;
-      }
-      if (timeSinceLastAttempt >= COOLDOWN_PERIOD) {
-        loginAttemptsRef.current.count = 0;
-      }
+    const attempts = readLoginAttempts();
+    const coolingDown = attempts.lastAttempt !== null && now - attempts.lastAttempt < COOLDOWN_PERIOD;
+    if (attempts.count >= MAX_LOGIN_ATTEMPTS && coolingDown) {
+      sessionStorage.setItem('auth_error', 'too_many_attempts');
+      navigate('/error');
+      return;
     }
 
     if (!isLoggingIn && !authError) {
       setIsLoggingIn(true);
-      loginAttemptsRef.current.count += 1;
-      loginAttemptsRef.current.lastAttempt = now;
+      sessionStorage.setItem(LOGIN_ATTEMPTS_KEY, JSON.stringify({
+        count: coolingDown ? attempts.count + 1 : 1,
+        lastAttempt: now,
+      }));
 
       const { pathname, search, hash } = window.location;
       rememberReturnPath(`${pathname}${search}${hash}`);
@@ -167,7 +167,6 @@ export const AuthProvider = ({ children, navigate }: AuthProviderProps) => {
 
   const resetAuthError = (): void => {
     setAuthError(false);
-    loginAttemptsRef.current = { count: 0, lastAttempt: null };
   };
 
   return (

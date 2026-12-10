@@ -15,6 +15,7 @@
 
 using Common.Application.Exceptions;
 using Common.Application.Interfaces;
+using TrackHub.TripManagement.Infrastructure.TripDB.Configurations;
 using TrackHub.TripManagement.Infrastructure.TripDB.Events;
 using TrackHub.TripManagement.Infrastructure.TripDB.Readers;
 using Common.Infrastructure;
@@ -230,7 +231,7 @@ public sealed class TollCatalogWriter(IApplicationDbContext context, ITollCatalo
         await context.TollTariffs.AddAsync(entity, cancellationToken);
         AddAuditEvent("CreateTollTariff", entity.TollTariffId);
 
-        await SaveUniqueAsync("ux_toll_tariffs_station_class_open", TripErrorCodes.OverlappingTariff, cancellationToken);
+        await SaveUniqueAsync(TollTariffConfiguration.NoOverlapConstraint, TripErrorCodes.OverlappingTariff, cancellationToken);
         return TripMapper.ToVm(entity);
     }
 
@@ -263,7 +264,7 @@ public sealed class TollCatalogWriter(IApplicationDbContext context, ITollCatalo
             TripEventTypes.TollTariffChanged, entity.TollTariffId, entity.TollVehicleClassCode));
         AddAuditEvent("UpdateTollTariff", entity.TollTariffId);
 
-        await SaveUniqueAsync("ux_toll_tariffs_station_class_open", TripErrorCodes.OverlappingTariff, cancellationToken);
+        await SaveUniqueAsync(TollTariffConfiguration.NoOverlapConstraint, TripErrorCodes.OverlappingTariff, cancellationToken);
     }
 
     public async Task DeleteTariffAsync(Guid tollTariffId, CancellationToken cancellationToken)

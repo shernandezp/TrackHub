@@ -205,6 +205,45 @@ public class GetPositionsQueriesTests : TestsContext
     }
 
     [Test]
+    public async Task GetPositionsByUser_KeepsOnlyTheNewestFixPerTransporter()
+    {
+        var accountId = Guid.NewGuid();
+        var operatorVm = new OperatorVm(Guid.NewGuid(), (int)ProtocolType.CommandTrack, accountId, TestCredentialTokenVm);
+        var truck = Guid.NewGuid();
+        var van = Guid.NewGuid();
+        var now = DateTimeOffset.UtcNow;
+        var truckNewest = new PositionVm { TransporterId = truck, DeviceDateTime = now, Latitude = 4.70 };
+        var truckOlder = new PositionVm { TransporterId = truck, DeviceDateTime = now.AddMinutes(-5), Latitude = 4.60 };
+        var vanOnly = new PositionVm { TransporterId = van, DeviceDateTime = now.AddMinutes(-30), Latitude = 6.25 };
+
+        var readerMock = new Mock<IPositionReader>();
+        readerMock.SetupGet(x => x.Protocol).Returns(ProtocolType.CommandTrack);
+        readerMock.Setup(x => x.Init(It.IsAny<CredentialTokenDto>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        readerMock.Setup(x => x.GetDevicePositionAsync(It.IsAny<IEnumerable<DeviceTransporterVm>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([truckNewest, vanOnly, truckOlder]);
+
+        _positionRegistryMock.Setup(x => x.GetReaders(It.IsAny<IEnumerable<ProtocolType>>())).Returns([readerMock.Object]);
+        _operatorReaderMock.Setup(x => x.GetOperatorsAsync(It.IsAny<CancellationToken>())).ReturnsAsync([operatorVm]);
+        _deviceReaderMock.Setup(x => x.GetVisibleDeviceTransportersByOperatorAsync(operatorVm.OperatorId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new DeviceTransporterVm { TransporterId = truck }, new DeviceTransporterVm { TransporterId = van }]);
+
+        var handler = new GetPositionsByUserQueryHandler(
+            _configurationMock.Object,
+            ModeResolverForDisabled(accountId).Object,
+            _operatorReaderMock.Object,
+            _operatorSystemReaderMock.Object,
+            _positionRegistryMock.Object,
+            _deviceReaderMock.Object,
+            _transporterPositionReaderMock.Object,
+            _positionSystemWriterMock.Object,
+            Mock.Of<ILogger<GetPositionsByUserQueryHandler>>());
+
+        var result = await handler.Handle(new GetPositionsByUserQuery(), CancellationToken.None);
+
+        Assert.That(result.Select(p => (p.TransporterId, p.Latitude)), Is.EquivalentTo(new[] { (truck, 4.70), (van, 6.25) }));
+    }
+
+    [Test]
     public async Task GetPositionsByUser_UnknownOperatorFilter_ReturnsNothing()
     {
         _operatorReaderMock.Setup(x => x.GetOperatorsAsync(It.IsAny<CancellationToken>()))
@@ -458,41 +497,6 @@ public class GetPositionsQueriesTests : TestsContext
 
         await Assert.ThrowsAsync<ForbiddenAccessException>(() => handler.Handle(new GetPositionByTransporterQuery(transporterId), CancellationToken.None));
         _positionRegistryMock.Verify(x => x.GetReader(It.IsAny<ProtocolType>()), Times.Never);
-    }
-
-    [Test]
-    public async Task GetPositionsByUser_ReturnsMostRecentPositionPerTransporter()
-    {
-        // Arrange
-        var readerMock = new Mock<IPositionReader>();
-        var operatorId = Guid.NewGuid();
-        var operatorVm = new OperatorVm(Guid.NewGuid(), (int)ProtocolType.CommandTrack, Guid.NewGuid(), TestCredentialTokenVm);
-        var device = new DeviceTransporterVm { TransporterId = operatorId };
-
-        readerMock.Setup(x => x.Init(It.IsAny<CredentialTokenDto>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
-        readerMock.SetupGet(x => x.Protocol).Returns(ProtocolType.CommandTrack);
-        readerMock.Setup(x => x.GetDevicePositionAsync(It.IsAny<IEnumerable<DeviceTransporterVm>>(), It.IsAny<CancellationToken>())).ReturnsAsync([new PositionVm { TransporterId = device.TransporterId, DeviceDateTime = DateTimeOffset.UtcNow, Latitude = 4.65, Longitude = -74.05 }]);
-
-        _positionRegistryMock.Setup(x => x.GetReaders(It.IsAny<IEnumerable<ProtocolType>>())).Returns([readerMock.Object]);
-        _operatorReaderMock.Setup(x => x.GetOperatorsAsync(It.IsAny<CancellationToken>())).ReturnsAsync([operatorVm]);
-        _deviceReaderMock.Setup(x => x.GetVisibleDeviceTransportersByOperatorAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync([device]);
-
-        var handler = new GetPositionsByUserQueryHandler(
-            _configurationMock.Object,
-            ModeResolverForDisabled(operatorVm.AccountId).Object,
-            _operatorReaderMock.Object,
-            _operatorSystemReaderMock.Object,
-            _positionRegistryMock.Object,
-            _deviceReaderMock.Object,
-            _transporterPositionReaderMock.Object,
-            _positionSystemWriterMock.Object,
-            Mock.Of<ILogger<GetPositionsByUserQueryHandler>>());
-
-        // Act
-        var result = await handler.Handle(new GetPositionsByUserQuery(), CancellationToken.None);
-
-        // Assert
-        Assert.That(result.Count(), Is.EqualTo(1));
     }
 
     [Test]

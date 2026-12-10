@@ -46,6 +46,7 @@ public partial class ApplicationDbContext(DbContextOptions<ApplicationDbContext>
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
+        builder.HasPostgresExtension("btree_gist");
         builder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
         base.OnModelCreating(builder);
     }

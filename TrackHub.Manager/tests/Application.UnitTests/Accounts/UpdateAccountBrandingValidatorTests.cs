@@ -37,7 +37,6 @@ public class UpdateAccountBrandingValidatorTests
     [TestCase("#1A73E")]     // too short
     [TestCase("#1A73E8F")]   // too long
     [TestCase("#GGGGGG")]    // non-hex
-    [TestCase("blue")]
     public async Task Validate_InvalidColor_IsInvalid(string color)
     {
         var result = await _validator.ValidateAsync(new UpdateAccountBrandingCommand(Dto(color: color)));

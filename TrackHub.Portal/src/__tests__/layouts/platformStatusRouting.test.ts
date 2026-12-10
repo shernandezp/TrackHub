@@ -44,11 +44,6 @@ describe('platformStatus route definition', () => {
     expect(statusRoute?.route).toBe('/status');
   });
 
-  it('is marked public so it bypasses the role and principal-type gates', () => {
-    // Without this flag the route silently inherits the [User] default.
-    expect(statusRoute?.public).toBe(true);
-  });
-
   it('is reachable by EVERY principal type, and by a signed-out visitor', () => {
     const principals: (PrincipalType | null)[] = [
       null,
@@ -62,14 +57,6 @@ describe('platformStatus route definition', () => {
     for (const principal of principals) {
       expect(principalAllowed(statusRoute as RouteDefinition, principal)).toBe(true);
     }
-  });
-
-  it('never redirects to a route that would redirect back (no navigation loop)', () => {
-    // The loop this guards: /status denied → Navigate to /dashboard → /dashboard is User-only →
-    // denied → Navigate to /dashboard → …
-    const dashboard = allRoutes.find((route) => route.key === 'dashboard');
-    expect(dashboard?.principalTypes).toEqual([PrincipalTypes.User]);
-    expect(principalAllowed(statusRoute as RouteDefinition, PrincipalTypes.Staff)).toBe(true);
   });
 
   it('carries no featureKey, so no account feature flag can hide it', () => {

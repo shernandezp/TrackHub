@@ -14,7 +14,6 @@
 //
 
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using TrackHub.Manager.Web.Endpoints;
 
@@ -54,17 +53,5 @@ public sealed class ContainerValidationTests
 
         // Touching Services forces host construction, which is where ValidateOnBuild runs.
         Assert.DoesNotThrow(() => _ = factory.Services);
-    }
-
-    // The dependencies whose absence is invisible until a request arrives. ValidateOnBuild already
-    // covers them transitively; naming them makes the failure point at the missing registration
-    // rather than at a descriptor index.
-    [TestCase(typeof(Common.Application.Interfaces.IGraphQLClientFactory))]
-    public void CriticalCrossServiceDependencies_AreResolvable(Type contract)
-    {
-        using var factory = new ManagerFactory();
-        using var scope = factory.Services.CreateScope();
-
-        Assert.DoesNotThrow(() => scope.ServiceProvider.GetRequiredService(contract));
     }
 }

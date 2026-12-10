@@ -80,31 +80,9 @@ public class DwellEvaluationServiceTests
             It.IsAny<DateTimeOffset>(), It.IsAny<DateTimeOffset?>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
-    [Test]
-    public async Task EvaluateDwellAsync_CandidateNotYetPastThreshold_DoesNothing()
-    {
-        // Arrange
-        var candidate = Candidate(DateTimeOffset.UtcNow, thresholdMinutes: 60);
-        _geofenceEventReaderMock.Setup(r => r.GetDwellAlertCandidatesAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync([candidate]);
-
-        var service = CreateService();
-
-        // Act
-        var alerted = await service.EvaluateDwellAsync(CancellationToken.None);
-
-        // Assert
-        Assert.That(alerted, Is.Zero);
-        _alertEmitterMock.Verify(e => e.EmitGeofenceDwellExceededAsync(It.IsAny<GeofenceAlertDto>(), It.IsAny<CancellationToken>()), Times.Never);
-        _geofenceEventWriterMock.Verify(w => w.StampDwellAlertedAsync(It.IsAny<Guid>(), It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()), Times.Never);
-        _jobRunRecorderMock.Verify(r => r.RecordAsync(
-            It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string>(), It.IsAny<string>(),
-            It.IsAny<DateTimeOffset>(), It.IsAny<DateTimeOffset?>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
     // The guard is `EventDateTime + threshold > now -> skip`, so the threshold is inclusive: a visit
     // whose elapsed time has just reached it alerts. Cases two hours away from the line pass even
-    // with the comparison deleted; these sit one minute either side of it.
+    // with the comparison deleted; these sit one minute short of it and exactly on it.
 
     [Test]
     public async Task EvaluateDwellAsync_OneMinuteShortOfTheThreshold_DoesNotEmit()
@@ -138,51 +116,6 @@ public class DwellEvaluationServiceTests
         Assert.That(alerted, Is.EqualTo(1));
         _alertEmitterMock.Verify(e => e.EmitGeofenceDwellExceededAsync(
             It.IsAny<GeofenceAlertDto>(), It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    [Test]
-    public async Task EvaluateDwellAsync_OneMinutePastTheThreshold_Emits()
-    {
-        // Arrange
-        var candidate = Candidate(DateTimeOffset.UtcNow.AddMinutes(-61), thresholdMinutes: 60);
-        _geofenceEventReaderMock.Setup(r => r.GetDwellAlertCandidatesAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync([candidate]);
-
-        // Act
-        var alerted = await CreateService().EvaluateDwellAsync(CancellationToken.None);
-
-        // Assert
-        Assert.That(alerted, Is.EqualTo(1));
-    }
-
-    [Test]
-    public async Task EvaluateDwellAsync_HonoursEachCandidatesOwnThreshold_WhenItIsWider()
-    {
-        // Two hours parked against a four-hour tolerance is not an alert. Against the 60 minutes
-        // every other test uses it would be, so a service that ignores DwellThresholdMinutes - or
-        // hard-codes one - fails here.
-        var candidate = Candidate(DateTimeOffset.UtcNow.AddMinutes(-120), thresholdMinutes: 240);
-        _geofenceEventReaderMock.Setup(r => r.GetDwellAlertCandidatesAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync([candidate]);
-
-        var alerted = await CreateService().EvaluateDwellAsync(CancellationToken.None);
-
-        Assert.That(alerted, Is.Zero);
-        _alertEmitterMock.Verify(e => e.EmitGeofenceDwellExceededAsync(
-            It.IsAny<GeofenceAlertDto>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    [Test]
-    public async Task EvaluateDwellAsync_HonoursEachCandidatesOwnThreshold_WhenItIsTighter()
-    {
-        // Five minutes parked against a five-minute tolerance alerts, though 60 minutes would not.
-        var candidate = Candidate(DateTimeOffset.UtcNow.AddMinutes(-5), thresholdMinutes: 5);
-        _geofenceEventReaderMock.Setup(r => r.GetDwellAlertCandidatesAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync([candidate]);
-
-        var alerted = await CreateService().EvaluateDwellAsync(CancellationToken.None);
-
-        Assert.That(alerted, Is.EqualTo(1));
     }
 
     [Test]

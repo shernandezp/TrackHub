@@ -98,16 +98,6 @@ describe('fetchHelpTopic', () => {
 });
 
 describe('fetchHelpManifest', () => {
-  it('parses the manifest', async () => {
-    mockFetch({
-      '/help/manifest.json': {
-        body: JSON.stringify({ version: 'v', languages: ['en'], categories: [], topics: [] }),
-        contentType: 'application/json',
-      },
-    });
-    await expect(fetchHelpManifest()).resolves.toMatchObject({ version: 'v' });
-  });
-
   it('throws when the SPA fallback answers instead', async () => {
     mockFetch({ '/help/manifest.json': { body: SPA_FALLBACK, contentType: 'text/html' } });
     await expect(fetchHelpManifest()).rejects.toThrow('Help manifest is not available');

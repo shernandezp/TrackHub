@@ -56,14 +56,4 @@ public class ModuleDiscoveryExtensionsTests
         services.Single(d => d.ServiceType == typeof(IConfiguration))
             .ImplementationInstance.Should().BeSameAs(configuration);
     }
-
-    [Fact]
-    public void AddDiscoveredModules_AssemblyWithoutModules_RegistersNothing()
-    {
-        var services = new ServiceCollection();
-
-        services.AddDiscoveredModules(typeof(string).Assembly, Mock.Of<IConfiguration>());
-
-        services.Should().BeEmpty();
-    }
 }

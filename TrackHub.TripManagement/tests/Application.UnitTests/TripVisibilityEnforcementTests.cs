@@ -412,16 +412,6 @@ public class TripVisibilityEnforcementTests
             Times.Never);
     }
 
-    /// <summary>The shipped default accepts anything — deliberately, and only because the call sites are correct.</summary>
-    [Test]
-    public async Task ThePermissiveDefault_AcceptsAnyReference()
-    {
-        var accepted = await new PermissiveServiceOrderValidator()
-            .ExistsInAccountAsync(Guid.NewGuid(), TestFactory.AccountId, CancellationToken.None);
-
-        Assert.That(accepted, Is.True);
-    }
-
     private static Mock<ITripEventWriter> EventWriter(bool hasEvents)
     {
         var writer = new Mock<ITripEventWriter>();

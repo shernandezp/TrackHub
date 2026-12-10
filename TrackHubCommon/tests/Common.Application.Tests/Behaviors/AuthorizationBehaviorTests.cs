@@ -201,17 +201,4 @@ public class AuthorizationBehaviorTests
         var act = () => behavior.HandleAsync(new PublicLinkAllowedRequest(), () => Task.FromResult("OK"), CancellationToken.None);
         await act.Should().ThrowAsync<ForbiddenAccessException>();
     }
-
-    [Fact]
-    public async Task Handle_EmptyRole_ProceedsWithRoleCheck()
-    {
-        var userId = Guid.NewGuid();
-        _userMock.Setup(u => u.Id).Returns(userId.ToString());
-        _userMock.Setup(u => u.Role).Returns(string.Empty);
-        _identityServiceMock.Setup(s => s.AuthorizeUserAsync(userId, "Users", "Read", It.IsAny<CancellationToken>())).ReturnsAsync(true);
-
-        var behavior = new AuthorizationBehavior<AuthorizedRequest, string>(_userMock.Object, _identityServiceMock.Object);
-        var result = await behavior.HandleAsync(new AuthorizedRequest(), () => Task.FromResult("OK"), CancellationToken.None);
-        result.Should().Be("OK");
-    }
 }

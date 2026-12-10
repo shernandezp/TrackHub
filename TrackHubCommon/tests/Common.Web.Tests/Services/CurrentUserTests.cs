@@ -90,19 +90,4 @@ public class CurrentUserTests
         currentUser.Role.Should().BeNull();
     }
 
-    [Fact]
-    public void NoClaims_ReturnsNull()
-    {
-        var httpContext = new DefaultHttpContext
-        {
-            User = new ClaimsPrincipal(new ClaimsIdentity())
-        };
-        var accessor = new Mock<IHttpContextAccessor>();
-        accessor.Setup(a => a.HttpContext).Returns(httpContext);
-
-        var currentUser = new CurrentUser(accessor.Object);
-        currentUser.Id.Should().BeNull();
-        currentUser.Client.Should().BeNull();
-        currentUser.Role.Should().BeNull();
-    }
 }

@@ -46,47 +46,11 @@ public class DeviceReaderTests : DeviceReaderTestsBase<DeviceReader>
     }
 
     [Test]
-    public async Task GetDevicesAsync_WithValidDevices_ReturnsListOfDeviceVm()
-    {
-        // Arrange
-        var devices = CreateDeviceTransporterVmList(1, 2);
-        var tracker1 = new Tracker(1, "IMEI123", "Device1", null);
-        var tracker2 = new Tracker(2, "IMEI456", "Device2", null);
-        var response = new TrackerListResponse(true, [tracker1, tracker2]);
-
-        HttpClientServiceMock.Setup(x => x.PostAsync<TrackerListResponse>(It.IsAny<string>(), It.IsAny<object>(), TestCancellationToken))
-            .ReturnsAsync(response);
-
-        // Act
-        var result = await DeviceReader.GetDevicesAsync(devices, TestCancellationToken);
-
-        // Assert
-        AssertIsNotEmpty(result);
-    }
-
-    [Test]
     public async Task GetDevicesAsync_WithEmptyResult_ReturnsEmptyList()
     {
         // Arrange
         var devices = CreateDeviceTransporterVmList(1, 2);
         var response = new TrackerListResponse(true, null);
-
-        HttpClientServiceMock.Setup(x => x.PostAsync<TrackerListResponse>(It.IsAny<string>(), It.IsAny<object>(), TestCancellationToken))
-            .ReturnsAsync(response);
-
-        // Act
-        var result = await DeviceReader.GetDevicesAsync(devices, TestCancellationToken);
-
-        // Assert
-        AssertIsEmpty(result);
-    }
-
-    [Test]
-    public async Task GetDevicesAsync_WithNoDevices_ReturnsEmptyList()
-    {
-        // Arrange
-        var devices = new List<DeviceTransporterVm>();
-        var response = new TrackerListResponse(true, []);
 
         HttpClientServiceMock.Setup(x => x.PostAsync<TrackerListResponse>(It.IsAny<string>(), It.IsAny<object>(), TestCancellationToken))
             .ReturnsAsync(response);

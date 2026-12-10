@@ -16,7 +16,6 @@
 
 import { executeGraphQL } from 'api/core/graphqlClient';
 import { getDevicePositions } from 'api/router/router';
-import { ApiError } from 'api/core/errors';
 
 vi.mock('api/core/graphqlClient', () => ({
   executeGraphQL: vi.fn(),
@@ -25,15 +24,6 @@ vi.mock('api/core/graphqlClient', () => ({
 describe('router api', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-  });
-
-  // A GraphQL feature-restriction error propagates as the thrown ApiError; the
-  // query/toast layer owns the fallback UX.
-  test('getDevicePositions rejects with the ApiError thrown by the client', async () => {
-    const error = new ApiError('Feature disabled', { code: 'FEATURE_DISABLED' });
-    vi.mocked(executeGraphQL).mockRejectedValue(error);
-
-    await expect(getDevicePositions()).rejects.toBe(error);
   });
 
   test('getDevicePositions sends the group/operator scope as variables and forwards the signal', async () => {

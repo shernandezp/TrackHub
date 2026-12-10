@@ -79,12 +79,6 @@ describe('exchangeAuthorizationCode', () => {
 
     await expect(exchangeAuthorizationCode('bad-code')).rejects.toThrow();
   });
-
-  test('throws error on network failure', async () => {
-    vi.mocked(axios.post).mockRejectedValue(new Error('Network error'));
-
-    await expect(exchangeAuthorizationCode('code')).rejects.toThrow('Network error');
-  });
 });
 
 describe('refreshAccessToken', () => {

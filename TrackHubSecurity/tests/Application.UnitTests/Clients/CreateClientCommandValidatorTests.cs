@@ -62,14 +62,6 @@ public class CreateClientCommandValidatorTests
     }
 
     [Test]
-    public void Should_Not_Have_Errors_When_Valid()
-    {
-        var command = new CreateClientCommand(new ClientDto(Guid.NewGuid(), "ValidClient", "ValidDesc", "ValidSecret"));
-        var result = _validator.TestValidate(command);
-        result.ShouldNotHaveAnyValidationErrors();
-    }
-
-    [Test]
     public void Should_Allow_Null_UserId()
     {
         var command = new CreateClientCommand(new ClientDto(null, "Client", "Desc", "Secret"));

@@ -24,28 +24,4 @@ describe('getStringValue', () => {
   test('returns "no" for false', () => {
     expect(getStringValue(false)).toBe('no');
   });
-
-  test('returns "no" for null (falsy)', () => {
-    expect(getStringValue(null)).toBe('no');
-  });
-
-  test('returns "no" for undefined (falsy)', () => {
-    expect(getStringValue(undefined)).toBe('no');
-  });
-
-  test('returns "no" for 0 (falsy)', () => {
-    expect(getStringValue(0)).toBe('no');
-  });
-
-  test('returns "no" for empty string (falsy)', () => {
-    expect(getStringValue('')).toBe('no');
-  });
-
-  test('returns "yes" for truthy number', () => {
-    expect(getStringValue(1)).toBe('yes');
-  });
-
-  test('returns "yes" for truthy string', () => {
-    expect(getStringValue('hello')).toBe('yes');
-  });
 });

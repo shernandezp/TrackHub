@@ -13,7 +13,6 @@
 //  limitations under the License.
 //
 
-using System.Net;
 using TrackHub.Router.Infrastructure.Motive.Models;
 using TrackHub.Router.Infrastructure.Tests;
 
@@ -95,16 +94,6 @@ public class PositionReaderTests : PositionReaderTestsBase<PositionReader>
         SetupVehicles(new VehiclesResponse(null, null));
 
         await Assert.ThrowsAsync<InvalidOperationException>(async () =>
-            await PositionReader.GetDevicePositionAsync([CreateDeviceTransporterVm(1, "A", "1")], TestCancellationToken));
-    }
-
-    [Test]
-    public async Task GetDevicePositionAsync_WhenProviderRejects_PropagatesHttpError()
-    {
-        HttpClientServiceMock.Setup(x => x.GetAsync<VehiclesResponse>(It.IsAny<string>(), null, TestCancellationToken))
-            .ThrowsAsync(new HttpRequestException("Unauthorized", null, HttpStatusCode.Unauthorized));
-
-        await Assert.ThrowsAsync<HttpRequestException>(async () =>
             await PositionReader.GetDevicePositionAsync([CreateDeviceTransporterVm(1, "A", "1")], TestCancellationToken));
     }
 

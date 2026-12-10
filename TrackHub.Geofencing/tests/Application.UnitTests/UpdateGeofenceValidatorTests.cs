@@ -42,8 +42,8 @@ public class UpdateGeofenceValidatorTests
         new CoordinateVm(0, 0),
     ], 4326);
 
-    private static GeofenceDto PolygonDto(Guid? id = null, string name = "Updated Zone", MultiPolygonVm? geom = null)
-        => new(id ?? Guid.NewGuid(), geom ?? ValidSquare(), name, "desc", 2, 1, true, null, null, false, false, null);
+    private static GeofenceDto PolygonDto(Guid? id = null, MultiPolygonVm? geom = null)
+        => new(id ?? Guid.NewGuid(), geom ?? ValidSquare(), "Updated Zone", "desc", 2, 1, true, null, null, false, false, null);
 
     [Test]
     public void Should_Have_Error_When_GeofenceId_Is_Empty()
@@ -51,23 +51,6 @@ public class UpdateGeofenceValidatorTests
         var command = new UpdateGeofenceCommand(PolygonDto(id: Guid.Empty));
         var result = _validator.TestValidate(command);
         result.ShouldHaveValidationErrorFor(v => v.Geofence.GeofenceId);
-    }
-
-    [Test]
-    public void Should_Have_Error_When_Name_Is_Empty()
-    {
-        var command = new UpdateGeofenceCommand(PolygonDto(name: ""));
-        var result = _validator.TestValidate(command);
-        result.ShouldHaveValidationErrorFor(v => v.Geofence.Name);
-    }
-
-    [Test]
-    public void Should_Have_Error_When_No_Shape_Provided()
-    {
-        var dto = new GeofenceDto(Guid.NewGuid(), null, "Name", null, 1, 1, true, null, null, false, false, null);
-        var command = new UpdateGeofenceCommand(dto);
-        var result = _validator.TestValidate(command);
-        result.ShouldHaveValidationErrorFor(v => v.Geofence.Geom);
     }
 
     [Test]

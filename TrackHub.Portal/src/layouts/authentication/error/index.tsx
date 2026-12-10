@@ -54,6 +54,9 @@ const ErrorPage = () => {
       case 'state_mismatch':
         setErrorMessage(t('authError.stateMismatch'));
         break;
+      case 'too_many_attempts':
+        setErrorMessage(t('authError.tooManyAttempts'));
+        break;
       default:
         setErrorMessage(authError || t('authError.generic'));
     }

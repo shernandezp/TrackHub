@@ -20,6 +20,8 @@ namespace TrackHub.TripManagement.Infrastructure.TripDB.Configurations;
 
 public sealed class TollTariffConfiguration : IEntityTypeConfiguration<TollTariff>
 {
+    public const string NoOverlapConstraint = "ux_toll_tariffs_no_overlap";
+
     public void Configure(EntityTypeBuilder<TollTariff> builder)
     {
         builder.ToTable(name: TableMetadata.TollTariff, schema: SchemaMetadata.Trip);
@@ -33,18 +35,8 @@ public sealed class TollTariffConfiguration : IEntityTypeConfiguration<TollTarif
         builder.Property(x => x.EffectiveFrom).HasColumnName("effectivefrom");
         builder.Property(x => x.EffectiveTo).HasColumnName("effectiveto");
 
-        // Two indexes over the same pair, so each needs an explicit model name or the second
-        // definition would silently replace the first. This one serves tariff RESOLUTION, which
-        // reads closed windows too and therefore cannot use the partial index below.
         builder.HasIndex(x => new { x.TollStationId, x.TollVehicleClassCode }, "toll_tariffs_lookup")
             .HasDatabaseName("ix_toll_tariffs_tollstationid_classcode");
-
-        // At most ONE open row per (station, class): a price change closes the current row and
-        // inserts a new one, so a historical trip estimate stays reproducible.
-        builder.HasIndex(x => new { x.TollStationId, x.TollVehicleClassCode }, "toll_tariffs_open")
-            .HasDatabaseName("ux_toll_tariffs_station_class_open")
-            .IsUnique()
-            .HasFilter("effectiveto is null");
 
         // An FK, so a typo'd class code cannot be accepted and then match no tariff, reporting
         // PartialNoTariff for what is really a data-entry error. Restrict, not Cascade: a vehicle

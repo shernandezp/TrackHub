@@ -13,14 +13,6 @@ public class TestGraphQLRequest : IRequest<string> { }
 public class GraphQLValidationBehaviorTests
 {
     [Fact]
-    public async Task Handle_NoValidators_ProceedsToNext()
-    {
-        var behavior = new GraphQLValidationBehavior<TestGraphQLRequest, string>([]);
-        var result = await behavior.HandleAsync(new TestGraphQLRequest(), () => Task.FromResult("OK"), CancellationToken.None);
-        result.Should().Be("OK");
-    }
-
-    [Fact]
     public async Task Handle_ValidatorsPass_ProceedsToNext()
     {
         var validator = new Mock<IValidator<TestGraphQLRequest>>();

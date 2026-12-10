@@ -59,12 +59,6 @@ public class DeviceMapperBaseTests
         Assert.That((device.DeviceId, device.Identifier, device.Name), Is.EqualTo(((Guid?)assignment.TransporterId, 42, "1")));
     }
 
-    [TestCase(-1d, 0)]
-    [TestCase(7d, 7)]
-    [TestCase(5_000_000_000d, 0)]
-    public void ToIdentifier_KeepsOnlyIntRangeIds(double? id, int expected)
-        => Assert.That(DeviceMapperBase<Item>.ToIdentifier(id), Is.EqualTo(expected));
-
     private sealed record Numbered(int Id, string Imei, string? Label);
 
     private sealed class KeyedById : DeviceMapperBase<Numbered, int>
@@ -96,6 +90,8 @@ public class DeviceMapperBaseTests
 
     [TestCase(null, 0)]
     [TestCase(double.NaN, 0)]
+    [TestCase(-1d, 0)]
+    [TestCase(7d, 7)]
     [TestCase(2147483647d, int.MaxValue)]
     [TestCase(2147483648d, 0)]
     public void ToIdentifier_HandlesMissingAndBoundaryIds(double? id, int expected)

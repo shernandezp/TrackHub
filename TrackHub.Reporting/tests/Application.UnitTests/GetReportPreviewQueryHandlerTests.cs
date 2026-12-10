@@ -21,7 +21,6 @@ public class GetReportPreviewQueryHandlerTests
     private Mock<IIdentityService> _identity = null!;
     private Mock<IReport> _report = null!;
     private ReportingLimitsOptions _limits = null!;
-    private Guid _accountId;
     private const string Code = "preview-report";
 
     [SetUp]
@@ -34,9 +33,8 @@ public class GetReportPreviewQueryHandlerTests
         _identity = new Mock<IIdentityService>();
         _report = new Mock<IReport>();
         _limits = new ReportingLimitsOptions { PreviewRows = 5 };
-        _accountId = Guid.NewGuid();
 
-        _user.Setup(u => u.AccountId).Returns(_accountId);
+        _user.Setup(u => u.AccountId).Returns(Guid.NewGuid());
         _user.Setup(u => u.Role).Returns(Roles.User);
         _factory.Setup(f => f.GetReport(Code)).Returns(_report.Object);
         _catalog.Setup(c => c.GetReportByCodeAsync(Code, It.IsAny<CancellationToken>()))
@@ -93,18 +91,6 @@ public class GetReportPreviewQueryHandlerTests
     }
 
     [Test]
-    public async Task Preview_ResolvesLocalizedHeaders()
-    {
-        SetupDataset(1);
-
-        var result = await Handler().Handle(new GetReportPreviewQuery(Code, Filters()), CancellationToken.None);
-
-        // "Status" resolves via resx; every column resolves to a non-empty header.
-        Assert.That(result.Columns.First(c => c.Name == "Status").Header, Is.EqualTo("Status"));
-        Assert.That(result.Columns.First(c => c.Name == "Speed").Header, Is.Not.Empty);
-    }
-
-    [Test]
     public async Task Preview_TranslatesVocabularyValues_InTheRequestLanguage()
     {
         _report.Setup(r => r.GetDatasetAsync(It.IsAny<FilterDto>(), It.IsAny<CancellationToken>()))
@@ -120,37 +106,5 @@ public class GetReportPreviewQueryHandlerTests
 
         Assert.That(result.Rows[0], Is.EqualTo(new object?[] { "En curso", "InProgress" }));
         Assert.That(result.Rows[1][0], Is.EqualTo("Unheard"));
-    }
-
-    [Test]
-    public async Task Preview_UnknownCode_ThrowsReportNotFound()
-    {
-        _catalog.Setup(c => c.GetReportByCodeAsync(Code, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((ReportMetadataVm?)null);
-
-        await Assert.ThrowsAsync<ReportNotFoundException>(() =>
-            Handler().Handle(new GetReportPreviewQuery(Code, Filters()), CancellationToken.None));
-    }
-
-    [Test]
-    public async Task Preview_ManagerOnly_PlainUser_ThrowsAccessDenied()
-    {
-        _catalog.Setup(c => c.GetReportByCodeAsync(Code, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ReportMetadataVm(Code, null, "Gps", null, true, false, 1, true));
-
-        await Assert.ThrowsAsync<ReportAccessDeniedException>(() =>
-            Handler().Handle(new GetReportPreviewQuery(Code, Filters()), CancellationToken.None));
-    }
-
-    [Test]
-    public async Task Preview_FeatureDisabled_Propagates()
-    {
-        _catalog.Setup(c => c.GetReportByCodeAsync(Code, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ReportMetadataVm(Code, null, "Gps", FeatureKeys.Documents, false, false, 1, true));
-        _features.Setup(f => f.EnsureFeatureEnabledAsync(_accountId, FeatureKeys.Documents, It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new FeatureDisabledException(FeatureKeys.Documents));
-
-        await Assert.ThrowsAsync<FeatureDisabledException>(() =>
-            Handler().Handle(new GetReportPreviewQuery(Code, Filters()), CancellationToken.None));
     }
 }

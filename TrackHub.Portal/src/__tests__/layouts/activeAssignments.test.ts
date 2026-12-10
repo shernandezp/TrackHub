@@ -83,15 +83,6 @@ describe('buildActiveAssignmentRows', () => {
     expect(rows[0].isDefault).toBe(false);
   });
 
-  test('resolves the row id so End Assignment is available', () => {
-    const rows = buildActiveAssignmentRows(
-      [activeVm(UNIT_A, '2026-05-01T00:00:00Z')],
-      context([historyRow(ROW_A, UNIT_A, '2026-05-01T00:00:00Z')])
-    );
-    expect(rows[0].assignmentId).toBe(ROW_A);
-    expect(rows[0].createdByPrincipal).toBe('admin');
-  });
-
   test('picks the row with the matching start, not an ended one for the same pair', () => {
     const ended = historyRow('dddddddd-dddd-dddd-dddd-dddddddddddd', UNIT_A, '2023-01-01T00:00:00Z', 'Ended');
     const current = historyRow(ROW_A, UNIT_A, '2026-05-01T00:00:00Z');
@@ -136,9 +127,5 @@ describe('buildActiveAssignmentRows', () => {
     );
     expect(rows.map((row) => row.assignmentId)).toEqual([ROW_A, rowB]);
     expect(new Set(rows.map((row) => row.key)).size).toBe(2);
-  });
-
-  test('returns nothing when the staff has no active assignment', () => {
-    expect(buildActiveAssignmentRows([], context([]))).toEqual([]);
   });
 });

@@ -139,8 +139,4 @@ public class PositionMapperTests
             Assert.That(devices[0].DeviceId, Is.Null);
         }
     }
-
-    [Test]
-    public void ToIdentifier_IdBeyondInt_IsZero()
-        => Assert.That(DeviceMapper.ToIdentifier((long)int.MaxValue + 1), Is.Zero);
 }

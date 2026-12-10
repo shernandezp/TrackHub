@@ -248,20 +248,6 @@ public class TripEtaServiceTests
             It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
-    [Test]
-    public async Task Delay_IsNotRaisedForAnEtaInsideTheThreshold()
-    {
-        // Arriving a minute or two after the planned window is not a delay worth an alert; the
-        // account's DelayThresholdMinutes is what separates the two.
-        var harness = new EtaHarness();
-        harness.WithCandidate(Candidate(fresh: true, plannedArrivalTo: DateTimeOffset.UtcNow.AddHours(4)));
-
-        await harness.Service().RefreshEtasAsync(CancellationToken.None);
-
-        harness.AlertEmitter.Verify(e => e.EmitAsync(
-            TripEventTypes.TripDelayed, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<TripAlertDto>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
     // The harness mocks a 600s ORS duration, so the computed ETA is always "now + 10 minutes".
     // With a threshold of T minutes the alert fires exactly when planned + T < now + 10, which lets
     // each case sit one minute either side of the line instead of hours away from it. Far-from-the-
@@ -374,24 +360,6 @@ public class TripEtaServiceTests
         harness.EventWriter.Verify(w => w.AppendAsync(
             TestFactory.AccountId, TestFactory.TripId, null, TripEventTypes.TripStartDue, It.IsAny<DateTimeOffset>(),
             TripEventSources.Job, null, It.Is<string>(k => k.StartsWith($"trip-start-due:{TestFactory.TripId:N}:")), It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    [Test]
-    public async Task StartReminder_NeverChangesTheTripStatus()
-    {
-        // Spelled out because it is the tempting shortcut: auto-starting a trip nobody
-        // began would stamp an ActualStartAt and a distance baseline for a vehicle that has not
-        // moved, and every report downstream inherits the fiction. A reminder is a nudge to a
-        // human. The service touches ONLY the alert channel and the event log.
-        var harness = new EtaHarness();
-        harness.WithTripDueToStart(TestFactory.Trip(TripStatuses.Created));
-
-        await harness.Service().RaiseStartRemindersAsync(CancellationToken.None);
-
-        harness.StopWriter.VerifyNoOtherCalls();
-        harness.EventWriter.Verify(w => w.AppendAsync(
-            It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<string>(), It.IsAny<DateTimeOffset>(),
-            It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Test]

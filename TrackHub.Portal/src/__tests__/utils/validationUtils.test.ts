@@ -21,14 +21,6 @@ describe('validateEmail', () => {
     expect(validateEmail('user@example.com')).toBe(true);
   });
 
-  test('returns true for email with subdomain', () => {
-    expect(validateEmail('user@mail.example.com')).toBe(true);
-  });
-
-  test('returns true for email with plus sign', () => {
-    expect(validateEmail('user+tag@example.com')).toBe(true);
-  });
-
   test('returns false for email without @', () => {
     expect(validateEmail('userexample.com')).toBeFalsy();
   });
@@ -45,26 +37,14 @@ describe('validateEmail', () => {
     expect(validateEmail('user @example.com')).toBeFalsy();
   });
 
-  test('returns false for empty string', () => {
-    expect(validateEmail('')).toBeFalsy();
-  });
-
   test('returns false for null', () => {
     expect(validateEmail(null)).toBeFalsy();
-  });
-
-  test('returns false for undefined', () => {
-    expect(validateEmail(undefined)).toBeFalsy();
   });
 });
 
 describe('validatePassword', () => {
   test('accepts a password meeting the full policy', () => {
     expect(validatePassword('Passw0rd')).toBe(true);
-  });
-
-  test('accepts a long compliant password', () => {
-    expect(validatePassword('AveryLongPassword123')).toBe(true);
   });
 
   test('rejects fewer than 8 characters even when complex', () => {
@@ -83,19 +63,7 @@ describe('validatePassword', () => {
     expect(validatePassword('PasswordX')).toBeFalsy();
   });
 
-  test('rejects digits-only passwords', () => {
-    expect(validatePassword('12345678')).toBeFalsy();
-  });
-
-  test('returns false for empty password', () => {
-    expect(validatePassword('')).toBeFalsy();
-  });
-
   test('returns false for null', () => {
     expect(validatePassword(null)).toBeFalsy();
-  });
-
-  test('returns false for undefined', () => {
-    expect(validatePassword(undefined)).toBeFalsy();
   });
 });

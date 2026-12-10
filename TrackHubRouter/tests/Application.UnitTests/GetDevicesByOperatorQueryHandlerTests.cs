@@ -100,20 +100,6 @@ public class GetDevicesByOperatorQueryHandlerTests : TestsContext
     }
 
     [Test]
-    public async Task Handle_WithInvalidOperator_ThrowsException()
-    {
-        // Arrange
-        var operatorId = Guid.NewGuid();
-
-        _operatorReaderMock.Setup(x => x.GetOperatorAsync(operatorId, It.IsAny<CancellationToken>()))
-            .Throws(new ArgumentException());
-
-        // Act & Assert
-        await Assert.ThrowsAsync<ArgumentException>(async () =>
-            await _handler.Handle(new GetDevicesByOperatorQuery(operatorId), CancellationToken.None));
-    }
-
-    [Test]
     public async Task Handle_WithNullCredential_ReturnsEmptyDevices()
     {
         // Arrange

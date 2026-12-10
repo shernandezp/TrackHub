@@ -62,41 +62,6 @@ internal class GetAuthorizedActionsQueryTests
     }
 
     [Test]
-    public async Task Handle_Should_Return_Empty_Actions_When_No_Roles_And_Policies()
-    {
-        var userId = Guid.NewGuid();
-        var userRoles = new List<int>();
-        var userPolicies = new List<int>();
-        var roleAuthorizedActions = new List<ResourceActionVm>();
-        var policyAuthorizedActions = new List<ResourceActionVm>();
-        var allAuthorizedActions = new List<ResourceActionVm>();
-
-        _userRoleReaderMock.Setup(x => x.GetUserRolesIdsAsync(userId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(userRoles);
-
-        _userPolicyReaderMock.Setup(x => x.GetUserPolicyIdsAsync(userId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(userPolicies);
-
-        _resourceActionRoleReaderMock.Setup(x => x.GetRoleAuthorizedActionsAsync(userRoles, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(roleAuthorizedActions);
-
-        _resourceActionPolicyReaderMock.Setup(x => x.GetPolicyAuthorizedActionsAsync(userPolicies, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(policyAuthorizedActions);
-
-        var query = new GetAuthorizedActionsQuery(userId);
-        var handler = new GetAuthorizedActionsQueryHandler(
-            _userReaderMock.Object,
-            _userRoleReaderMock.Object,
-            _userPolicyReaderMock.Object,
-            _resourceActionRoleReaderMock.Object,
-            _resourceActionPolicyReaderMock.Object);
-
-        var result = await handler.Handle(query, CancellationToken.None);
-
-        Assert.That(result, Is.EqualTo(allAuthorizedActions));
-    }
-
-    [Test]
     public async Task Handle_Should_Return_Role_Authorized_Actions_When_No_Policies()
     {
         var userId = Guid.NewGuid();

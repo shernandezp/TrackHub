@@ -19,7 +19,7 @@ import { useLocation } from "react-router";
 import { useNavigate } from 'react-router';
 import { exchangeAuthorizationCode } from "services/auth";
 import type { TokenResponse } from "services/auth";
-import { useAuth } from "AuthContext";
+import { useAuth, LOGIN_ATTEMPTS_KEY } from "AuthContext";
 import { takeReturnPath } from "utils/returnPath";
 
 // Helpers for the stale-callback recovery below. A browser that blocks
@@ -98,6 +98,7 @@ const CallbackPage = () => {
         resetAuthError();
         sessionStorage.removeItem('auth_error');
         sessionStorage.removeItem(RESTART_COUNT_KEY); // successful sign-in resets the stale-callback restart budget
+        sessionStorage.removeItem(LOGIN_ATTEMPTS_KEY);
         navigate(takeReturnPath() ?? "/dashboard", { replace: true });
       })
       .catch((error: unknown) => {

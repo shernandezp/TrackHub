@@ -42,25 +42,6 @@ internal class UserWriterTests : Context
     }
 
     [Test]
-    public async Task CreateUserAsync_ValidUserDto_ReturnsUserVm()
-    {
-        var userDto = new CreateUserDto
-        {
-            Password = "password",
-            EmailAddress = "user@example.com"
-        };
-
-        _dbContextMock.Setup(m => m.Users.AddAsync(It.IsAny<User>(), It.IsAny<CancellationToken>()))
-                      .Returns((User model, CancellationToken token) => new ValueTask<EntityEntry<User>>());
-        _dbContextMock.Setup(m => m.SaveChangesAsync(It.IsAny<CancellationToken>()))
-                      .ReturnsAsync(1);
-
-        var result = await _userWriter.CreateUserAsync(userDto, Guid.NewGuid(), new CancellationToken());
-
-        Assert.That(result, Is.Not.Default);
-    }
-
-    [Test]
     public async Task CreateUserAsync_StampsVerified_SoTheUserCanSignIn()
     {
         User? added = null;
@@ -78,42 +59,6 @@ internal class UserWriterTests : Context
         Assert.That(added, Is.Not.Null);
         Assert.That(added!.Verified, Is.Not.Null, "an unverified user is refused by the AuthorityServer at sign-in");
         Assert.That(added.EmailAddress, Is.EqualTo("ana.lopez@example.com"), "sign-in and uniqueness compare the normalized address");
-    }
-
-    [Test]
-    public async Task UpdateUserAsync_ValidUserDto_UpdatesUser()
-    {
-        var userDto = new UpdateUserDto
-        {
-            EmailAddress = "user@example.com"
-        };
-        var cancellationToken = new CancellationToken();
-
-        _dbContextMock.Setup(m => m.Users.FindAsync(It.IsAny<object[]>(), cancellationToken))
-                      .ReturnsAsync(GetUser());
-
-        _dbContextMock.Setup(m => m.SaveChangesAsync(cancellationToken))
-                      .ReturnsAsync(1);
-
-        await _userWriter.UpdateUserAsync(userDto, cancellationToken);
-    }
-
-    [Test]
-    public async Task UpdatePasswordAsync_ValidUserPasswordDto_UpdatesPassword()
-    {
-        var userPasswordDto = new UserPasswordDto
-        {
-            Password = "newPassword"
-        };
-        var cancellationToken = new CancellationToken();
-
-        _dbContextMock.Setup(m => m.Users.FindAsync(It.IsAny<object[]>(), cancellationToken))
-                      .ReturnsAsync(GetUser());
-
-        _dbContextMock.Setup(m => m.SaveChangesAsync(cancellationToken))
-                      .ReturnsAsync(1);
-
-        await _userWriter.UpdatePasswordAsync(userPasswordDto, verifyCurrentPassword: false, cancellationToken);
     }
 
     [Test]
@@ -143,20 +88,5 @@ internal class UserWriterTests : Context
 
         await _userWriter.UpdateUserAsync(new UpdateUserDto { UserId = user.UserId, Username = user.Username, EmailAddress = user.EmailAddress, Active = false }, CancellationToken.None);
         Assert.That(user.SecurityStamp, Is.Not.EqualTo(before), "deactivation must end the user's sessions");
-    }
-
-    [Test]
-    public async Task DeleteUserAsync_ValidUserId_DeletesUser()
-    {
-        var userId = Guid.NewGuid();
-        var cancellationToken = new CancellationToken();
-
-        _dbContextMock.Setup(m => m.Users.FindAsync(It.IsAny<object[]>(), cancellationToken))
-                      .ReturnsAsync(GetUser());
-
-        _dbContextMock.Setup(m => m.SaveChangesAsync(cancellationToken))
-                      .ReturnsAsync(1);
-
-        await _userWriter.DeleteUserAsync(userId, cancellationToken);
     }
 }

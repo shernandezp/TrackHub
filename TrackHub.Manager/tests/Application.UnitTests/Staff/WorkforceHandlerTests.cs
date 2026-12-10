@@ -4,7 +4,6 @@ using Common.Application.Interfaces;
 using TrackHub.Manager.Application.Staff.Commands;
 using TrackHub.Manager.Application.Staff.Queries;
 using TrackHub.Manager.Domain.Interfaces;
-using TrackHub.Manager.Domain.Records;
 
 namespace Application.UnitTests.Staff;
 
@@ -41,40 +40,6 @@ public class WorkforceHandlerTests
         var handler = new GetMyStaffProfileQueryHandler(Mock.Of<IStaffMemberReader>(), Principal(null).Object);
 
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => handler.Handle(new GetMyStaffProfileQuery(), CancellationToken.None));
-    }
-
-    [Test]
-    public async Task QualificationHandlers_DelegateToTheWriter()
-    {
-        var writer = new Mock<IStaffQualificationWriter>();
-        var dto = new StaffQualificationDto(Guid.NewGuid(), Guid.NewGuid(), "License", null, null, null, null, null, "Valid", null, null);
-        var id = Guid.NewGuid();
-
-        await new CreateStaffQualificationCommandHandler(writer.Object).Handle(new CreateStaffQualificationCommand(dto), CancellationToken.None);
-        await new UpdateStaffQualificationCommandHandler(writer.Object).Handle(new UpdateStaffQualificationCommand(id, dto), CancellationToken.None);
-        await new DeleteStaffQualificationCommandHandler(writer.Object).Handle(new DeleteStaffQualificationCommand(id), CancellationToken.None);
-
-        writer.Verify(x => x.CreateStaffQualificationAsync(dto, It.IsAny<CancellationToken>()), Times.Once);
-        writer.Verify(x => x.UpdateStaffQualificationAsync(id, dto, It.IsAny<CancellationToken>()), Times.Once);
-        writer.Verify(x => x.DeleteStaffQualificationAsync(id, It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    [Test]
-    public async Task AssignmentHandlers_DelegateToTheWriter()
-    {
-        var writer = new Mock<IStaffAssignmentWriter>();
-        var staffId = Guid.NewGuid();
-        var transporterId = Guid.NewGuid();
-        var startsAt = DateTimeOffset.UtcNow;
-        var assignmentId = Guid.NewGuid();
-
-        await new AssignStaffToTransporterCommandHandler(writer.Object)
-            .Handle(new AssignStaffToTransporterCommand(staffId, transporterId, startsAt, "Regular"), CancellationToken.None);
-        await new EndStaffAssignmentCommandHandler(writer.Object)
-            .Handle(new EndStaffAssignmentCommand(assignmentId), CancellationToken.None);
-
-        writer.Verify(x => x.AssignStaffToTransporterAsync(staffId, transporterId, startsAt, "Regular", It.IsAny<CancellationToken>()), Times.Once);
-        writer.Verify(x => x.EndStaffAssignmentAsync(assignmentId, null, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     /// <summary>

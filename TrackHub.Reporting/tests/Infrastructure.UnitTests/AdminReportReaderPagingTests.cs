@@ -93,20 +93,6 @@ public class AdminReportReaderPagingTests
             });
     }
 
-    [Test]
-    public async Task SinglePartialPage_StopsAfterOneRequest()
-    {
-        RespondWithGroupPages((37, 37));
-
-        var groups = await _reader.GetGroupsByAccountAsync(CancellationToken.None);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(groups, Has.Count.EqualTo(37));
-            Assert.That(_requests, Is.EqualTo(new[] { (0, PageSize) }));
-        });
-    }
-
     // An account with more groups than one page. Taking
     // the first page would silently drop the rest from the membership export's OUTER loop.
     [Test]

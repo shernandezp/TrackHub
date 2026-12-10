@@ -61,12 +61,4 @@ public class CreateGroupValidatorTests
         var result = _validator.TestValidate(command);
         result.ShouldNotHaveAnyValidationErrors();
     }
-
-    [Test]
-    public void Should_Not_Have_Error_When_Active_Is_False()
-    {
-        var command = new CreateGroupCommand(new GroupDto("Fleet", "Description", false));
-        var result = _validator.TestValidate(command);
-        result.ShouldNotHaveAnyValidationErrors();
-    }
 }

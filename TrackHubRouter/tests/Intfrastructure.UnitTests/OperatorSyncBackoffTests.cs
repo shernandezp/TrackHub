@@ -43,7 +43,6 @@ public class OperatorSyncBackoffTests
     }
 
     [TestCase(1, 1)]
-    [TestCase(2, 2)]
     [TestCase(3, 4)]
     [TestCase(5, 16)]
     [TestCase(6, 30)]

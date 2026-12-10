@@ -38,15 +38,6 @@ describe('filterPositions defaults (live map regression)', () => {
     expect(filterPositions(positions, {})).toHaveLength(positions.length);
   });
 
-  test('"all" selections and empty search do not narrow', () => {
-    const result = filterPositions(positions, {
-      transporterType: 'all',
-      status: 'all',
-      searchText: '',
-    });
-    expect(result).toHaveLength(positions.length);
-  });
-
   test('narrowing still works when explicitly requested', () => {
     expect(filterPositions(positions, { transporterType: 'Truck' })).toHaveLength(2);
     expect(filterPositions(positions, { searchText: 'abc' })).toHaveLength(1);

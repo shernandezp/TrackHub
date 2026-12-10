@@ -4,6 +4,7 @@
     "tokenExchangeFailed": "No se pudo canjear el código de autorización por un token de acceso. Es posible que el servicio de autenticación no esté disponible.",
     "noCode": "No se recibió ningún código de autorización. El proceso de autenticación fue interrumpido.",
     "stateMismatch": "No se pudo verificar el intento de inicio de sesión (la comprobación de seguridad no coincide). Esto suele ocurrir al entrar desde una página de inicio de sesión guardada en favoritos o desactualizada, o cuando el navegador bloquea el almacenamiento del sitio (por ejemplo, en modo privado). Ingrese directamente a la página principal del portal y reintente.",
+    "tooManyAttempts": "Demasiados intentos de inicio de sesión en poco tiempo. Espere un momento y reintente.",
     "generic": "Ocurrió un error de autenticación. Por favor, intente nuevamente más tarde.",
     "causesIntro": "Esto puede deberse a:",
     "causeUnavailable": "El servicio de autenticación no está disponible temporalmente",

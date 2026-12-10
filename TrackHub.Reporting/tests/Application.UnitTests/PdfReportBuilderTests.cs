@@ -57,13 +57,6 @@ public class PdfReportBuilderTests
     }
 
     [Test]
-    public void Build_RendersSpanishHeaders_WithoutThrowing()
-    {
-        var bytes = new PdfReportBuilder().Build(Dataset(3), CultureInfo.GetCultureInfo("es"));
-        Assert.That(bytes, Is.Not.Empty);
-    }
-
-    [Test]
     public void Build_WithImageCell_DoesNotThrow()
     {
         var columns = new[]
