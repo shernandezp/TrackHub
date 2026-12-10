@@ -6,6 +6,8 @@ namespace TrackHub.Manager.Infrastructure.Configurations;
 
 public class StaffTransporterAssignmentConfiguration : IEntityTypeConfiguration<StaffTransporterAssignment>
 {
+    public const string NoOverlapConstraint = "ux_staff_assignments_no_overlap";
+
     public void Configure(EntityTypeBuilder<StaffTransporterAssignment> builder)
     {
         builder.ToTable(name: TableMetadata.StaffTransporterAssignment, schema: SchemaMetadata.Application);

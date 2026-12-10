@@ -1,4 +1,5 @@
 using Common.Infrastructure.Logging;
+using Common.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Configuration;
 using Npgsql;
@@ -43,40 +44,29 @@ public class TrackHubPostgreSqlSinkTests
     [Fact]
     public async Task A_logged_event_lands_as_a_timestamptz_instant_in_PostgreSQL()
     {
-        var admin = await LocalPostgres.ConnectionAsync();
-        Assert.SkipWhen(admin is null, "No local Postgres answered (set COMMON_TEST_CONNECTION, or run the local instance).");
+        await using var database = await ThrowawayDatabase.CreateAsync("sink_tests", TestContext.Current.CancellationToken);
+        Assert.SkipWhen(database is null, ThrowawayDatabase.Unavailable);
 
-        var database = $"sink_tests_{Guid.NewGuid():N}";
-        await LocalPostgres.ExecuteAsync(admin!, $"CREATE DATABASE \"{database}\"");
-        var connection = new NpgsqlConnectionStringBuilder(admin) { Database = database }.ConnectionString;
-        try
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["ConnectionStrings:Logging"] = database.ConnectionString })
+            .Build();
+        var before = DateTimeOffset.UtcNow;
+        using (var logger = new LoggerConfiguration()
+                   .WriteTo.TrackHubPostgreSQL(configuration, "Logging", period: TimeSpan.FromMilliseconds(100))
+                   .CreateLogger())
         {
-            var configuration = new ConfigurationBuilder()
-                .AddInMemoryCollection(new Dictionary<string, string?> { ["ConnectionStrings:Logging"] = connection })
-                .Build();
-            var before = DateTimeOffset.UtcNow;
-            using (var logger = new LoggerConfiguration()
-                       .WriteTo.TrackHubPostgreSQL(configuration, "Logging", period: TimeSpan.FromMilliseconds(100))
-                       .CreateLogger())
-            {
-                logger.Warning("sink probe");
-            }
+            logger.Warning("sink probe");
+        }
 
-            await using var read = new NpgsqlConnection(new NpgsqlConnectionStringBuilder(connection) { Timezone = "America/Bogota" }.ConnectionString);
-            await read.OpenAsync(TestContext.Current.CancellationToken);
-            await using var command = new NpgsqlCommand(
-                "SELECT raise_date, format_type(a.atttypid, a.atttypmod) FROM public.logs, pg_attribute a WHERE a.attrelid = 'public.logs'::regclass AND a.attname = 'raise_date'", read);
-            await using var reader = await command.ExecuteReaderAsync(TestContext.Current.CancellationToken);
-            (await reader.ReadAsync(TestContext.Current.CancellationToken)).Should().BeTrue("the batch must have been flushed on dispose");
-            reader.GetString(1).Should().Be("timestamp with time zone");
-            var stored = reader.GetFieldValue<DateTime>(0);
-            stored.Kind.Should().Be(DateTimeKind.Utc);
-            stored.Should().BeCloseTo(before.UtcDateTime, TimeSpan.FromMinutes(1));
-        }
-        finally
-        {
-            NpgsqlConnection.ClearAllPools();
-            await LocalPostgres.ExecuteAsync(admin!, $"DROP DATABASE IF EXISTS \"{database}\" WITH (FORCE)");
-        }
+        await using var read = new NpgsqlConnection(new NpgsqlConnectionStringBuilder(database.ConnectionString) { Timezone = "America/Bogota" }.ConnectionString);
+        await read.OpenAsync(TestContext.Current.CancellationToken);
+        await using var command = new NpgsqlCommand(
+            "SELECT raise_date, format_type(a.atttypid, a.atttypmod) FROM public.logs, pg_attribute a WHERE a.attrelid = 'public.logs'::regclass AND a.attname = 'raise_date'", read);
+        await using var reader = await command.ExecuteReaderAsync(TestContext.Current.CancellationToken);
+        (await reader.ReadAsync(TestContext.Current.CancellationToken)).Should().BeTrue("the batch must have been flushed on dispose");
+        reader.GetString(1).Should().Be("timestamp with time zone");
+        var stored = reader.GetFieldValue<DateTime>(0);
+        stored.Kind.Should().Be(DateTimeKind.Utc);
+        stored.Should().BeCloseTo(before.UtcDateTime, TimeSpan.FromMinutes(1));
     }
 }

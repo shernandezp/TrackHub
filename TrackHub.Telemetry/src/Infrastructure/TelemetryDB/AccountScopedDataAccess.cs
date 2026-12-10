@@ -16,7 +16,6 @@
 using Common.Application.Exceptions;
 using Common.Application.Interfaces;
 using Common.Domain.Constants;
-using TrackHub.Telemetry.Infrastructure.TelemetryDB.Interfaces;
 
 namespace TrackHub.Telemetry.Infrastructure.TelemetryDB;
 

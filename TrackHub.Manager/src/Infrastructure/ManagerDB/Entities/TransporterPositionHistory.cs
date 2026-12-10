@@ -20,7 +20,7 @@ public sealed class TransporterPositionHistory(
     string? attributes,
     string idempotencyKey)
 {
-    public Guid TransporterPositionHistoryId { get; private set; } = Guid.NewGuid();
+    public Guid TransporterPositionHistoryId { get; private set; } = Guid.CreateVersion7();
     public Guid AccountId { get; set; } = accountId;
     public Guid OperatorId { get; set; } = operatorId;
     public Guid DeviceId { get; set; } = deviceId;

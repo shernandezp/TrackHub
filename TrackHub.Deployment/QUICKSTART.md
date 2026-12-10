@@ -9,7 +9,7 @@ troubleshooting) is in [INSTALL.md](INSTALL.md).
 | | |
 |---|---|
 | **Server** | Ubuntu 24.04 LTS, 4+ CPU cores, 8 GB RAM plus 4 GB swap, 50 GB SSD |
-| **Database** | PostgreSQL 14+ reachable from the server, with the PostGIS extension available |
+| **Database** | PostgreSQL 18+ reachable from the server, with the PostGIS and `btree_gist` extensions available |
 | **Domain** | A DNS name pointing at the server, ports 80 and 443 open |
 | **Route planning** | An OpenRouteService API key — free, same day, at <https://openrouteservice.org/dev/#/signup> |
 | **Migration host** | The .NET 11 SDK and `dotnet-ef`, on any machine that can reach PostgreSQL (this server is fine) |
@@ -58,6 +58,7 @@ GRANT ALL ON SCHEMA public TO trackhub;
 \c TrackHub
 GRANT ALL ON SCHEMA public TO trackhub;
 CREATE EXTENSION IF NOT EXISTS postgis;
+CREATE EXTENSION IF NOT EXISTS btree_gist;
 ```
 
 ## 4. Configure `.env`

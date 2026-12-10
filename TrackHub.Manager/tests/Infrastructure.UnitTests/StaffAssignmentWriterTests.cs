@@ -291,6 +291,25 @@ public class StaffAssignmentWriterTests
     }
 
     [Test]
+    public async Task End_MovedIntoTheNextAssignment_Conflicts()
+    {
+        using var context = NewContext(nameof(End_MovedIntoTheNextAssignment_Conflicts));
+        var accountId = Guid.NewGuid();
+        var (staff, transporter) = Seed(context, accountId);
+        var writer = new StaffAssignmentWriter(context, Principal(accountId));
+        var first = await writer.AssignStaffToTransporterAsync(staff.StaffId, transporter.TransporterId,
+            DateTimeOffset.UtcNow.AddHours(-1), StaffAssignmentTypes.Regular, CancellationToken.None);
+        var handover = DateTimeOffset.UtcNow.AddDays(7);
+        await writer.EndStaffAssignmentAsync(first.StaffTransporterAssignmentId, handover, CancellationToken.None);
+        await writer.AssignStaffToTransporterAsync(staff.StaffId, transporter.TransporterId,
+            handover, StaffAssignmentTypes.Temporary, CancellationToken.None);
+
+        await Assert.ThrowsAsync<ConflictException>(() =>
+            writer.EndStaffAssignmentAsync(first.StaffTransporterAssignmentId, handover.AddDays(3), CancellationToken.None));
+        await writer.EndStaffAssignmentAsync(first.StaffTransporterAssignmentId, handover.AddDays(-1), CancellationToken.None);
+    }
+
+    [Test]
     public async Task Assign_AfterPreviousEnded_IsAllowed()
     {
         using var context = NewContext(nameof(Assign_AfterPreviousEnded_IsAllowed));

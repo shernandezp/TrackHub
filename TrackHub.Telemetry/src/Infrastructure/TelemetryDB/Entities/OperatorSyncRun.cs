@@ -7,7 +7,7 @@ public sealed class OperatorSyncRun(
     int result,
     DateTimeOffset startedAt)
 {
-    public Guid OperatorSyncRunId { get; private set; } = Guid.NewGuid();
+    public Guid OperatorSyncRunId { get; private set; } = Guid.CreateVersion7();
     public Guid AccountId { get; set; } = accountId;
     public Guid OperatorId { get; set; } = operatorId;
     public int TriggerType { get; set; } = triggerType;

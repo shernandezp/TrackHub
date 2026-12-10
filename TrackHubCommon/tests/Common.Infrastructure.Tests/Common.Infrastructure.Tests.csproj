@@ -24,6 +24,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Common.Testing\Common.Testing.csproj" />
     <ProjectReference Include="..\..\src\Common.Infrastructure\Common.Infrastructure.csproj" />
   </ItemGroup>
 

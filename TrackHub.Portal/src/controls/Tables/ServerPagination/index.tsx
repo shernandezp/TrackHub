@@ -53,10 +53,9 @@ function ServerPagination({
         {t('generic.showing', { from, to, total: totalCount })}
       </ArgonTypography>
       <ArgonPagination>
-        {/* MUI marks its Icon aria-hidden, so these buttons carry no accessible
-            name; the test ids are how an end-to-end test addresses them. */}
         <ArgonPagination
           item
+          aria-label={t('generic.previousPage')}
           data-testid="pagination-previous"
           onClick={() => onPageChange(Math.max(0, page - 1))}
           disabled={page === 0}
@@ -65,6 +64,7 @@ function ServerPagination({
         </ArgonPagination>
         <ArgonPagination
           item
+          aria-label={t('generic.nextPage')}
           data-testid="pagination-next"
           onClick={() => hasNext && onPageChange(page + 1)}
           disabled={!hasNext}

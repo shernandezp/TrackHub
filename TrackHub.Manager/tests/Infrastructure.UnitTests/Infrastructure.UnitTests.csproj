@@ -22,6 +22,7 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="$(RepoRoot)TrackHubCommon/tests/Common.Testing/Common.Testing.csproj" />
     <ProjectReference Include="..\..\src\Domain\Domain.csproj" />
     <ProjectReference Include="..\..\src\Infrastructure\ManagerDB\ManagerDB.csproj" />
   </ItemGroup>

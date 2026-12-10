@@ -31,7 +31,7 @@ namespace TrackHub.TripManagement.Infrastructure.TripDB.Entities;
 /// </summary>
 public sealed class TripEvent : BaseEntity
 {
-    public Guid TripEventId { get; set; } = Guid.NewGuid();
+    public Guid TripEventId { get; set; } = Guid.CreateVersion7();
     public Guid AccountId { get; set; }
     public Guid TripId { get; set; }
     public Guid? TripStopId { get; set; }

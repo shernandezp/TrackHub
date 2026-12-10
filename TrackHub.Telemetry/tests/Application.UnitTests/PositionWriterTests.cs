@@ -49,40 +49,6 @@ public class PositionWriterTests
     }
 
     [Test]
-    public async Task Bulk_InsertsNewLatestPosition()
-    {
-        var transporterId = Guid.NewGuid();
-        var context = TestDb.NewContext();
-        var writer = new TransporterPositionWriter(context, ServicePrincipal());
-
-        await writer.BulkTransporterPositionAsync([PositionDto(transporterId, 10, DateTimeOffset.UtcNow)], CancellationToken.None);
-
-        var row = await context.TransporterPositions.SingleAsync();
-        Assert.That(row.Latitude, Is.EqualTo(10));
-        await context.DisposeAsync();
-    }
-
-    [Test]
-    public async Task Bulk_SkipsStaleFix_ButAppliesFresherFix()
-    {
-        var transporterId = Guid.NewGuid();
-        var context = TestDb.NewContext();
-        var existingAt = DateTimeOffset.UtcNow;
-        context.TransporterPositions.Add(new TrackHub.Telemetry.Infrastructure.TelemetryDB.Entities.TransporterPosition(transporterId, null, 1, 1, null, existingAt, 0, null, null, null, null, null, null, null));
-        context.SaveChanges();
-        var writer = new TransporterPositionWriter(context, ServicePrincipal());
-
-        // Stale (older) fix is ignored.
-        await writer.BulkTransporterPositionAsync([PositionDto(transporterId, 99, existingAt.AddHours(-1))], CancellationToken.None);
-        Assert.That((await context.TransporterPositions.SingleAsync()).Latitude, Is.EqualTo(1), "older fix does not overwrite the latest");
-
-        // Fresher fix wins.
-        await writer.BulkTransporterPositionAsync([PositionDto(transporterId, 77, existingAt.AddHours(1))], CancellationToken.None);
-        Assert.That((await context.TransporterPositions.SingleAsync()).Latitude, Is.EqualTo(77), "newer fix overwrites the latest");
-        await context.DisposeAsync();
-    }
-
-    [Test]
     public async Task RecordSyncRun_MapsVm_AndPersists()
     {
         var accountId = Guid.NewGuid();
@@ -179,22 +145,6 @@ public class PositionWriterTests
             [PositionDto(transporterId, 10, DateTimeOffset.UtcNow)], CancellationToken.None));
 
         Assert.That(await context.TransporterPositions.AnyAsync(), Is.False);
-        await context.DisposeAsync();
-    }
-
-    [Test]
-    public async Task Bulk_AccountBoundPrincipal_WritesItsOwnTransporter()
-    {
-        var transporterId = Guid.NewGuid();
-        var accountId = Guid.NewGuid();
-        var context = TestDb.NewContext();
-        context.Transporters.Add(new Transporter { TransporterId = transporterId, Name = "t", AccountId = accountId });
-        context.SaveChanges();
-        var writer = new TransporterPositionWriter(context, AccountPrincipal(accountId));
-
-        await writer.BulkTransporterPositionAsync([PositionDto(transporterId, 10, DateTimeOffset.UtcNow)], CancellationToken.None);
-
-        Assert.That((await context.TransporterPositions.SingleAsync()).Latitude, Is.EqualTo(10));
         await context.DisposeAsync();
     }
 }

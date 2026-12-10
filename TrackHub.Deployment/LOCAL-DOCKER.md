@@ -41,7 +41,7 @@ building a parallel one.
 
 **PostgreSQL** must accept connections from Docker: `listen_addresses = '*'` and a
 `host all all 172.16.0.0/12` rule in `pg_hba.conf`. Create the `TrackHub` and `TrackHubSecurity`
-databases and the `postgis` extension in `TrackHub` ([QUICKSTART.md step 3](QUICKSTART.md#3-prepare-the-databases)).
+databases and the `postgis` and `btree_gist` extensions in `TrackHub` ([QUICKSTART.md step 3](QUICKSTART.md#3-prepare-the-databases)).
 
 **The OpenIddict signing certificate** is expected at `C:\Certificates\certificate.pfx`, password
 `openiddict` — the same file the committed `appsettings.json` files use, so tokens minted in Docker
