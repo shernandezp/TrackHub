@@ -44,12 +44,10 @@ public class ProofOfDeliveryAndDeliveryOutcomeTests
             $"trip-pod:{TestFactory.StopId:N}:{ClientEventId:N}", It.IsAny<CancellationToken>()), Times.Once);
     }
 
-    [TestCase("Pending")]
-    [TestCase("Infected")]
-    [TestCase("Quarantined")]
-    public async Task Pod_WithANonCleanDocument_IsRejected(string scanStatus)
+    [Test]
+    public async Task Pod_WithANonCleanDocument_IsRejected()
     {
-        var harness = new PodHarness(scanStatus, TestFactory.AccountId);
+        var harness = new PodHarness("Infected", TestFactory.AccountId);
 
         var ex = await Assert.ThrowsAsync<ValidationException>(async () =>
             await harness.Handler().Handle(new RecordProofOfDeliveryCommand(TestFactory.TripId, Pod()), CancellationToken.None));

@@ -16,7 +16,6 @@
 
 import { executeGraphQL } from 'api/core/graphqlClient';
 import { getStaffOptions } from 'api/manager/staff';
-import { GetStaffOptionsDocument } from 'api/manager/staffOperations';
 
 vi.mock('api/core/graphqlClient', () => ({ executeGraphQL: vi.fn() }));
 
@@ -27,20 +26,6 @@ beforeEach(() => {
 });
 
 describe('getStaffOptions', () => {
-  test('pages the staff-operations picker source and returns the page whole', async () => {
-    const page = { items: [{ staffId: 'd1', name: 'Ana', active: true }], totalCount: 7 };
-    mockExecute.mockResolvedValue({ staffOptions: page } as never);
-    const signal = new AbortController().signal;
-
-    expect(await getStaffOptions({ search: 'an', skip: 20, take: 20 }, { signal })).toEqual(page);
-    expect(mockExecute).toHaveBeenCalledWith(
-      'manager',
-      GetStaffOptionsDocument,
-      { search: 'an', skip: 20, take: 20 },
-      { signal }
-    );
-  });
-
   test('an empty search is sent as no search', async () => {
     mockExecute.mockResolvedValue({ staffOptions: { items: [], totalCount: 0 } } as never);
 

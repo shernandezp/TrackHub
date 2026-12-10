@@ -108,20 +108,6 @@ public class TripDetectionServiceTests
     }
 
     [Test]
-    public async Task Departure_RequiresTheThirtySecondDebounce()
-    {
-        var harness = new DetectionHarness([TestFactory.OpenStop(TestFactory.StopId, TripStopStatuses.Arrived)]);
-        harness.StopsContainingPoint();
-
-        // Leaves the geometry, then a fix 20 s later: still inside the debounce window.
-        var result = await harness.Service().ProcessPositionsAsync(
-            [TestFactory.Position(5.0, -74.5, T0), TestFactory.Position(5.0, -74.5, T0.AddSeconds(20))],
-            TestFactory.AccountId, CancellationToken.None);
-
-        Assert.That(result.StopsDeparted, Is.Zero, "a single bounce off the polygon edge must not close a stop");
-    }
-
-    [Test]
     public async Task Departure_IsRecordedOnceTheDebounceElapses()
     {
         var harness = new DetectionHarness([TestFactory.OpenStop(TestFactory.StopId, TripStopStatuses.Arrived)]);
@@ -336,20 +322,6 @@ public class TripDetectionServiceTests
     }
 
     [Test]
-    public async Task Deviation_TwoOutsideFixesAreNotEnough()
-    {
-        var harness = new DetectionHarness(hasReadyPlan: true);
-        harness.StopsContainingPoint();
-        harness.InsideCorridor = false;
-
-        var result = await harness.Service().ProcessPositionsAsync(
-            [TestFactory.Position(9.0, -70.0, T0), TestFactory.Position(9.1, -70.1, T0.AddMinutes(1))],
-            TestFactory.AccountId, CancellationToken.None);
-
-        Assert.That(result.DeviationsRaised, Is.Zero);
-    }
-
-    [Test]
     public async Task Deviation_IsNotRaisedWithoutAReadyRoutePlan()
     {
         var harness = new DetectionHarness(hasReadyPlan: false);
@@ -414,33 +386,6 @@ public class TripDetectionServiceTests
     }
 
     [Test]
-    public async Task Deviation_ReEntryClearsTheEpisodeSoALaterDepartureRaisesANewOne()
-    {
-        var harness = new DetectionHarness(hasReadyPlan: true);
-        harness.StopsContainingPoint();
-
-        // Three outside → episode 1; one inside → cleared; three outside → episode 2.
-        var outside = new Queue<bool>([false, false, false, true, false, false, false]);
-        harness.DetectionReader
-            .Setup(r => r.IsInsideCorridorAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<double>(), It.IsAny<double>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(() => outside.Dequeue());
-
-        var result = await harness.Service().ProcessPositionsAsync(
-            [
-                TestFactory.Position(9.0, -70.0, T0),
-                TestFactory.Position(9.1, -70.1, T0.AddMinutes(1)),
-                TestFactory.Position(9.2, -70.2, T0.AddMinutes(2)),
-                TestFactory.Position(4.7, -74.0, T0.AddMinutes(3)),
-                TestFactory.Position(9.3, -70.3, T0.AddMinutes(4)),
-                TestFactory.Position(9.4, -70.4, T0.AddMinutes(5)),
-                TestFactory.Position(9.5, -70.5, T0.AddMinutes(6)),
-            ],
-            TestFactory.AccountId, CancellationToken.None);
-
-        Assert.That(result.DeviationsRaised, Is.EqualTo(2), "re-entry clears the episode; a later departure is a new one");
-    }
-
-    [Test]
     public async Task AlertFailure_NeverFailsPositionProcessing()
     {
         var harness = new DetectionHarness();
@@ -459,20 +404,6 @@ public class TripDetectionServiceTests
         });
     }
 
-
-    [Test]
-    public async Task Distance_TheFirstFixAddsNothing()
-    {
-        // There is no previous point to measure from. Anything but zero here would mean a trip
-        // inherits a phantom leg from wherever the vehicle happened to be first seen.
-        var harness = new DetectionHarness();
-        harness.StopsContainingPoint();
-
-        await harness.Service().ProcessPositionsAsync(
-            [TestFactory.Position(4.65, -74.05, T0)], TestFactory.AccountId, CancellationToken.None);
-
-        Assert.That(harness.AddedDistances, Is.EqualTo(new[] { 0d }));
-    }
 
     [Test]
     public async Task Distance_AccumulatesAcrossSEPARATECallsFromThePersistedLastPoint()

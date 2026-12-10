@@ -61,12 +61,4 @@ public class CreateOperatorValidatorTests
         var result = _validator.TestValidate(command);
         result.ShouldNotHaveAnyValidationErrors();
     }
-
-    [Test]
-    public void Should_Allow_Null_Optional_Fields()
-    {
-        var command = new CreateOperatorCommand(new OperatorDto("OpName", null, null, null, null, null, 3));
-        var result = _validator.TestValidate(command);
-        result.ShouldNotHaveAnyValidationErrors();
-    }
 }

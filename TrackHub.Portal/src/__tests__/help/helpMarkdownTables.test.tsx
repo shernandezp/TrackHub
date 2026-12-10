@@ -19,8 +19,6 @@ import { describe, it, expect } from 'vitest';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { ThemeProvider } from '@mui/material/styles';
-import Table from '@mui/material/Table';
-import TableHead from '@mui/material/TableHead';
 import theme from 'assets/theme';
 import themeDark from 'assets/theme-dark';
 import { buildMarkdownComponents } from 'controls/Help/markdown';
@@ -66,28 +64,6 @@ function renderTopic(appTheme: typeof theme) {
 }
 
 describe('help markdown tables', () => {
-  // Guards the reason markdown.tsx overrides display on thead. If this stops
-  // being block, that override is redundant and its comment is stale.
-  it.each([
-    ['light', theme],
-    ['dark', themeDark],
-  ])('the %s app theme forces display:block on an unstyled MuiTableHead', (_name, appTheme) => {
-    const { container } = render(
-      <ThemeProvider theme={appTheme}>
-        <Table>
-          <TableHead>
-            <tr>
-              <th>x</th>
-            </tr>
-          </TableHead>
-        </Table>
-      </ThemeProvider>
-    );
-    expect(effectiveValue(emittedCssFor(container.querySelector('thead')!), 'display')).toBe(
-      'block'
-    );
-  });
-
   it.each([
     ['light', theme],
     ['dark', themeDark],

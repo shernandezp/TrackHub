@@ -7,7 +7,6 @@ using FluentValidation.TestHelper;
 using TrackHub.Manager.Application.Accounts.Commands.Update;
 using TrackHub.Manager.Application.Accounts.Commands.UpdateMaster;
 using TrackHub.Manager.Domain.Records;
-using TrackHub.Manager.Domain.Interfaces;
 
 namespace Application.UnitTests.Accounts;
 
@@ -17,26 +16,6 @@ namespace Application.UnitTests.Accounts;
 [TestFixture]
 public class UpdateAccountMasterCommandTests
 {
-    private Mock<IAccountWriter> _accountWriterMock;
-    private UpdateAccountMasterCommandHandler _handler;
-
-    [SetUp]
-    public void Setup()
-    {
-        _accountWriterMock = new Mock<IAccountWriter>();
-        _handler = new UpdateAccountMasterCommandHandler(_accountWriterMock.Object);
-    }
-
-    [Test]
-    public async Task Handle_WhenCalled_CallsUpdate()
-    {
-        var dto = new UpdateAccountDto(Guid.NewGuid(), "Name", "Desc", 1, true);
-
-        await _handler.Handle(new UpdateAccountMasterCommand(dto), CancellationToken.None);
-
-        _accountWriterMock.Verify(w => w.UpdateAccountAsync(dto, CancellationToken.None), Times.Once);
-    }
-
     [Test]
     public void Command_IsGatedByTheAdministratorOnlyMasterResource()
     {

@@ -15,7 +15,7 @@ test.describe('account management — operations & monitoring', () => {
     await shell.open('manageAdmin');
     await pois.open();
     cleanup.add(`poi ${poiName}`, () => pois.removeIfPresent(poiName));
-    await pois.create(
+    const created = await pois.create(
       {
         fields: { name: poiName, description: 'audited by the e2e suite', latitude: '4.6', longitude: '-74.0' },
         selects: { type: t('poi.types.other') },
@@ -23,6 +23,8 @@ test.describe('account management — operations & monitoring', () => {
       poiName,
       'name'
     );
+    const poiId = (await created.getAttribute('data-testid'))?.replace(/^row-/, '') ?? '';
+    expect(poiId).not.toBe('');
     await pois.remove(poiName);
 
     const audit = new Section(page, 'audit-trail', t);
@@ -33,9 +35,11 @@ test.describe('account management — operations & monitoring', () => {
     await expect(
       audit.root.getByRole('columnheader', { name: t('auditTrail.occurredAt') })
     ).toBeVisible();
-    // The write path is audited: the newest entries carry this run's actions.
+    // The write path is audited. Located by id, not by position: asynchronous entries
+    // (credential revocations from earlier cleanups) can land after this run's change.
     await expect.poll(() => audit.rows.count(), { timeout: 45_000 }).toBeGreaterThan(0);
-    await expect(audit.rows.first()).toContainText(/PointOfInterest|Poi/i);
+    const entry = await audit.findRowAnyPage(poiId);
+    await expect(entry).toContainText(/PointOfInterest|Poi/i);
   });
 
   test('the background jobs table reports each job with its last run', async ({

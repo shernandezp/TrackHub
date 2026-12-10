@@ -71,11 +71,6 @@ public abstract class DeviceReaderTestsBase<TDeviceReader>
         Assert.That(result, Is.Empty);
     }
 
-    protected void AssertIsNotEmpty<T>(IEnumerable<T> result)
-    {
-        Assert.That(result, Is.Not.Empty);
-    }
-
     // DeviceVm is compared property by property to handle struct equality.
     protected void AssertEquals<T>(T result, T expected)
     {

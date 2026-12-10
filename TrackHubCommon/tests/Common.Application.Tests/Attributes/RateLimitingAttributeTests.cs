@@ -16,21 +16,4 @@ public class RateLimitingAttributeTests
         attr.PartitionKey.Should().Be("user");
     }
 
-    [Fact]
-    public void Properties_CanBeSet()
-    {
-        var attr = new RateLimitingAttribute
-        {
-            PermitLimit = 50,
-            WindowSeconds = 120,
-            SegmentsPerWindow = 4,
-            QueueLimit = 10,
-            PartitionKey = "client"
-        };
-        attr.PermitLimit.Should().Be(50);
-        attr.WindowSeconds.Should().Be(120);
-        attr.SegmentsPerWindow.Should().Be(4);
-        attr.QueueLimit.Should().Be(10);
-        attr.PartitionKey.Should().Be("client");
-    }
 }

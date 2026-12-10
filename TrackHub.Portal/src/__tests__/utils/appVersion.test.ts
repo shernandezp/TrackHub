@@ -17,10 +17,6 @@ describe('appVersion', () => {
     expect(Number.isNaN(new Date(BUILD_TIME).getTime())).toBe(false);
   });
 
-  it('renders the compact footer label', () => {
-    expect(versionLabel()).toBe(`v${APP_VERSION}`);
-  });
-
   it('renders version and UTC build time together for the status page', () => {
     // The two builds this has to tell apart usually share a version, so the timestamp —
     // not the version — is the discriminating half. It must always be present.

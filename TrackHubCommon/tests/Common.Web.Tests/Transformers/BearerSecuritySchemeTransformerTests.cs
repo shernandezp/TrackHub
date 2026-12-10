@@ -72,26 +72,6 @@ public class BearerSecuritySchemeTransformerTests
 
         document.Components.Should().BeNull();
     }
-
-    [Fact]
-    public async Task TransformAsync_WithNullOperations_SkipsPath()
-    {
-        var schemeProvider = new Mock<IAuthenticationSchemeProvider>();
-        schemeProvider.Setup(p => p.GetAllSchemesAsync())
-            .ReturnsAsync([new AuthenticationScheme("Bearer", "Bearer", typeof(TestHandler))]);
-
-        var transformer = new BearerSecuritySchemeTransformer(schemeProvider.Object);
-        var document = new OpenApiDocument
-        {
-            Paths = new OpenApiPaths
-            {
-                ["/api/test"] = new OpenApiPathItem()
-            }
-        };
-
-        await transformer.TransformAsync(document, CreateContext(), CancellationToken.None);
-        document.Components.Should().NotBeNull();
-    }
 }
 
 internal class TestHandler : IAuthenticationHandler

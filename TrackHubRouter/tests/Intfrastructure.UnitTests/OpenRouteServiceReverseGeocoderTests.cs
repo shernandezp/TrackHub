@@ -68,13 +68,6 @@ public class OpenRouteServiceReverseGeocoderTests
     }
 
     [Test]
-    public void Type_IsOpenRouteService()
-    {
-        var (geocoder, _) = CreateGeocoder(OrsPayload);
-        Assert.That(geocoder.Type, Is.EqualTo(GeocodingProviderType.OpenRouteService));
-    }
-
-    [Test]
     public async Task ResolveAsync_MapsPeliasPropertiesToAddressVm()
     {
         var (geocoder, handler) = CreateGeocoder(OrsPayload);

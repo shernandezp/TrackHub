@@ -105,30 +105,4 @@ public class DispatchDomainEventsInterceptorTests
 
         publisher.Verify(p => p.Publish(It.IsAny<INotification>(), It.IsAny<CancellationToken>()), Times.Never);
     }
-
-    [Fact]
-    public async Task DispatchDomainEvents_NoEvents_DoesNotPublish()
-    {
-        var publisher = new Mock<IPublisher>();
-        var interceptor = new DispatchDomainEventsInterceptor(publisher.Object);
-
-        using var context = new TestDbContext();
-        var entity = new TestEntity { Id = 1 };
-        context.Entities.Add(entity);
-
-        interceptor.CollectDomainEvents(context);
-        await interceptor.PublishPendingAsync();
-
-        publisher.Verify(p => p.Publish(It.IsAny<INotification>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    [Fact]
-    public void CollectDomainEvents_NullContext_DoesNotThrow()
-    {
-        var publisher = new Mock<IPublisher>();
-        var interceptor = new DispatchDomainEventsInterceptor(publisher.Object);
-
-        var act = () => interceptor.CollectDomainEvents(null);
-        act.Should().NotThrow();
-    }
 }

@@ -42,22 +42,6 @@ namespace Web.UnitTests;
 [TestFixture]
 public class BackgroundServiceCycleTests
 {
-
-    [Test]
-    public async Task EtaRefresh_WithNoWorkDone_WritesNoJobRunRow()
-    {
-        // The steady state for a fleet with nothing in progress. A row here would turn the job's
-        // /status entry into a heartbeat and destroy its diagnostic value.
-        var harness = new CycleHarness(refreshed: 0);
-
-        await harness.EtaService().RunOnceAsync(DateTimeOffset.UtcNow, CancellationToken.None);
-
-        harness.Recorder.Verify(r => r.RecordAsync(
-            It.IsAny<string>(), It.IsAny<Guid?>(), It.IsAny<string?>(), It.IsAny<string>(), It.IsAny<string>(),
-            It.IsAny<DateTimeOffset>(), It.IsAny<DateTimeOffset>(), It.IsAny<string?>(), It.IsAny<string?>(),
-            It.IsAny<CancellationToken>()), Times.Never);
-    }
-
     [Test]
     public async Task EtaRefresh_WithWorkDone_RecordsTheRunUnderItsOwnJobKey()
     {

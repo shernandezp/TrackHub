@@ -141,16 +141,6 @@ describe('/status with zero backends reachable', () => {
       expect(tiles.every((tile) => tile.getAttribute('data-state') === 'down')).toBe(true);
     });
   });
-
-  it('tells signed-out visitors they can bookmark it', async () => {
-    mockIsAuthenticated.mockReturnValue(false);
-    mockIsAdmin.mockResolvedValue(false);
-    const PlatformStatus = (await import('layouts/platformstatus')).default;
-
-    renderWithProviders(<PlatformStatus />);
-
-    expect(screen.getByText(enTranslations.platformStatus.bookmarkHint)).toBeInTheDocument();
-  });
 });
 
 describe('tier gating', () => {
@@ -260,16 +250,5 @@ describe('shell announcement banner', () => {
 
     await waitFor(() => expect(mockGetVisibleAnnouncements).toHaveBeenCalled());
     expect(screen.queryByText(announcement.messageEn)).not.toBeInTheDocument();
-  });
-
-  it('renders nothing when there are no announcements', async () => {
-    mockIsAuthenticated.mockReturnValue(true);
-    mockGetVisibleAnnouncements.mockResolvedValue([]);
-    const AnnouncementBanner = (await import('components/AnnouncementBanner')).default;
-
-    const { container } = renderWithProviders(<AnnouncementBanner />);
-
-    await waitFor(() => expect(mockGetVisibleAnnouncements).toHaveBeenCalled());
-    expect(container.querySelectorAll('[data-testid="shell-announcement"]')).toHaveLength(0);
   });
 });

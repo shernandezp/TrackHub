@@ -19,6 +19,7 @@ using Microsoft.EntityFrameworkCore;
 using Moq;
 using TrackHub.TripManagement.Domain.Constants;
 using TrackHub.TripManagement.Domain.Records;
+using TrackHub.TripManagement.Infrastructure.TripDB.Configurations;
 using TrackHub.TripManagement.Infrastructure.TripDB.Entities;
 using TrackHub.TripManagement.Infrastructure.TripDB.Readers;
 using TrackHub.TripManagement.Infrastructure.TripDB.Writers;
@@ -277,13 +278,13 @@ public class TollTariffTemporalTests
     }
 
     [Test]
-    public async Task ATariffViolatingTheOpenRowIndex_IsStillReportedAsAnOverlappingTariff()
+    public async Task ATariffViolatingTheNoOverlapKey_IsStillReportedAsAnOverlappingTariff()
     {
-        // The partial unique index on (station, class) WHERE effective_to IS NULL is the last-line
-        // race guard: two concurrent price changes both pass the read-side overlap check.
+        // The WITHOUT OVERLAPS key is the last-line race guard: two concurrent price changes both
+        // pass the read-side overlap check.
         using var context = await SeededAsync();
         var writer = Writer(context);
-        context.FailNextSaveOn("ux_toll_tariffs_station_class_open");
+        context.FailNextSaveOn(TollTariffConfiguration.NoOverlapConstraint);
 
         var conflict = await Assert.ThrowsAsync<ConflictException>(
             () => writer.CreateTariffAsync(Tariff(12_500m, January), CancellationToken.None));

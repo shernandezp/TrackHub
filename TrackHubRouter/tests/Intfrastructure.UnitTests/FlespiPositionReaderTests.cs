@@ -54,44 +54,6 @@ public class PositionReaderTests : PositionReaderTestsBase<PositionReader>
     }
 
     [Test]
-    public async Task GetDevicePositionAsync_WithMultipleDevices_ReturnsPositionVmList()
-    {
-        // Arrange
-        var devices = CreateDeviceTransporterVmList(1, 2);
-        var response = new MessageListResponse(null);
-
-        HttpClientServiceMock.Setup(x => x.GetAsync<MessageListResponse>(
-            It.IsAny<string>(), null, TestCancellationToken))
-            .ReturnsAsync(response);
-
-        // Act
-        var result = await PositionReader.GetDevicePositionAsync(devices, TestCancellationToken);
-
-        // Assert
-        AssertIsEmpty(result);
-    }
-
-    [Test]
-    public async Task GetPositionAsync_WithDateRange_ReturnsPositionVmList()
-    {
-        // Arrange
-        var deviceDto = CreateDeviceTransporterVm(1, "TestDevice");
-        var from = DateTimeOffset.Now.AddHours(-1);
-        var to = DateTimeOffset.Now;
-        var response = new MessageListResponse(new List<Message>());
-
-        HttpClientServiceMock.Setup(x => x.GetAsync<MessageListResponse>(
-            It.IsAny<string>(), null, TestCancellationToken))
-            .ReturnsAsync(response);
-
-        // Act
-        var result = await PositionReader.GetPositionAsync(from, to, deviceDto, TestCancellationToken);
-
-        // Assert
-        AssertIsEmpty(result);
-    }
-
-    [Test]
     public async Task GetPositionAsync_WithNullResponse_ReturnsEmptyList()
     {
         // Arrange

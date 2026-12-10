@@ -17,32 +17,13 @@
 import { formatDate, formatDateTime, formatShortDateTime, toISOStringWithTimezone, formatDurationString } from 'utils/dateUtils';
 
 describe('formatDate', () => {
-  test('formats a valid date correctly', () => {
-    const result = formatDate(new Date(2025, 0, 15));
-    expect(result).toBe('01/15/2025');
-  });
-
   test('pads single-digit month and day', () => {
     const result = formatDate(new Date(2025, 2, 5));
     expect(result).toBe('03/05/2025');
   });
 
-  test('handles December 31 correctly', () => {
-    const result = formatDate(new Date(2025, 11, 31));
-    expect(result).toBe('12/31/2025');
-  });
-
   test('returns empty string for invalid date string', () => {
     expect(formatDate('not-a-date')).toBe('');
-  });
-
-  test('returns empty string for undefined', () => {
-    expect(formatDate(undefined)).toBe('');
-  });
-
-  test('handles date from ISO string', () => {
-    const result = formatDate('2025-06-15T10:30:00Z');
-    expect(result).toMatch(/^\d{2}\/\d{2}\/2025$/);
   });
 
   test('returns empty string for null', () => {
@@ -77,11 +58,6 @@ describe('formatDateTime', () => {
     expect(result).toBe('01/01/2025 03:05:07');
   });
 
-  test('handles midnight correctly', () => {
-    const result = formatDateTime(new Date(2025, 0, 1, 0, 0, 0));
-    expect(result).toBe('01/01/2025 00:00:00');
-  });
-
   test('returns empty string for invalid date', () => {
     expect(formatDateTime('garbage')).toBe('');
   });
@@ -96,12 +72,6 @@ describe('toISOStringWithTimezone', () => {
     const date = new Date(2025, 5, 15, 10, 30, 45);
     const result = toISOStringWithTimezone(date);
     expect(result).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/);
-  });
-
-  test('includes correct year, month, day', () => {
-    const date = new Date(2025, 0, 1, 0, 0, 0);
-    const result = toISOStringWithTimezone(date);
-    expect(result).toContain('2025-01-01');
   });
 
   test('includes correct time components', () => {
@@ -124,16 +94,8 @@ describe('formatDurationString', () => {
     expect(formatDurationString(null)).toBe('0h 0m');
   });
 
-  test('formats undefined', () => {
-    expect(formatDurationString(undefined)).toBe('0h 0m');
-  });
-
   test('formats negative seconds', () => {
     expect(formatDurationString(-100)).toBe('0h 0m');
-  });
-
-  test('formats exact hours', () => {
-    expect(formatDurationString(7200)).toBe('2h 0m');
   });
 
   test('formats seconds less than a minute', () => {

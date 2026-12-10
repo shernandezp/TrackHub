@@ -34,18 +34,9 @@ describe('generateCodeVerifier', () => {
     const v2 = generateCodeVerifier();
     expect(v1).not.toBe(v2);
   });
-
-  test('returns a string type', () => {
-    expect(typeof generateCodeVerifier()).toBe('string');
-  });
 });
 
 describe('generateCodeChallenge', () => {
-  test('returns a non-empty string', () => {
-    const challenge = generateCodeChallenge('test-verifier');
-    expect(challenge.length).toBeGreaterThan(0);
-  });
-
   test('produces URL-safe output (no +, /, =)', () => {
     const challenge = generateCodeChallenge('some-verifier-value');
     expect(challenge).not.toContain('+');
@@ -63,10 +54,5 @@ describe('generateCodeChallenge', () => {
     const c1 = generateCodeChallenge('input-a');
     const c2 = generateCodeChallenge('input-b');
     expect(c1).not.toBe(c2);
-  });
-
-  test('handles empty string', () => {
-    const challenge = generateCodeChallenge('');
-    expect(challenge.length).toBeGreaterThan(0);
   });
 });

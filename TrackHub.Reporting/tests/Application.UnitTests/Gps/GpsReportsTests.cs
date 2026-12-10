@@ -148,6 +148,7 @@ public class GpsReportsTests
 
         Assert.That(result.RowCount, Is.EqualTo(1));
         Assert.That(result.Cell(0, "Operator"), Is.EqualTo("Op1"));
+        Assert.That(result.Cell(0, "FailedDevices"), Is.EqualTo(4));
     }
 
     [Test]

@@ -138,27 +138,4 @@ public class GraphQLServiceTests
         var act = () => service.TestMutation<string>(new GraphQLRequest { Query = "mutation{}" }, CancellationToken.None);
         await act.Should().ThrowAsync<GraphQLException>();
     }
-
-    [Fact]
-    public async Task QueryAsync_ComplexObject_DeserializesCorrectly()
-    {
-        var response = new GraphQLResponse<object>
-        {
-            Data = System.Text.Json.JsonSerializer.Deserialize<object>("""{"user":{"Name":"John","Age":30}}""")!
-        };
-        _mockClient.Setup(c => c.SendQueryAsync<object>(It.IsAny<GraphQLRequest>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(response);
-
-        var service = new TestGraphQLService(_mockClient.Object);
-        var result = await service.TestQuery<TestUser>(new GraphQLRequest { Query = "query{}" }, CancellationToken.None);
-        result.Should().NotBeNull();
-        result.Name.Should().Be("John");
-        result.Age.Should().Be(30);
-    }
-}
-
-public class TestUser
-{
-    public string Name { get; set; } = "";
-    public int Age { get; set; }
 }

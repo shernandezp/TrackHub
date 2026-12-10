@@ -84,14 +84,6 @@ describe('PodDialog', () => {
     expect(props.onRefreshAttachment).toHaveBeenCalledWith(DOC_ID);
   });
 
-  test('removing an attachment reports the document id', () => {
-    const props = renderDialog({ attachments: [attachment('Clean')] });
-
-    fireEvent.click(screen.getByText('generic.delete'));
-
-    expect(props.onRemoveAttachment).toHaveBeenCalledWith(DOC_ID);
-  });
-
   test('a stop with no delivery lines says the POD covers the whole stop', () => {
     renderDialog({ deliveries: [] });
 

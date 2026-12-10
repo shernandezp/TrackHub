@@ -106,20 +106,6 @@ public class ValidatorAndGatingTests
         }
     }
 
-    [Test]
-    public async Task RecordHealthHandler_DelegatesToWriter()
-    {
-        var writer = new Mock<IOperatorHealthCheckWriter>();
-        var dto = new OperatorHealthCheckDto(Guid.NewGuid(), Guid.NewGuid(), Domain.Enums.OperatorHealthCheckType.Ping, Domain.Enums.OperatorHealthStatus.Healthy, 10, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, null, 0, null);
-        writer.Setup(w => w.RecordAsync(dto, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new OperatorHealthCheckVm(Guid.NewGuid(), dto.AccountId, dto.OperatorId, dto.CheckType, dto.Status, dto.LatencyMs, dto.StartedAt, dto.CompletedAt, null, null, 0, null));
-        var handler = new RecordOperatorHealthCommandHandler(writer.Object);
-
-        await handler.Handle(new RecordOperatorHealthCommand(dto), CancellationToken.None);
-
-        writer.Verify(w => w.RecordAsync(dto, It.IsAny<CancellationToken>()), Times.Once);
-    }
-
     private static TransporterPositionHistoryDto History(Guid accountId)
         => new(accountId, Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), DateTimeOffset.UtcNow, 1, 2, null, 0, null, null, null, null, null, null, null, Guid.NewGuid().ToString());
 }

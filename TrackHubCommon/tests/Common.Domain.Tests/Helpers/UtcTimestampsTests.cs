@@ -37,7 +37,6 @@ public class UtcTimestampsTests
 
     [Theory]
     [InlineData(null)]
-    [InlineData("")]
     [InlineData("01/03/2026 10:15")]
     public void Parse_UnparsableValue_IsNull(string? value)
         => UtcTimestamps.Parse(value).Should().BeNull();

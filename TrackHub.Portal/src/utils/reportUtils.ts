@@ -77,11 +77,3 @@ export function formatPreviewCell(value: ReportPreviewCell): string {
   return String(value);
 }
 
-export const fetchList = async <T, U>(
-    fetchFunction: () => Promise<T[]>,
-    mapFunction: (value: T, index: number, array: T[]) => U
-): Promise<U[]> => {
-    const result = await fetchFunction();
-    return result.map(mapFunction);
-};
-

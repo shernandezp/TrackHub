@@ -147,6 +147,15 @@ export class Section {
       .or(scope.getByTestId('pagination-previous'))
       .first();
     const deadline = Date.now() + timeout;
+    const firstRowId = () =>
+      scope.locator('[data-testid^="row-"]').first().getAttribute('data-testid', { timeout: 1_000 }).catch(() => null);
+    // A server-paged table keeps the old page on screen until the new one arrives; a row
+    // matched in that gap is gone by the time the caller clicks it.
+    const turn = async (button: Locator): Promise<void> => {
+      const before = await firstRowId();
+      await button.click();
+      await expect.poll(firstRowId, { timeout: 15_000 }).not.toBe(before).catch(() => undefined);
+    };
 
     // The sweep is REPEATED, not single-pass: the pager only appears once more
     // than one page of rows has arrived, so a walk that starts while the query
@@ -156,11 +165,11 @@ export class Section {
       for (let page = 0; page < 50; page += 1) {
         if (await rowIn().isVisible().catch(() => false)) return rowIn();
         if ((await next.count()) === 0 || (await next.isDisabled().catch(() => true))) break;
-        await next.click();
+        await turn(next);
       }
       for (let page = 0; page < 50; page += 1) {
         if ((await previous.count()) === 0 || (await previous.isDisabled().catch(() => true))) break;
-        await previous.click();
+        await turn(previous);
       }
       // The interval BETWEEN sweeps, not a wait for the UI to settle: the loop
       // re-reads the pager every time and exits the moment the row appears.

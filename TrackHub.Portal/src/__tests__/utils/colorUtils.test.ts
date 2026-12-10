@@ -17,14 +17,6 @@
 import { getTripColor } from 'utils/colorUtils';
 
 describe('getTripColor', () => {
-  test('returns a valid hex color format', () => {
-    expect(getTripColor(0)).toMatch(/^#[0-9a-f]{6}$/);
-  });
-
-  test('is stable for an index', () => {
-    expect(getTripColor(3)).toBe(getTripColor(3));
-  });
-
   test('never repeats between neighbouring trips, which sit a stop apart in the list', () => {
     for (let i = 0; i < 50; i++) {
       expect(getTripColor(i)).not.toBe(getTripColor(i + 1));

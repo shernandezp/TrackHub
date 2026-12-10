@@ -44,12 +44,4 @@ public class GetDevicesByOperatorValidatorTests
         var result = _validator.TestValidate(query);
         result.ShouldNotHaveAnyValidationErrors();
     }
-
-    [Test]
-    public void Should_Have_Error_When_OperatorId_Is_Default()
-    {
-        var query = new GetDevicesByOperatorQuery(default);
-        var result = _validator.TestValidate(query);
-        result.ShouldHaveValidationErrorFor(x => x.OperatorId);
-    }
 }

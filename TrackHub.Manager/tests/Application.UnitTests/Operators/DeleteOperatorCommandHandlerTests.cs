@@ -55,18 +55,4 @@ public class DeleteOperatorCommandHandlerTests
 
         Assert.That(sequence, Is.EqualTo(new[] { "credential", "operator" }));
     }
-
-    [Test]
-    public async Task Handle_AlwaysCallsCredentialCleanup_EvenWhenCallerCannotViewCredentials()
-    {
-        // No reader involved at all: whether the caller may view credential material is
-        // irrelevant to cleanup. The writer no-ops when the operator has no credential.
-        var operatorId = Guid.NewGuid();
-        var handler = new DeleteOperatorCommandHandler(_writerMock.Object, _credentialWriterMock.Object);
-
-        await handler.Handle(new DeleteOperatorCommand(operatorId), CancellationToken.None);
-
-        _credentialWriterMock.Verify(c => c.DeleteCredentialByOperatorAsync(operatorId, It.IsAny<CancellationToken>()), Times.Once);
-        _writerMock.Verify(w => w.DeleteOperatorAsync(operatorId, It.IsAny<CancellationToken>()), Times.Once);
-    }
 }

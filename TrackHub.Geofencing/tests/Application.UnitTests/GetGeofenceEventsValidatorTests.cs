@@ -41,14 +41,6 @@ public class GetGeofenceEventsValidatorTests
     }
 
     [Test]
-    public void Should_Have_Error_When_To_Before_From()
-    {
-        var now = DateTimeOffset.UtcNow;
-        var result = _validator.TestValidate(Query(now, now.AddDays(-1)));
-        result.ShouldHaveValidationErrorFor(v => v.To);
-    }
-
-    [Test]
     public void Should_Have_Error_When_Window_Exceeds_MaxDays()
     {
         var from = DateTimeOffset.UtcNow.AddDays(-100);

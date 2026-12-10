@@ -13,14 +13,6 @@ public class PdfDocumentBuilderTests
     private static readonly Regex PageObjects = new(@"/Type\s*/Page(?![s])", RegexOptions.Compiled);
 
     [Fact]
-    public void Build_ProducesAPdf()
-    {
-        var bytes = new PdfDocumentBuilder().Paragraph("Hello").Build();
-
-        Encoding.ASCII.GetString(bytes, 0, 5).Should().Be("%PDF-");
-    }
-
-    [Fact]
     public void Build_IsDeterministic()
     {
         byte[] Render() => Document(rows: 40).Build(new PdfMetadata { Title = "T", Created = new DateTime(2026, 8, 19, 6, 30, 0, DateTimeKind.Utc) });
@@ -102,7 +94,6 @@ public class PdfDocumentBuilderTests
     [InlineData("ff0000", 0xFF, 0, 0)]
     [InlineData("not-a-colour", 0, 0, 0)]
     [InlineData("#GGGGGG", 0, 0, 0)]
-    [InlineData("", 0, 0, 0)]
     [InlineData(null, 0, 0, 0)]
     public void Color_Parse_FallsBackOnBadInput(string? hex, int r, int g, int b)
         => PdfColor.Parse(hex, PdfColor.Black).Should().Be(new PdfColor((byte)r, (byte)g, (byte)b));

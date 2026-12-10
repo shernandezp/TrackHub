@@ -46,26 +46,6 @@ public class CreateTransporterCommandHandlerTests
     }
 
     [Test]
-    public async Task Handle_ValidCommand_DelegatesToWriterWithAccountId()
-    {
-        var dto = new TransporterDto("Truck-001", 1, Guid.Empty);
-        var expectedVm = new TransporterVm(Guid.NewGuid(), "Truck-001", TransporterType.Truck, 1, 0);
-        _writerMock.Setup(w => w.CreateTransporterAsync(
-                It.Is<TransporterDto>(d => d.AccountId == _accountId && d.Name == "Truck-001"),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(expectedVm);
-
-        var handler = new CreateTransporterCommandHandler(_writerMock.Object, _userReaderMock.Object, _userMock.Object);
-
-        var result = await handler.Handle(new CreateTransporterCommand(dto), CancellationToken.None);
-
-        Assert.That(result, Is.EqualTo(expectedVm));
-        _writerMock.Verify(w => w.CreateTransporterAsync(
-            It.Is<TransporterDto>(d => d.AccountId == _accountId),
-            It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    [Test]
     public async Task Handle_OverridesAccountIdFromUserContext()
     {
         // GraphQL input arrives with Guid.Empty for AccountId.

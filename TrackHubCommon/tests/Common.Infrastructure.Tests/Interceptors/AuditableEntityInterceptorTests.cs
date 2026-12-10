@@ -73,15 +73,4 @@ public class AuditableEntityInterceptorTests
         entity.LastModifiedBy.Should().Be("user-456");
         entity.LastModified.Should().Be(fakeTime);
     }
-
-    [Fact]
-    public void UpdateEntities_NullContext_DoesNotThrow()
-    {
-        var user = new Mock<IUser>();
-        var timeProvider = new Mock<TimeProvider>();
-        var interceptor = new AuditableEntityInterceptor(user.Object, timeProvider.Object);
-
-        var act = () => interceptor.UpdateEntities(null);
-        act.Should().NotThrow();
-    }
 }

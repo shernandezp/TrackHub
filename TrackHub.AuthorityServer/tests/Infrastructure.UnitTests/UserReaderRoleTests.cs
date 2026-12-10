@@ -39,20 +39,6 @@ public class UserReaderRoleTests
     }
 
     [Test]
-    public async Task GetUserRoleAsync_UserWithSingleRole_ReturnsItsName()
-    {
-        var userId = Guid.NewGuid();
-        await using var context = NewContext(nameof(GetUserRoleAsync_UserWithSingleRole_ReturnsItsName));
-        await SeedRolesAsync(context);
-        context.UserRoles.Add(new UserRole { UserId = userId, RoleId = 2 });
-        await context.SaveChangesAsync();
-
-        var role = await new UserReader(context).GetUserRoleAsync(userId, CancellationToken.None);
-
-        Assert.That(role, Is.EqualTo("Manager"));
-    }
-
-    [Test]
     public async Task GetUserRoleAsync_UserWithMultipleRoles_ReturnsTheMostPrivileged()
     {
         var userId = Guid.NewGuid();

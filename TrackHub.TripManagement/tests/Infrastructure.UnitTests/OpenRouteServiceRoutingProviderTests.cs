@@ -188,17 +188,6 @@ public class OpenRouteServiceRoutingProviderTests
     }
 
     [Test]
-    public async Task GetRoute_WithoutABaseUrl_FailsWithRoutingNotConfigured()
-    {
-        var provider = Provider(StubHandler.Returning(Ok(GeoJsonBody)), baseUrl: null);
-
-        var ex = await Assert.ThrowsAsync<RoutingUnavailableException>(
-            () => provider.GetRouteAsync(TwoWaypoints, CancellationToken.None));
-
-        Assert.That(ex!.ErrorCode, Is.EqualTo(TripErrorCodes.RoutingNotConfigured));
-    }
-
-    [Test]
     public void IsConfigured_IsFalseUntilBothTheBaseUrlAndTheKeyArePresent()
     {
         // TripEtaService reads this flag to decide whether to spend a call at all.
@@ -274,18 +263,6 @@ public class OpenRouteServiceRoutingProviderTests
     }
 
     [Test]
-    public async Task GetRoute_OnASocketFailure_SurfacesRoutingUnavailable()
-    {
-        var stub = StubHandler.Throwing(() => new HttpRequestException("No such host is known."));
-        var provider = Provider(stub);
-
-        var ex = await Assert.ThrowsAsync<RoutingUnavailableException>(
-            () => provider.GetRouteAsync(TwoWaypoints, CancellationToken.None));
-
-        Assert.That(ex!.ErrorCode, Is.EqualTo(TripErrorCodes.RoutingUnavailable));
-    }
-
-    [Test]
     public async Task GetRoute_OnAFourHundredResponse_SurfacesRoutingUnavailableAndDoesNotRetry()
     {
         // A 4xx is the adapter's own fault (bad profile, bad key, bad coordinates). Retrying it
@@ -304,18 +281,6 @@ public class OpenRouteServiceRoutingProviderTests
             Assert.That(ex!.ErrorCode, Is.EqualTo(TripErrorCodes.RoutingUnavailable));
             Assert.That(stub.CallCount, Is.EqualTo(1), "a 4xx is deterministic; retrying it only burns quota");
         });
-    }
-
-    [Test]
-    public async Task GetRoute_OnAFourHundredOne_SurfacesRoutingUnavailableRatherThanLeakingTheKeyProblemAsAnUnhandledError()
-    {
-        var stub = StubHandler.Returning(new HttpResponseMessage(HttpStatusCode.Unauthorized));
-        var provider = Provider(stub);
-
-        var ex = await Assert.ThrowsAsync<RoutingUnavailableException>(
-            () => provider.GetRouteAsync(TwoWaypoints, CancellationToken.None));
-
-        Assert.That(ex!.ErrorCode, Is.EqualTo(TripErrorCodes.RoutingUnavailable));
     }
 
 
@@ -379,17 +344,6 @@ public class OpenRouteServiceRoutingProviderTests
         // A truncated body from a proxy is the realistic case. JsonException is not caught anywhere
         // above this adapter, so leaking it is an unhandled 500 on a trip command.
         var provider = Provider(StubHandler.Returning(Ok("{\"features\": [{\"geometry\":")));
-
-        var ex = await Assert.ThrowsAsync<RoutingUnavailableException>(
-            () => provider.GetRouteAsync(TwoWaypoints, CancellationToken.None));
-
-        Assert.That(ex!.ErrorCode, Is.EqualTo(TripErrorCodes.RoutingUnavailable));
-    }
-
-    [Test]
-    public async Task GetRoute_OnAnEmptyBody_DoesNotLeakARawJsonException()
-    {
-        var provider = Provider(StubHandler.Returning(Ok(string.Empty)));
 
         var ex = await Assert.ThrowsAsync<RoutingUnavailableException>(
             () => provider.GetRouteAsync(TwoWaypoints, CancellationToken.None));

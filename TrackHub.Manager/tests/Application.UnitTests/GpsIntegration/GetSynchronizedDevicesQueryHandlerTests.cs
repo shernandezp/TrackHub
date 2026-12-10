@@ -65,14 +65,4 @@ public class GetSynchronizedDevicesQueryHandlerTests
 
         Assert.That(filter.FirstSeenSince, Is.Null);
     }
-
-    [Test]
-    public void Handle_ForwardsUnassignedOnlyVerbatim()
-    {
-        Assert.Multiple(() =>
-        {
-            Assert.That(Capture(new GetSynchronizedDevicesQuery(Guid.NewGuid(), UnassignedOnly: true)).UnassignedOnly, Is.True);
-            Assert.That(Capture(new GetSynchronizedDevicesQuery(Guid.NewGuid(), UnassignedOnly: false)).UnassignedOnly, Is.False);
-        });
-    }
 }

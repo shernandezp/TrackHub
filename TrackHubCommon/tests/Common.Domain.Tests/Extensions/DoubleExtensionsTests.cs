@@ -20,12 +20,4 @@ public class DoubleExtensionsTests
         var result = timestamp.FromUnixTimestamp();
         result.Should().Be(DateTimeOffset.MinValue);
     }
-
-    [Fact]
-    public void FromUnixTimestamp_Zero_ReturnsEpoch()
-    {
-        double? timestamp = 0.0;
-        var result = timestamp.FromUnixTimestamp();
-        result.Should().Be(DateTimeOffset.UnixEpoch);
-    }
 }

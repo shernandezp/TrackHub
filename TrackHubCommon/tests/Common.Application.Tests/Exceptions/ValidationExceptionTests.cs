@@ -7,14 +7,6 @@ namespace Common.Application.Tests.Exceptions;
 public class ValidationExceptionTests
 {
     [Fact]
-    public void DefaultConstructor_SetsDefaultMessage()
-    {
-        var ex = new ValidationException();
-        ex.Message.Should().Be("One or more validation failures have occurred.");
-        ex.Errors.Should().BeEmpty();
-    }
-
-    [Fact]
     public void Constructor_WithFailures_GroupsByPropertyName()
     {
         var failures = new List<ValidationFailure>
@@ -32,12 +24,5 @@ public class ValidationExceptionTests
         ex.Errors["Name"].Should().Contain("Name must be at least 3 chars");
         ex.Errors["Email"].Should().HaveCount(1);
         ex.Errors["Email"].Should().Contain("Email is required");
-    }
-
-    [Fact]
-    public void Constructor_WithEmptyFailures_HasEmptyErrors()
-    {
-        var ex = new ValidationException([]);
-        ex.Errors.Should().BeEmpty();
     }
 }

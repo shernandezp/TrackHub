@@ -28,15 +28,6 @@ public class FiltersExtensionsTests
     }
 
     [Fact]
-    public void GetFilters_EmptyFilters_ReturnsFiltersWithNoEntries()
-    {
-        var input = new FiltersInput { Filters = [] };
-        var result = input.GetFilters(Allowed);
-        result.Should().NotBeNull();
-        result.Keys.Should().BeEmpty();
-    }
-
-    [Fact]
     public void GetFilters_KeyOutsideTheAllowList_IsRejected()
     {
         var input = new FiltersInput

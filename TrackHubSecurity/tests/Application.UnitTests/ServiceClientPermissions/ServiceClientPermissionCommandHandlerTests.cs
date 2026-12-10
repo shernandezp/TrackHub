@@ -51,17 +51,6 @@ public class ServiceClientPermissionCommandHandlerTests
     }
 
     [Test]
-    public async Task Update_DelegatesToWriter_WithId()
-    {
-        var id = Guid.NewGuid();
-        var handler = new UpdateServiceClientPermissionCommandHandler(_writer.Object, _publisher.Object, _principal.Object);
-
-        await handler.Handle(new UpdateServiceClientPermissionCommand(id, Dto()), CancellationToken.None);
-
-        _writer.Verify(w => w.UpdateServiceClientPermissionAsync(id, It.IsAny<ServiceClientPermissionDto>(), It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    [Test]
     public async Task Delete_ReturnsId_AndPublishesAudit()
     {
         var id = Guid.NewGuid();

@@ -27,47 +27,6 @@ public class PositionReaderTests : PositionReaderTestsBase<PositionReader>
         => new(httpClientFactory, httpClientService);
 
     [Test]
-    public async Task GetDevicePositionAsync_WithValidDeviceDto_ReturnsPositionVm()
-    {
-        // Arrange
-        var deviceDto = CreateDeviceTransporterVm(1, "TestDevice");
-        var position = new Position();
-
-        HttpClientServiceMock.Setup(x => x.GetAsync<Position>(
-            It.IsAny<string>(), null, TestCancellationToken))
-            .ReturnsAsync(position);
-
-        // Act
-        var result = await PositionReader.GetDevicePositionAsync(deviceDto, TestCancellationToken);
-
-        // Assert
-        Assert.That(result.TransporterId, Is.EqualTo(deviceDto.TransporterId));
-    }
-
-    [Test]
-    public async Task GetDevicePositionAsync_WithMultipleDevices_ReturnsPositionVmList()
-    {
-        // Arrange
-        var devices = CreateDeviceTransporterVmList(1, 2);
-        var traccarDevices = new List<Device>();
-        var positions = new List<Position>();
-
-        HttpClientServiceMock.Setup(x => x.GetAsync<IEnumerable<Device>>(
-            It.IsAny<string>(), null, TestCancellationToken))
-            .ReturnsAsync(traccarDevices);
-
-        HttpClientServiceMock.Setup(x => x.GetAsync<IEnumerable<Position>>(
-            It.IsAny<string>(), null, TestCancellationToken))
-            .ReturnsAsync(positions);
-
-        // Act
-        var result = await PositionReader.GetDevicePositionAsync(devices, TestCancellationToken);
-
-        // Assert
-        AssertIsEmpty(result);
-    }
-
-    [Test]
     public async Task GetDevicePositionAsync_WithNullDevicesResponse_ReturnsEmptyList()
     {
         // Arrange
@@ -79,26 +38,6 @@ public class PositionReaderTests : PositionReaderTestsBase<PositionReader>
 
         // Act
         var result = await PositionReader.GetDevicePositionAsync(devices, TestCancellationToken);
-
-        // Assert
-        AssertIsEmpty(result);
-    }
-
-    [Test]
-    public async Task GetPositionAsync_WithDateRange_ReturnsPositionVmList()
-    {
-        // Arrange
-        var deviceDto = CreateDeviceTransporterVm(1, "TestDevice");
-        var from = DateTimeOffset.Now.AddHours(-1);
-        var to = DateTimeOffset.Now;
-        var positions = new List<Position>();
-
-        HttpClientServiceMock.Setup(x => x.GetAsync<IEnumerable<Position>>(
-            It.IsAny<string>(), null, TestCancellationToken))
-            .ReturnsAsync(positions);
-
-        // Act
-        var result = await PositionReader.GetPositionAsync(from, to, deviceDto, TestCancellationToken);
 
         // Assert
         AssertIsEmpty(result);

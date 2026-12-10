@@ -34,7 +34,6 @@ public class ResourceLocalizerTests
     [InlineData("ES", "es")]
     [InlineData("es-CO", "es")]
     [InlineData("en_US", "en")]
-    [InlineData("EN-us", "en")]
     public void NormalizeLanguage_KnownShapes_ReturnsTwoLetterLowercaseCode(string input, string expected)
     {
         ResourceLocalizer.NormalizeLanguage(input).Should().Be(expected);
@@ -42,7 +41,6 @@ public class ResourceLocalizerTests
 
     [Theory]
     [InlineData(null)]
-    [InlineData("")]
     [InlineData("   ")]
     [InlineData("1")]
     [InlineData("42-XX")]

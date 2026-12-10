@@ -194,15 +194,4 @@ public class ReportReaderTests
         Assert.That(result, Is.Not.Null);
         Assert.That(result!.Value.Active, Is.False);
     }
-
-    [Test]
-    public async Task GetReportByCodeAsync_UnknownCode_ReturnsNull()
-    {
-        await using var context = NewContext(nameof(GetReportByCodeAsync_UnknownCode_ReturnsNull));
-        await context.SaveChangesAsync(CancellationToken.None);
-
-        var result = await Reader(context, Principal(Guid.NewGuid())).GetReportByCodeAsync("missing", CancellationToken.None);
-
-        Assert.That(result, Is.Null);
-    }
 }

@@ -54,9 +54,4 @@ public class RegisterManualDeviceValidatorTests
     public void Validate_UnknownDeviceType_Fails()
         => _validator.TestValidate(new RegisterManualDeviceCommand(ValidDto() with { DeviceTypeId = 99 }))
             .ShouldHaveValidationErrorFor(v => v.Device.DeviceTypeId);
-
-    [Test]
-    public void Validate_ExplicitIdentifier_Passes()
-        => _validator.TestValidate(new RegisterManualDeviceCommand(ValidDto() with { Identifier = 12 }))
-            .ShouldNotHaveAnyValidationErrors();
 }

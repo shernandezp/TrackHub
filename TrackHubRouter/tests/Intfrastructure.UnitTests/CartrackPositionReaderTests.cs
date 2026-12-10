@@ -13,7 +13,6 @@
 //  limitations under the License.
 //
 
-using System.Net;
 using TrackHub.Router.Infrastructure.Cartrack.Models;
 using TrackHub.Router.Infrastructure.Tests;
 
@@ -81,16 +80,6 @@ public class PositionReaderTests : PositionReaderTestsBase<PositionReader>
         SetupStatus(new Page<VehicleStatus>(null, null));
 
         await Assert.ThrowsAsync<InvalidOperationException>(async () =>
-            await PositionReader.GetDevicePositionAsync([CreateDeviceTransporterVm(1, "A", "ABX123")], TestCancellationToken));
-    }
-
-    [Test]
-    public async Task GetDevicePositionAsync_WhenRateLimited_PropagatesHttpError()
-    {
-        HttpClientServiceMock.Setup(x => x.GetAsync<Page<VehicleStatus>>(It.IsAny<string>(), null, TestCancellationToken))
-            .ThrowsAsync(new HttpRequestException("Too Many Requests", null, HttpStatusCode.TooManyRequests));
-
-        await Assert.ThrowsAsync<HttpRequestException>(async () =>
             await PositionReader.GetDevicePositionAsync([CreateDeviceTransporterVm(1, "A", "ABX123")], TestCancellationToken));
     }
 

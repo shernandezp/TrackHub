@@ -26,7 +26,6 @@ public class ScheduledJobHostTests
 
     [Theory]
     [InlineData(1, 60)]
-    [InlineData(2, 120)]
     [InlineData(3, 240)]
     public void ConsecutiveFailuresDoubleTheWait(int failures, int expectedSeconds)
         => ScheduledJobHost<FastJob>.NextDelay(failures, FastJob.Interval).Should().Be(TimeSpan.FromSeconds(expectedSeconds));

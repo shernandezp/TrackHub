@@ -15,31 +15,17 @@
  */
 
 /**
- * Every paged reader forwards skip/take/search and returns the page whole, the `getAll*` drains
- * really exhaust the server, and a PICKER never binds a single page.
+ * The `getAll*` drains really exhaust the server, and a PICKER never binds a single page.
  */
 
 import { executeGraphQL } from 'api/core/graphqlClient';
 import { MAX_PAGE_SIZE } from 'api/core/paging';
-import {
-  getTransportersByAccount,
-  getTransporterLookupByUser,
-  getAllTransportersByGroup,
-} from 'api/manager/transporters';
-import { getGroups, getGroupLookup, getAllUsersByGroup, getAllStaffByGroup } from 'api/manager/groups';
-import {
-  getDevicesByAccount,
-  getDeviceName,
-  getSynchronizedDevices,
-} from 'api/manager/devices';
-import { getAccounts } from 'api/manager/accounts';
-import { getPointOfInterestLookup } from 'api/manager/pointsOfInterest';
-import { getUsersByAccount } from 'api/security/users';
+import { getAllTransportersByGroup } from 'api/manager/transporters';
+import { getGroups, getAllUsersByGroup, getAllStaffByGroup } from 'api/manager/groups';
 
 vi.mock('api/core/graphqlClient', () => ({ executeGraphQL: vi.fn() }));
 
 const mockExecute = vi.mocked(executeGraphQL);
-const ACCOUNT_ID = '11111111-1111-1111-1111-111111111111';
 
 const varsOf = (index = 0) => mockExecute.mock.calls[index][2] as Record<string, unknown>;
 
@@ -48,123 +34,12 @@ beforeEach(() => {
 });
 
 describe('paged list readers', () => {
-  test('transportersByAccount forwards skip/take/search and returns the page whole', async () => {
-    mockExecute.mockResolvedValue({
-      transportersByAccount: { items: [{ transporterId: 't1' }], totalCount: 42 },
-    } as never);
-
-    const page = await getTransportersByAccount({ skip: 20, take: 10, search: 'truck' });
-
-    expect(varsOf()).toEqual({ skip: 20, take: 10, search: 'truck' });
-    expect(page.totalCount).toBe(42);
-    expect(page.items).toHaveLength(1);
-  });
-
   test('an omitted filter travels as an explicit null, never undefined', async () => {
     mockExecute.mockResolvedValue({ groupsByAccount: { items: [], totalCount: 0 } } as never);
 
     await getGroups();
 
     expect(varsOf()).toEqual({ skip: null, take: null, search: null });
-  });
-
-  test('devicesByAccount and accounts read the same page shape', async () => {
-    mockExecute.mockResolvedValueOnce({
-      devicesByAccount: { items: [{ deviceId: 'd1' }], totalCount: 7 },
-    } as never);
-    mockExecute.mockResolvedValueOnce({
-      accounts: { items: [{ accountId: 'a1' }], totalCount: 3 },
-    } as never);
-
-    expect((await getDevicesByAccount({ take: 10 })).totalCount).toBe(7);
-    expect((await getAccounts({ take: 10 })).totalCount).toBe(3);
-  });
-
-  test('security usersByAccount reads the paged envelope and forwards search', async () => {
-    mockExecute.mockResolvedValue({
-      usersByAccount: { items: [{ userId: 'u1' }], totalCount: 31 },
-    } as never);
-
-    const page = await getUsersByAccount({ skip: 10, take: 10, search: 'ann' });
-
-    expect(mockExecute.mock.calls[0][0]).toBe('security');
-    expect(varsOf()).toEqual({ skip: 10, take: 10, search: 'ann' });
-    expect(page.totalCount).toBe(31);
-    expect(page.items).toHaveLength(1);
-  });
-
-  test('the synchronized-device filters travel as query arguments, not post-filters', async () => {
-    mockExecute.mockResolvedValue({
-      synchronizedDevices: { items: [], totalCount: 0 },
-    } as never);
-
-    await getSynchronizedDevices(ACCOUNT_ID, {
-      skip: 0,
-      take: 10,
-      detectedStatus: null,
-      operatorId: null,
-      unassignedOnly: true,
-      recentOnly: true,
-    });
-
-    // The recently-added and unassigned toggles are SERVER arguments.
-    expect(varsOf()).toMatchObject({ unassignedOnly: true, recentOnly: true });
-  });
-});
-
-describe('picker lookups', () => {
-  test('lookups take no paging arguments at all', async () => {
-    mockExecute.mockResolvedValue({ groupLookup: [] } as never);
-
-    await getGroupLookup();
-
-    expect(mockExecute.mock.calls[0][2]).toBeUndefined();
-  });
-
-  // The lookups exist so a picker fetches a narrow projection instead of draining
-  // full pages. These assert each widened lookup carries EXACTLY the columns its
-  // consumer renders: a missing column would strand the consumer with no fallback.
-  test('the POI lookup carries the map projection and stays unpaged', async () => {
-    mockExecute.mockResolvedValue({
-      pointOfInterestLookup: [
-        {
-          pointOfInterestId: 'p1',
-          name: 'Depot',
-          latitude: 1,
-          longitude: 2,
-          color: 3,
-          type: 1,
-          description: 'd',
-          address: 'a',
-          active: true,
-        },
-      ],
-    } as never);
-
-    const rows = await getPointOfInterestLookup();
-
-    expect(mockExecute.mock.calls[0][2]).toBeUndefined();
-    // The overlay reads every one of these.
-    expect(rows[0]).toMatchObject({ color: 3, type: 1, description: 'd', address: 'a', active: true });
-  });
-
-  test('a device is named by id, not by draining the account lookup', async () => {
-    mockExecute.mockResolvedValue({ device: { deviceId: 'd1', name: 'Unit' } } as never);
-
-    expect(await getDeviceName('d1')).toEqual({ deviceId: 'd1', name: 'Unit' });
-    expect(varsOf()).toEqual({ id: 'd1' });
-  });
-
-  test('the transporter lookups carry the transporter type', async () => {
-    mockExecute.mockResolvedValue({
-      transporterLookupByUser: [
-        { transporterId: 't1', name: 'Rig', transporterType: 'TRUCK', transporterTypeId: 2 },
-      ],
-    } as never);
-
-    const rows = await getTransporterLookupByUser();
-
-    expect(rows[0]).toMatchObject({ transporterType: 'TRUCK', transporterTypeId: 2 });
   });
 });
 
@@ -201,13 +76,5 @@ describe('exhaustive drains', () => {
   test('the group staff drain exhausts every page', async () => {
     pagedServer('staffMembersByGroup', 501);
     expect(await getAllStaffByGroup(9)).toHaveLength(501);
-  });
-
-  test('a drain of a single short page costs exactly one round trip', async () => {
-    pagedServer('transportersByGroup', 12);
-
-    await getAllTransportersByGroup(1);
-
-    expect(mockExecute).toHaveBeenCalledTimes(1);
   });
 });

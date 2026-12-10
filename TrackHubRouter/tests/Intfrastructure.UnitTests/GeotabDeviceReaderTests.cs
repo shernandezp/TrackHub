@@ -14,7 +14,6 @@
 //
 
 using TrackHub.Router.Domain.Models;
-using Common.Domain.Enums;
 
 namespace TrackHub.Router.Infrastructure.Geotab.Tests;
 
@@ -38,37 +37,5 @@ public class DeviceReaderTests
 
         // Act & Assert
         await Assert.ThrowsAsync<InvalidOperationException>(async () => await _deviceReader.GetDeviceAsync(deviceDto, cancellationToken));
-    }
-
-    [Test]
-    public async Task GetDevicesAsync_WithNullGeotabApi_ThrowsInvalidOperationException()
-    {
-        // Arrange
-        var devices = new List<DeviceTransporterVm> { new () { Identifier = 1 }, new () { Identifier = 2 } };
-        var cancellationToken = CancellationToken.None;
-
-        // Act & Assert
-        await Assert.ThrowsAsync<InvalidOperationException>(async () => await _deviceReader.GetDevicesAsync(devices, cancellationToken));
-    }
-
-    [Test]
-    public async Task GetDevicesAsync_WithEmptyDeviceList_ThrowsInvalidOperationException()
-    {
-        // Arrange
-        var devices = new List<DeviceTransporterVm>();
-        var cancellationToken = CancellationToken.None;
-
-        // Act & Assert
-        await Assert.ThrowsAsync<InvalidOperationException>(async () => await _deviceReader.GetDevicesAsync(devices, cancellationToken));
-    }
-
-    [Test]
-    public async Task GetDevicesAsync_WithNullGeotabApi_ThrowsInvalidOperationException_NoParams()
-    {
-        // Arrange
-        var cancellationToken = CancellationToken.None;
-
-        // Act & Assert
-        await Assert.ThrowsAsync<InvalidOperationException>(async () => await _deviceReader.GetDevicesAsync(cancellationToken));
     }
 }

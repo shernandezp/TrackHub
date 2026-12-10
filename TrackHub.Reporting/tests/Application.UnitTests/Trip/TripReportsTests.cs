@@ -241,15 +241,15 @@ public class TripReportsTests
     public async Task Detail_CarriesDeliveryOutcomeCounts()
     {
         _reader.Setup(r => r.GetTripStopsAsync(It.IsAny<DateTimeOffset>(), It.IsAny<DateTimeOffset>(), It.IsAny<Guid?>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(List(Stop("T-1", 1, "Store A", Base, Base, Base.AddMinutes(10), deliveries: 5, delivered: 3, failed: 1, partial: 1)));
+            .ReturnsAsync(List(Stop("T-1", 1, "Store A", Base, Base, Base.AddMinutes(10), deliveries: 7, delivered: 4, failed: 2, partial: 1)));
 
         var result = await new TripDetailReport(_reader.Object).GetDatasetAsync(_filters, CancellationToken.None);
 
         Assert.Multiple(() =>
         {
-            Assert.That(result.Cell(0, "DeliveryCount"), Is.EqualTo(5));
-            Assert.That(result.Cell(0, "DeliveredCount"), Is.EqualTo(3));
-            Assert.That(result.Cell(0, "FailedDeliveryCount"), Is.EqualTo(1));
+            Assert.That(result.Cell(0, "DeliveryCount"), Is.EqualTo(7));
+            Assert.That(result.Cell(0, "DeliveredCount"), Is.EqualTo(4));
+            Assert.That(result.Cell(0, "FailedDeliveryCount"), Is.EqualTo(2));
             Assert.That(result.Cell(0, "PartialDeliveryCount"), Is.EqualTo(1));
             Assert.That(result.Cell(0, "StopStatus"), Is.EqualTo("Departed"));
         });

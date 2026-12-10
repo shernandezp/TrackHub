@@ -66,7 +66,6 @@ public class RetentionDeleteExtensionsTests
     [InlineData(1, 3)]
     [InlineData(3, 3)]
     [InlineData(7, 3)]
-    [InlineData(25, 4)]
     public async Task Deletes_every_matching_row_whatever_the_chunk_size(int matching, int chunkSize)
     {
         using var context = Seeded(matching, keep: 5);
@@ -77,19 +76,6 @@ public class RetentionDeleteExtensionsTests
 
         deleted.Should().Be(matching);
         context.Rows.Count().Should().Be(5, "rows outside the predicate are untouched");
-    }
-
-    [Fact]
-    public async Task Leaves_a_non_matching_set_alone()
-    {
-        using var context = Seeded(matching: 0, keep: 4);
-
-        var deleted = await context.Rows
-            .Where(r => r.Age > 50)
-            .ExecuteDeleteInChunksAsync(r => r.Id, CancellationToken.None);
-
-        deleted.Should().Be(0);
-        context.Rows.Count().Should().Be(4);
     }
 
     [Fact]

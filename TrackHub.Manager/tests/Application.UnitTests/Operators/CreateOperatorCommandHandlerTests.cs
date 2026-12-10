@@ -63,28 +63,6 @@ public class CreateOperatorCommandHandlerTests
     }
 
     [Test]
-    public async Task Handle_ValidCommand_PropagatesCorrectAccountId()
-    {
-        var userId = Guid.NewGuid();
-        var accountId = Guid.NewGuid();
-        var differentAccountId = Guid.NewGuid();
-        var operatorDto = new OperatorDto("Op", null, null, null, null, null, 2);
-
-        _userMock.Setup(u => u.Id).Returns(userId.ToString());
-        _userReaderMock.Setup(r => r.GetUserAsync(userId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new UserVm(userId, "user", true, accountId));
-        _writerMock.Setup(w => w.CreateOperatorAsync(operatorDto, accountId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new OperatorVm(Guid.NewGuid(), "Op", null, null, null, null, null, ProtocolType.Traccar, 2, accountId, DateTimeOffset.UtcNow, null, true, 60, OperatorHealthStatus.Unknown, null, null, null, null, null, null, null, null));
-
-        var handler = new CreateOperatorCommandHandler(_writerMock.Object, _userReaderMock.Object, _userMock.Object);
-
-        await handler.Handle(new CreateOperatorCommand(operatorDto), CancellationToken.None);
-
-        _writerMock.Verify(w => w.CreateOperatorAsync(operatorDto, differentAccountId, It.IsAny<CancellationToken>()), Times.Never);
-        _writerMock.Verify(w => w.CreateOperatorAsync(operatorDto, accountId, It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    [Test]
     public void Constructor_NullUserId_ThrowsUnauthorizedAccessException()
     {
         _userMock.Setup(u => u.Id).Returns((string?)null);

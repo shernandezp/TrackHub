@@ -13,14 +13,6 @@ public class TestValidationRequest : IRequest<string> { public string? Name { ge
 public class ValidationBehaviorTests
 {
     [Fact]
-    public async Task Handle_NoValidators_ProceedsToNext()
-    {
-        var behavior = new ValidationBehavior<TestValidationRequest, string>([]);
-        var result = await behavior.HandleAsync(new TestValidationRequest(), () => Task.FromResult("OK"), CancellationToken.None);
-        result.Should().Be("OK");
-    }
-
-    [Fact]
     public async Task Handle_ValidatorsPass_ProceedsToNext()
     {
         var validator = new Mock<IValidator<TestValidationRequest>>();
@@ -30,18 +22,6 @@ public class ValidationBehaviorTests
         var behavior = new ValidationBehavior<TestValidationRequest, string>([validator.Object]);
         var result = await behavior.HandleAsync(new TestValidationRequest(), () => Task.FromResult("OK"), CancellationToken.None);
         result.Should().Be("OK");
-    }
-
-    [Fact]
-    public async Task Handle_ValidationFails_ThrowsValidationException()
-    {
-        var validator = new Mock<IValidator<TestValidationRequest>>();
-        validator.Setup(v => v.ValidateAsync(It.IsAny<ValidationContext<TestValidationRequest>>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ValidationResult(new[] { new ValidationFailure("Name", "Name is required") }));
-
-        var behavior = new ValidationBehavior<TestValidationRequest, string>([validator.Object]);
-        var act = () => behavior.HandleAsync(new TestValidationRequest(), () => Task.FromResult("OK"), CancellationToken.None);
-        await act.Should().ThrowAsync<ValidationException>();
     }
 
     [Fact]

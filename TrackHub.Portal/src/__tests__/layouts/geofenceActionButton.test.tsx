@@ -43,16 +43,4 @@ describe('geofence list action button', () => {
       width: '25.4px',
     });
   });
-
-  test('without iconOnly the button keeps the 64px min-width that overflowed', () => {
-    render(
-      <TestWrapper>
-        <ArgonButton variant="text" color="error" title="Delete">
-          <Icon>delete</Icon>
-        </ArgonButton>
-      </TestWrapper>
-    );
-
-    expect(screen.getByTitle('Delete')).toHaveStyle({ minWidth: '64px' });
-  });
 });

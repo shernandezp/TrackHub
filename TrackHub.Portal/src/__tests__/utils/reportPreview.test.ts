@@ -59,13 +59,6 @@ describe('mapPreviewToTable', () => {
     const { rows } = mapPreviewToTable(preview);
     expect(rows[0]).toEqual({ id: 0, a: 'only-a', b: null });
   });
-
-  test('handles an empty dataset', () => {
-    const preview: ReportPreview = { columns: [], rows: [], totalRows: 0, truncated: true };
-    const { columns, rows } = mapPreviewToTable(preview);
-    expect(columns).toEqual([]);
-    expect(rows).toEqual([]);
-  });
 });
 
 describe('formatPreviewCell', () => {

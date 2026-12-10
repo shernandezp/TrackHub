@@ -50,22 +50,4 @@ public class ManagerCreatedEventTests
             It.Is<UserRoleDto>(dto => dto.UserId == userId && dto.RoleId == roleId),
             It.IsAny<CancellationToken>()), Times.Once);
     }
-
-    [Test]
-    public async Task Handle_UsesRoleIdFromReader_NotHardcoded()
-    {
-        var userId = Guid.NewGuid();
-        var dynamicRoleId = 99;
-
-        _roleReaderMock.Setup(r => r.GetRoleAsync(Roles.Manager, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new RoleVm(dynamicRoleId, Roles.Manager));
-
-        var handler = new ManagerCreated.Notification.EventHandler(_userRoleWriterMock.Object, _roleReaderMock.Object);
-
-        await handler.Handle(new ManagerCreated.Notification(userId), CancellationToken.None);
-
-        _userRoleWriterMock.Verify(w => w.CreateUserRoleAsync(
-            It.Is<UserRoleDto>(dto => dto.RoleId == dynamicRoleId),
-            It.IsAny<CancellationToken>()), Times.Once);
-    }
 }

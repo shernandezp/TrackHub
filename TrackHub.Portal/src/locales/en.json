@@ -4,6 +4,7 @@
     "tokenExchangeFailed": "Failed to exchange authorization code for access token. The authentication service may be unavailable.",
     "noCode": "No authorization code was received. The authentication process was interrupted.",
     "stateMismatch": "The sign-in attempt could not be verified (the security check did not match). This usually happens when signing in from a bookmarked or stale sign-in page, or when the browser blocks site storage (for example, in private mode). Open the portal home page directly and try again.",
+    "tooManyAttempts": "Too many sign-in attempts in a short time. Wait a moment and try again.",
     "generic": "An authentication error occurred. Please try again later.",
     "causesIntro": "This could be due to:",
     "causeUnavailable": "The authentication service is temporarily unavailable",

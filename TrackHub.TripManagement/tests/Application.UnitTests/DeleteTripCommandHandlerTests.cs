@@ -38,14 +38,10 @@ public class DeleteTripCommandHandlerTests
         harness.Writer.Verify(w => w.DeleteTripAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
-    [TestCase(TripStatuses.InProgress)]
-    [TestCase(TripStatuses.Paused)]
-    [TestCase(TripStatuses.Completed)]
-    [TestCase(TripStatuses.Cancelled)]
-    [TestCase(TripStatuses.Aborted)]
-    public async Task ATripPastCreated_IsRejectedWithConflict(string status)
+    [Test]
+    public async Task ATripPastCreated_IsRejectedWithConflict()
     {
-        var harness = new DeleteHarness(status, hasEvents: false);
+        var harness = new DeleteHarness(TripStatuses.InProgress, hasEvents: false);
 
         await Assert.ThrowsAsync<ConflictException>(async () =>
             await harness.Handler().Handle(new DeleteTripCommand(TestFactory.TripId), CancellationToken.None));

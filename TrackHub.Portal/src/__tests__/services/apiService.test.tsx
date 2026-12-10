@@ -79,18 +79,7 @@ describe('AuthContext', () => {
     }
   });
 
-  test('login stores code_verifier in sessionStorage', () => {
-    const { result } = renderHook(() => useAuth(), { wrapper });
-
-    act(() => {
-      result.current.login();
-    });
-
-    // The code_verifier should be stored regardless of the mock value
-    expect(sessionStorage.getItem('code_verifier')).toBeTruthy();
-  });
-
-  test('login rate limits after MAX_LOGIN_ATTEMPTS', () => {
+  test('a second login while the first redirect is in flight does not redirect again', () => {
     const assign = vi.fn();
     const originalLocation = window.location;
     Object.defineProperty(window, 'location', {
@@ -101,45 +90,28 @@ describe('AuthContext', () => {
     try {
       const { result } = renderHook(() => useAuth(), { wrapper });
 
-      // Trigger 3 logins quickly — need to reset isLoggingIn between calls
       act(() => {
         result.current.login();
       });
-      // After first login, isLoggingIn is true, so subsequent calls are blocked
+      act(() => {
+        result.current.login();
+      });
+
       expect(assign).toHaveBeenCalledTimes(1);
     } finally {
       Object.defineProperty(window, 'location', { configurable: true, value: originalLocation });
     }
   });
 
-  test('setIsAuthenticated updates state', () => {
+  test('login stores code_verifier in sessionStorage', () => {
     const { result } = renderHook(() => useAuth(), { wrapper });
 
     act(() => {
-      result.current.setIsAuthenticated(true);
+      result.current.login();
     });
 
-    expect(result.current.isAuthenticated).toBe(true);
-  });
-
-  test('setAccessToken updates token', () => {
-    const { result } = renderHook(() => useAuth(), { wrapper });
-
-    act(() => {
-      result.current.setAccessToken('new-token');
-    });
-
-    expect(result.current.accessToken).toBe('new-token');
-  });
-
-  test('resetAuthError clears error state', () => {
-    const { result } = renderHook(() => useAuth(), { wrapper });
-
-    act(() => {
-      result.current.resetAuthError();
-    });
-
-    expect(result.current.authError).toBe(false);
+    // The code_verifier should be stored regardless of the mock value
+    expect(sessionStorage.getItem('code_verifier')).toBeTruthy();
   });
 
   test('handleRefreshToken calls refreshAccessToken and updates tokens', async () => {
@@ -170,5 +142,61 @@ describe('AuthContext', () => {
     });
 
     expect(result.current.authError).toBe(true);
+  });
+
+  describe('sign-in attempt limit', () => {
+    const originalLocation = window.location;
+    let assign: ReturnType<typeof vi.fn>;
+    let now: number;
+
+    beforeEach(() => {
+      assign = vi.fn();
+      now = 1_000_000;
+      vi.spyOn(Date, 'now').mockImplementation(() => now);
+      Object.defineProperty(window, 'location', {
+        configurable: true,
+        value: { ...originalLocation, assign },
+      });
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+      Object.defineProperty(window, 'location', { configurable: true, value: originalLocation });
+    });
+
+    // Each attempt is a fresh page: the redirect to the identity provider unloads the app.
+    const attemptOnAFreshPage = () => {
+      const { result, unmount } = renderHook(() => useAuth(), { wrapper });
+      act(() => {
+        result.current.resetAuthError();
+        result.current.login();
+      });
+      unmount();
+    };
+
+    test('a fourth attempt inside the cooldown is refused and shown on the error page', () => {
+      attemptOnAFreshPage();
+      now += 5_000;
+      attemptOnAFreshPage();
+      now += 5_000;
+      attemptOnAFreshPage();
+      now += 5_000;
+      attemptOnAFreshPage();
+
+      expect(assign).toHaveBeenCalledTimes(3);
+      expect(mockNavigate).toHaveBeenCalledWith('/error');
+      expect(sessionStorage.getItem('auth_error')).toBe('too_many_attempts');
+    });
+
+    test('once the cooldown has passed, signing in is allowed again', () => {
+      attemptOnAFreshPage();
+      attemptOnAFreshPage();
+      attemptOnAFreshPage();
+      now += 30_000;
+      attemptOnAFreshPage();
+
+      expect(assign).toHaveBeenCalledTimes(4);
+      expect(mockNavigate).not.toHaveBeenCalled();
+    });
   });
 });

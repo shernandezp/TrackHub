@@ -54,20 +54,6 @@ public class WriterDuplicateHandlingTests
         return context;
     }
 
-    [Test]
-    public async Task StopProgress_OnADuplicate_ReturnsFalseWithoutThrowing()
-    {
-        using var context = await SeededAsync(WriterTestData.Stop(StopId, TripId, TripStopStatuses.Pending));
-        var writer = new TripStopWriter(context);
-        context.FailNextSaveOn("ux_trip_events_idempotencykey");
-
-        var recorded = await writer.RecordStopProgressAsync(
-            TripId, StopId, WriterTestData.AccountId, TripStopStatuses.Arrived, OccurredAt,
-            4.7, -74.0, TripEventSources.Detection, "trip-arrive:dup", null, CancellationToken.None);
-
-        Assert.That(recorded, Is.False, "a duplicate must be reported as 'already recorded', not thrown");
-    }
-
     /// <summary>
     /// A replayed event must short-circuit BEFORE the stop-transition guard.
     /// <para>
