@@ -107,15 +107,14 @@ describe('ServerPagination', () => {
     const { rerender } = renderInTheme(
       <ServerPagination page={0} pageSize={10} totalCount={10} pageLength={10} onPageChange={onPageChange} />
     );
-    const [previous, next] = screen.getAllByRole('button');
-    expect(previous).toBeDisabled();
-    expect(next).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Go to previous page' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Go to next page' })).toBeDisabled();
 
     rerenderInTheme(
       rerender,
       <ServerPagination page={0} pageSize={10} totalCount={11} pageLength={10} onPageChange={onPageChange} />
     );
-    fireEvent.click(screen.getAllByRole('button')[1]);
+    fireEvent.click(screen.getByRole('button', { name: 'Go to next page' }));
     expect(onPageChange).toHaveBeenCalledWith(1);
   });
 

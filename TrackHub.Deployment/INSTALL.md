@@ -61,7 +61,7 @@ kills the largest process when the host itself runs out.
 PostgreSQL 18+, installed and reachable from the application server, with two databases:
 `TrackHubSecurity` (identity, users, roles, policies, OAuth clients) and `TrackHub` (everything
 else, including the `public.logs` table of the log sink). The `TrackHub` database needs the
-`postgis` extension, created by a superuser.
+`postgis` and `btree_gist` extensions, created by a superuser.
 
 ---
 
@@ -302,13 +302,18 @@ dotnet run --project TrackHub.Manager/src/DBInitializer
 
 ### Server tuning
 
-`scripts/sql/tune-postgresql.sql` sets what the workload depends on (SSD cost model, WAL sizing,
-autovacuum, slow-query logging, the `accountid` statistics target). Run it once per server as a
-superuser:
+`scripts/sql/tune-postgresql.sql` sets what the workload depends on (SSD cost model, asynchronous
+I/O depth, WAL sizing, autovacuum, slow-query logging, the `accountid` statistics target). Run it
+once per server as a superuser:
 
 ```bash
 psql -h DB_HOST -U postgres -d postgres -f scripts/sql/tune-postgresql.sql
 ```
+
+On Linux, add `-v io_uring=on` to switch asynchronous I/O from worker processes to `io_uring`, then
+restart PostgreSQL. Only do so once `sysctl kernel.io_uring_disabled` reports `0` and, if PostgreSQL
+runs in a container, its seccomp profile allows `io_uring`: a server that cannot use it does not
+start. Builds without `io_uring` support are left on the default.
 
 Memory settings and `max_connections` are listed, commented, at the end of the file.
 `max_connections` must cover the sum of every service process's pool (`Database:MaxPoolSize`,

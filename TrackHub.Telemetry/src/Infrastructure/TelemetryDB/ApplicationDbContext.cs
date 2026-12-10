@@ -15,7 +15,6 @@
 
 using System.Reflection;
 using Common.Infrastructure;
-using TrackHub.Telemetry.Infrastructure.TelemetryDB.Interfaces;
 
 namespace TrackHub.Telemetry.Infrastructure.TelemetryDB;
 

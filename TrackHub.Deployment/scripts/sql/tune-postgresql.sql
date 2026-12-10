@@ -4,7 +4,7 @@
 -- Run as a superuser against the server (not one database):
 --
 --   psql -h <host> -U postgres -d postgres -f tune-postgresql.sql
---   -- then reload, and restart for shared_buffers / max_connections:
+--   -- then reload, and restart for shared_buffers / max_connections / io_method:
 --   SELECT pg_reload_conf();
 --
 -- The memory settings below are expressed against TOTAL RAM and have to be set
@@ -19,12 +19,20 @@
 -- scan of a fact table when an index scan of one account would do.
 ALTER SYSTEM SET random_page_cost = 1.1;
 
--- A build without posix_fadvise (Windows) rejects any value but 0 at assign time, and reports a
--- max_val of 1000 anyway — so there is nothing to test beforehand. The rejection is tolerated here
--- rather than allowed to abort everything below it.
-\set ON_ERROR_STOP off
+-- Reads kept in flight by asynchronous I/O; the default of 16 is sized for a single disk.
 ALTER SYSTEM SET effective_io_concurrency = 200;
-\set ON_ERROR_STOP on
+ALTER SYSTEM SET maintenance_io_concurrency = 200;
+
+-- Opt-in (-v io_uring=on, then restart): a server that cannot use io_uring does not start, so
+-- confirm `sysctl kernel.io_uring_disabled` is 0 and no container seccomp profile blocks it.
+\if :{?io_uring}
+\if :io_uring
+SELECT 'ALTER SYSTEM SET io_method = ''io_uring'''
+FROM pg_settings
+WHERE name = 'io_method' AND 'io_uring' = ANY (enumvals)
+\gexec
+\endif
+\endif
 
 -- Retention and ingest generate WAL in bursts; 1 GB forces a checkpoint in the
 -- middle of one, which is when the write stall shows up as a request timeout.

@@ -30,7 +30,7 @@ public sealed class AuditEvent(
     string? userAgent,
     string? correlationId)
 {
-    public Guid AuditEventId { get; set; } = Guid.NewGuid();
+    public Guid AuditEventId { get; set; } = Guid.CreateVersion7();
     public Guid AccountId { get; set; } = accountId;
     public string ActorType { get; set; } = actorType;
     public string ActorId { get; set; } = actorId;

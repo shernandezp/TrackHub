@@ -1,7 +1,5 @@
 using Common.Infrastructure;
 using Common.Application.Interfaces;
-using TrackHub.Telemetry.Infrastructure.TelemetryDB.Entities;
-using TrackHub.Telemetry.Infrastructure.TelemetryDB.Interfaces;
 
 namespace TrackHub.Telemetry.Infrastructure.TelemetryDB.Writers;
 

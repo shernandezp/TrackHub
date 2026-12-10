@@ -82,6 +82,7 @@
     <Project Path="TrackHubCommon/tests/Common.Domain.Tests/Common.Domain.Tests.csproj" />
     <Project Path="TrackHubCommon/tests/Common.Infrastructure.Tests/Common.Infrastructure.Tests.csproj" />
     <Project Path="TrackHubCommon/tests/Common.Pdf.Tests/Common.Pdf.Tests.csproj" />
+    <Project Path="TrackHubCommon/tests/Common.Testing/Common.Testing.csproj" />
     <Project Path="TrackHubCommon/tests/Common.Web.Tests/Common.Web.Tests.csproj" />
   </Folder>
   <Folder Name="/TrackHubRouter/">

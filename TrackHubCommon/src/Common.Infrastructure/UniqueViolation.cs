@@ -25,16 +25,15 @@ namespace Common.Infrastructure;
 public static class UniqueViolation
 {
     public const string SqlState = "23505";
+    public const string WithoutOverlapsSqlState = "23P01";
 
     // The constraint name must match: a violation on another index is a different refusal.
     public static bool Matches(DbUpdateException exception, string indexName)
-        => exception.InnerException is PostgresException postgres
-            && string.Equals(postgres.SqlState, SqlState, StringComparison.Ordinal)
+        => exception.InnerException is PostgresException { SqlState: SqlState or WithoutOverlapsSqlState } postgres
             && postgres.ConstraintName?.Contains(indexName, StringComparison.OrdinalIgnoreCase) == true;
 
     public static bool Matches(DbUpdateException exception)
-        => exception.InnerException is PostgresException postgres
-            && string.Equals(postgres.SqlState, SqlState, StringComparison.Ordinal);
+        => exception.InnerException is PostgresException { SqlState: SqlState or WithoutOverlapsSqlState };
 
     // The context is request-scoped: after a failed save the rejected entries must leave the tracker,
     // or the next save in the same request re-sends them.

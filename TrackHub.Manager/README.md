@@ -29,8 +29,8 @@ dotnet run --project src/Web          # https://localhost:5004/graphql
 ```
 
 Settings: `ConnectionStrings:DefaultConnection` in `src/Web/appsettings.json` and
-`src/DBInitializer/appsettings.json`. The `TrackHub` database needs the `postgis` extension once
-Geofencing or TripManagement migrate into it.
+`src/DBInitializer/appsettings.json`. The `TrackHub` database needs the `btree_gist` extension for this
+service's migrations, and `postgis` once Geofencing or TripManagement migrate into it.
 
 ## Gotchas
 

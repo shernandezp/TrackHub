@@ -216,7 +216,9 @@
     "no": "No",
     "total": "Total",
     "confirmDelete": "¿Está seguro de que desea eliminar este elemento?",
-    "showing": "Mostrando {{from}}–{{to}} de {{total}}"
+    "showing": "Mostrando {{from}}–{{to}} de {{total}}",
+    "previousPage": "Ir a la página anterior",
+    "nextPage": "Ir a la página siguiente"
   },
   "serviceClientPermissions": {
     "title": "Permisos de Cliente de Servicio",

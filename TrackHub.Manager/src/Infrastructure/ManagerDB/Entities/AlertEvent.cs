@@ -4,7 +4,7 @@ namespace TrackHub.Manager.Infrastructure.Entities;
 
 public sealed class AlertEvent(Guid accountId, string eventType, string severity, string sourceModule, string resourceType, string resourceId, string status, string? payloadJson, string deduplicationKey) : BaseAuditableEntity
 {
-    public Guid AlertEventId { get; private set; } = Guid.NewGuid();
+    public Guid AlertEventId { get; private set; } = Guid.CreateVersion7();
     public Guid AccountId { get; set; } = accountId;
     public string EventType { get; set; } = eventType;
     public string Severity { get; set; } = severity;

@@ -138,8 +138,14 @@ export class Section {
     // one is walked; pass the table's own scope to walk one of the others.
     const scope = within ?? this.root;
     const rowIn = (): Locator => scope.locator('[data-testid^="row-"]').filter({ hasText: text }).first();
-    const next = scope.getByRole('button', { name: 'Go to next page' }).first();
-    const previous = scope.getByRole('button', { name: 'Go to previous page' }).first();
+    const next = scope
+      .getByRole('button', { name: 'Go to next page' })
+      .or(scope.getByTestId('pagination-next'))
+      .first();
+    const previous = scope
+      .getByRole('button', { name: 'Go to previous page' })
+      .or(scope.getByTestId('pagination-previous'))
+      .first();
     const deadline = Date.now() + timeout;
 
     // The sweep is REPEATED, not single-pass: the pager only appears once more

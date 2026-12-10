@@ -4,7 +4,7 @@ namespace TrackHub.Manager.Infrastructure.Entities;
 
 public sealed class BackgroundJobRun(string jobKey, Guid? accountId, string? resourceKey, string idempotencyKey, string status, int attempts, DateTimeOffset startedAt) : BaseEntity
 {
-    public Guid BackgroundJobRunId { get; private set; } = Guid.NewGuid();
+    public Guid BackgroundJobRunId { get; private set; } = Guid.CreateVersion7();
     public string JobKey { get; set; } = jobKey;
     public Guid? AccountId { get; set; } = accountId;
     public string? ResourceKey { get; set; } = resourceKey;

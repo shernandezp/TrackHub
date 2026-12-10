@@ -23,6 +23,7 @@
     <Project Path="tests/Common.Domain.Tests/Common.Domain.Tests.csproj" />
     <Project Path="tests/Common.Infrastructure.Tests/Common.Infrastructure.Tests.csproj" />
     <Project Path="tests/Common.Pdf.Tests/Common.Pdf.Tests.csproj" />
+    <Project Path="tests/Common.Testing/Common.Testing.csproj" />
     <Project Path="tests/Common.Web.Tests/Common.Web.Tests.csproj" />
   </Folder>
 </Solution>

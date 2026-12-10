@@ -13,7 +13,7 @@ public sealed class OperatorHealthCheck(
     int retryCount,
     string? correlationId)
 {
-    public Guid OperatorHealthCheckId { get; private set; } = Guid.NewGuid();
+    public Guid OperatorHealthCheckId { get; private set; } = Guid.CreateVersion7();
     public Guid AccountId { get; set; } = accountId;
     public Guid OperatorId { get; set; } = operatorId;
     public int CheckType { get; set; } = checkType;

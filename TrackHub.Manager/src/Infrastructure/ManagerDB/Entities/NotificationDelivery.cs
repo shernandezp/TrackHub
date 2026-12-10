@@ -4,7 +4,7 @@ namespace TrackHub.Manager.Infrastructure.Entities;
 
 public sealed class NotificationDelivery(Guid accountId, Guid? notificationRuleId, Guid? alertEventId, string channel, string recipientPrincipalType, string recipient, string status) : BaseAuditableEntity
 {
-    public Guid NotificationDeliveryId { get; private set; } = Guid.NewGuid();
+    public Guid NotificationDeliveryId { get; private set; } = Guid.CreateVersion7();
     public Guid AccountId { get; set; } = accountId;
     public Guid? NotificationRuleId { get; set; } = notificationRuleId;
     public Guid? AlertEventId { get; set; } = alertEventId;

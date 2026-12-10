@@ -14,8 +14,8 @@
 //
 
 using Common.Application.Interfaces;
-using TrackHub.Telemetry.Infrastructure.TelemetryDB.Entities;
-using TrackHub.Telemetry.Infrastructure.TelemetryDB.Interfaces;
+using Npgsql;
+using NpgsqlTypes;
 
 namespace TrackHub.Telemetry.Infrastructure.TelemetryDB.Writers;
 
@@ -25,7 +25,7 @@ public sealed class TransporterPositionWriter(IApplicationDbContext context, ICu
 
     public async Task BulkTransporterPositionAsync(IEnumerable<TransporterPositionDto> positionsDto, CancellationToken cancellationToken)
     {
-        var incoming = positionsDto.ToList();
+        var incoming = positionsDto.OrderBy(p => p.TransporterId).ToList();
         if (incoming.Count == 0)
         {
             return;
@@ -49,94 +49,56 @@ public sealed class TransporterPositionWriter(IApplicationDbContext context, ICu
             }
         }
 
-        var existingByTransporter = await Context.TransporterPositions
-            .AsTracking()
-            .Where(p => transporterIds.Contains(p.TransporterId))
-            .ToDictionaryAsync(p => p.TransporterId, cancellationToken);
-
-        foreach (var positionDto in incoming)
-        {
-            if (existingByTransporter.TryGetValue(positionDto.TransporterId, out var existing))
-            {
-                if (existing.DeviceDateTime > positionDto.DeviceDateTime)
-                {
-                    continue;
-                }
-
-                Apply(existing, positionDto);
-                continue;
-            }
-
-            var created = new TransporterPosition(
-                positionDto.TransporterId,
-                positionDto.GeometryId,
-                positionDto.Latitude,
-                positionDto.Longitude,
-                positionDto.Altitude,
-                positionDto.DeviceDateTime,
-                positionDto.Speed,
-                positionDto.Course,
-                positionDto.EventId,
-                positionDto.Address,
-                positionDto.City,
-                positionDto.State,
-                positionDto.Country,
-                MapAttributes(positionDto.Attributes));
-
-            await Context.TransporterPositions.AddAsync(created, cancellationToken);
-            existingByTransporter[positionDto.TransporterId] = created;
-        }
-
-        await Context.SaveChangesAsync(cancellationToken);
+        // The freshness test runs inside the write, so a concurrent batch can never be overwritten
+        // with an older fix. ON CONFLICT may touch a row once per statement: the handler sends one
+        // position per transporter.
+        await Context.Database.ExecuteSqlRawAsync(
+            """
+            INSERT INTO telemetry.transporter_position AS latest
+                (id, transporterid, geometryid, latitude, longitude, altitude, datetime, speed, course,
+                 "eventId", address, city, state, country, attributes)
+            SELECT uuidv7(), p.*
+            FROM unnest(@transporterids, @geometryids, @latitudes, @longitudes, @altitudes, @datetimes, @speeds,
+                        @courses, @eventids, @addresses, @cities, @states, @countries, @attributes)
+                AS p(transporterid, geometryid, latitude, longitude, altitude, datetime, speed, course,
+                     eventid, address, city, state, country, attributes)
+            ON CONFLICT (transporterid) DO UPDATE SET
+                geometryid = excluded.geometryid,
+                latitude = excluded.latitude,
+                longitude = excluded.longitude,
+                altitude = excluded.altitude,
+                datetime = excluded.datetime,
+                speed = excluded.speed,
+                course = excluded.course,
+                "eventId" = excluded."eventId",
+                address = excluded.address,
+                city = excluded.city,
+                state = excluded.state,
+                country = excluded.country,
+                attributes = excluded.attributes
+            WHERE latest.datetime <= excluded.datetime
+            """,
+            [
+                ArrayParameter("transporterids", NpgsqlDbType.Uuid, incoming.Select(p => p.TransporterId)),
+                ArrayParameter("geometryids", NpgsqlDbType.Uuid, incoming.Select(p => p.GeometryId)),
+                ArrayParameter("latitudes", NpgsqlDbType.Double, incoming.Select(p => p.Latitude)),
+                ArrayParameter("longitudes", NpgsqlDbType.Double, incoming.Select(p => p.Longitude)),
+                ArrayParameter("altitudes", NpgsqlDbType.Double, incoming.Select(p => p.Altitude)),
+                ArrayParameter("datetimes", NpgsqlDbType.TimestampTz, incoming.Select(p => p.DeviceDateTime.ToUniversalTime())),
+                ArrayParameter("speeds", NpgsqlDbType.Double, incoming.Select(p => p.Speed)),
+                ArrayParameter("courses", NpgsqlDbType.Double, incoming.Select(p => p.Course)),
+                ArrayParameter("eventids", NpgsqlDbType.Integer, incoming.Select(p => p.EventId)),
+                ArrayParameter("addresses", NpgsqlDbType.Text, incoming.Select(p => p.Address)),
+                ArrayParameter("cities", NpgsqlDbType.Text, incoming.Select(p => p.City)),
+                ArrayParameter("states", NpgsqlDbType.Text, incoming.Select(p => p.State)),
+                ArrayParameter("countries", NpgsqlDbType.Text, incoming.Select(p => p.Country)),
+                ArrayParameter("attributes", NpgsqlDbType.Json, incoming.Select(p => MapAttributes(p.Attributes))),
+            ],
+            cancellationToken);
     }
 
-    public async Task UpdateTransporterPositionAsync(TransporterPositionDto positionDto, CancellationToken cancellationToken)
-    {
-        var position = await Context.TransporterPositions
-            .AsTracking()
-            .FirstOrDefaultAsync(t => t.TransporterId == positionDto.TransporterId, cancellationToken)
-            ?? throw new NotFoundException(nameof(TransporterPosition), $"{positionDto.TransporterId}");
-
-        position.GeometryId = positionDto.GeometryId;
-        position.Latitude = positionDto.Latitude;
-        position.Longitude = positionDto.Longitude;
-        position.Altitude = positionDto.Altitude;
-        position.DeviceDateTime = positionDto.DeviceDateTime;
-        position.Speed = positionDto.Speed;
-        position.Course = positionDto.Course;
-        position.EventId = positionDto.EventId;
-        position.Address = positionDto.Address;
-        position.City = positionDto.City;
-        position.State = positionDto.State;
-        position.Country = positionDto.Country;
-        position.Attributes = positionDto.Attributes == null ? null : new AttributesVm(
-            positionDto.Attributes?.Ignition,
-            positionDto.Attributes?.Satellites,
-            positionDto.Attributes?.Mileage,
-            positionDto.Attributes?.Hourmeter,
-            positionDto.Attributes?.Temperature,
-            positionDto.Attributes?.Extra
-        );
-
-        await Context.SaveChangesAsync(cancellationToken);
-    }
-
-    private static void Apply(TransporterPosition position, TransporterPositionDto positionDto)
-    {
-        position.GeometryId = positionDto.GeometryId;
-        position.Latitude = positionDto.Latitude;
-        position.Longitude = positionDto.Longitude;
-        position.Altitude = positionDto.Altitude;
-        position.DeviceDateTime = positionDto.DeviceDateTime;
-        position.Speed = positionDto.Speed;
-        position.Course = positionDto.Course;
-        position.EventId = positionDto.EventId;
-        position.Address = positionDto.Address;
-        position.City = positionDto.City;
-        position.State = positionDto.State;
-        position.Country = positionDto.Country;
-        position.Attributes = MapAttributes(positionDto.Attributes);
-    }
+    private static NpgsqlParameter ArrayParameter<T>(string name, NpgsqlDbType elementType, IEnumerable<T> values)
+        => new(name, NpgsqlDbType.Array | elementType) { Value = values.ToArray() };
 
     private static AttributesVm? MapAttributes(AttributesDto? attributes)
         => attributes == null ? null : new AttributesVm(

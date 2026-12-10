@@ -23,7 +23,7 @@ public class GeofenceEvent(
     double latitude,
     double longitude)
 {
-    public Guid GeofenceEventId { get; private set; } = Guid.NewGuid();
+    public Guid GeofenceEventId { get; private set; } = Guid.CreateVersion7();
     public Guid TransporterId { get; set; } = transporterId;
     public Guid GeofenceId { get; set; } = geofenceId;
     public Guid AccountId { get; set; } = accountId;

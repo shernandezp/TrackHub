@@ -4,7 +4,7 @@ namespace TrackHub.Manager.Infrastructure.Entities;
 
 public sealed class AuditEvent(Guid accountId, string actorType, string actorId, string action, string resourceType, string resourceId, string result, string? oldValuesJson, string? newValuesJson, string? reason, string? ipAddress, string? userAgent, string? correlationId) : BaseEntity
 {
-    public Guid AuditEventId { get; private set; } = Guid.NewGuid();
+    public Guid AuditEventId { get; private set; } = Guid.CreateVersion7();
     public Guid AccountId { get; set; } = accountId;
     public string ActorType { get; set; } = actorType;
     public string ActorId { get; set; } = actorId;

@@ -3,8 +3,10 @@ using System.Text.Json;
 using Common.Application.Exceptions;
 using Common.Application.Interfaces;
 using Common.Domain.Constants;
+using Common.Infrastructure;
 using FluentValidation.Results;
 using TrackHub.Manager.Domain.Constants;
+using TrackHub.Manager.Infrastructure.Configurations;
 using TrackHub.Manager.Infrastructure.Entities;
 using TrackHub.Manager.Infrastructure.Events;
 using TrackHub.Manager.Infrastructure.Interfaces;
@@ -46,7 +48,17 @@ public sealed class StaffAssignmentWriter(IApplicationDbContext context, ICurren
         await Context.StaffTransporterAssignments.AddAsync(entity, cancellationToken);
         entity.AddDomainEvent(new StaffAssignedToTransporterEvent(accountId, entity.StaffTransporterAssignmentId, staffId, transporterId, startsAt, assignmentType));
         AddAuditEvent(accountId, "AssignStaffToTransporter", "StaffTransporterAssignment", entity.StaffTransporterAssignmentId.ToString(), null, AuditValues(entity));
-        await Context.SaveChangesAsync(cancellationToken);
+
+        try
+        {
+            await Context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (UniqueViolation.Matches(exception, StaffTransporterAssignmentConfiguration.NoOverlapConstraint))
+        {
+            // A concurrent assignment of the same pair committed between the overlap check and this save.
+            UniqueViolation.Detach(Context.ChangeTracker);
+            throw OverlapConflict(staffId, transporterId, startsAt);
+        }
 
         return ToVm(entity, staff.Name, transporterName);
     }
@@ -72,6 +84,8 @@ public sealed class StaffAssignmentWriter(IApplicationDbContext context, ICurren
             throw Invalid(nameof(endsAt), "The assignment end must not precede its start.");
         }
 
+        await RequireNoOtherAssignmentWithinAsync(entity, effectiveEnd, cancellationToken);
+
         var oldValues = AuditValues(entity);
         entity.EndsAt = effectiveEnd;
         // A FUTURE end date schedules the close; it must not retire the assignment today. Every
@@ -83,7 +97,33 @@ public sealed class StaffAssignmentWriter(IApplicationDbContext context, ICurren
         }
         entity.AddDomainEvent(new StaffAssignmentEndedEvent(entity.AccountId, entity.StaffTransporterAssignmentId, entity.StaffId, entity.TransporterId, effectiveEnd));
         AddAuditEvent(entity.AccountId, "EndStaffAssignment", "StaffTransporterAssignment", entity.StaffTransporterAssignmentId.ToString(), oldValues, AuditValues(entity));
-        await Context.SaveChangesAsync(cancellationToken);
+
+        try
+        {
+            await Context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (UniqueViolation.Matches(exception, StaffTransporterAssignmentConfiguration.NoOverlapConstraint))
+        {
+            UniqueViolation.Detach(Context.ChangeTracker);
+            throw OverlapConflict(entity.StaffId, entity.TransporterId, entity.StartsAt, effectiveEnd);
+        }
+    }
+
+    // Moving a scheduled end later can reach into the next assignment of the same pair.
+    private async Task RequireNoOtherAssignmentWithinAsync(StaffTransporterAssignment entity, DateTimeOffset endsAt, CancellationToken cancellationToken)
+    {
+        var overlaps = await Context.StaffTransporterAssignments.AnyAsync(x =>
+            x.StaffTransporterAssignmentId != entity.StaffTransporterAssignmentId
+            && x.StaffId == entity.StaffId
+            && x.TransporterId == entity.TransporterId
+            && x.Status != StaffAssignmentStatuses.Cancelled
+            && x.StartsAt < endsAt
+            && (x.EndsAt == null || (x.EndsAt > entity.StartsAt && x.EndsAt > x.StartsAt)), cancellationToken);
+
+        if (overlaps)
+        {
+            throw OverlapConflict(entity.StaffId, entity.TransporterId, entity.StartsAt, endsAt);
+        }
     }
 
     /// <summary>
@@ -109,9 +149,14 @@ public sealed class StaffAssignmentWriter(IApplicationDbContext context, ICurren
 
         if (overlaps)
         {
-            throw new ConflictException($"Staff {staffId} already has an assignment to transporter {transporterId} covering {startsAt:O}.");
+            throw OverlapConflict(staffId, transporterId, startsAt);
         }
     }
+
+    private static ConflictException OverlapConflict(Guid staffId, Guid transporterId, DateTimeOffset startsAt, DateTimeOffset? endsAt = null)
+        => new(endsAt is null
+            ? $"Staff {staffId} already has an assignment to transporter {transporterId} covering {startsAt:O}."
+            : $"Staff {staffId} already has an assignment to transporter {transporterId} overlapping {startsAt:O} to {endsAt:O}.");
 
     /// <summary>
     /// Per-account opt-in: only when the account's <c>workforce</c> feature row carries

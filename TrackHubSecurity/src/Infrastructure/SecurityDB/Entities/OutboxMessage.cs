@@ -21,7 +21,7 @@ namespace TrackHub.Security.Infrastructure.Entities;
 /// </summary>
 public sealed class OutboxMessage(string messageType, string payloadJson, string? orderingKey) : BaseEntity
 {
-    public Guid OutboxMessageId { get; private set; } = Guid.NewGuid();
+    public Guid OutboxMessageId { get; private set; } = Guid.CreateVersion7();
 
     /// <summary>Database-assigned creation order. The dispatcher depends on it for per-entity ordering.</summary>
     public long Sequence { get; private set; }
