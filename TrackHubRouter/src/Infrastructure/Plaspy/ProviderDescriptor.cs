@@ -31,9 +31,6 @@ public sealed class ProviderDescriptor : IProviderDescriptor
         | ProviderCapability.DeviceCatalog
         | ProviderCapability.ConnectivityPing;
 
-    // Plaspy has no bulk position call and publishes no numeric limits, so every poll costs one request per device.
-    public int MinPositionIntervalSeconds => 120;
-
     public ProviderCredentialField CredentialFields =>
         ProviderCredentialField.Username
         | ProviderCredentialField.Key;

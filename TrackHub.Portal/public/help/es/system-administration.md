@@ -68,6 +68,10 @@ Las categorías de unidades rastreadas y los umbrales de movimiento usados para 
 - **Tiempo Máximo (Minutos)** (obligatorio) — cuánto tiempo puede pasar una unidad en movimiento sin reportar antes de que el tramo se muestre como **Sin datos**. El silencio mientras está estacionada es simplemente una parada más larga.
 - **Máxima Distancia (Km)** (obligatorio) — un salto entre dos posiciones consecutivas mayor que este valor se muestra como **Sin datos**.
 - **Basado en Ignición** — si el estado detenido/en movimiento se decide a partir de la señal de ignición (ACC). Un dispositivo que no reporta ignición se agrupa por velocidad.
+- **Ventana En Línea (Minutos)** (obligatorio) — cuánto tiempo después de su última posición una unidad sigue contando como en línea. También aplica a las unidades basadas en ignición mientras la ignición está apagada; los rastreadores estacionados suelen reportar solo una vez por hora, así que manténgala por encima de eso.
+- **Ventana En Línea con Ignición Encendida (Minutos)** (solo Basado en Ignición) — la ventana más corta que se usa cuando la última posición reportó la ignición encendida, porque un motor en marcha reporta con frecuencia.
+
+En las cuentas sincronizadas en segundo plano, una ventana nunca es menor que dos intervalos de sincronización: una posición solo llega a TrackHub en la siguiente consulta. Cuando un proveedor GPS limita la frecuencia de consulta, su límite cuenta como intervalo si es mayor.
 
 ## Proveedores de Geocodificación
 

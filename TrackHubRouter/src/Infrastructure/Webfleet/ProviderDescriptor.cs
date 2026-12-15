@@ -31,8 +31,5 @@ public sealed class ProviderDescriptor : IProviderDescriptor
         | ProviderCapability.DeviceCatalog
         | ProviderCapability.ConnectivityPing;
 
-    // showObjectReportExtern allows 6 requests a minute, shared with on-demand reads.
-    public int MinPositionIntervalSeconds => 15;
-
     public string? DefaultUri => "https://csv.webfleet.com/extern";
 }

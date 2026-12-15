@@ -17,6 +17,7 @@
 import Table from "controls/Tables/Table";
 import useTransportersTableData from "layouts/dashboard/data/transportersData";
 import type { Position } from "api/router/router";
+import type { IsOnline } from "layouts/dashboard/utils/dashboard";
 
 interface TransportersTableProps {
   transporters: Position[];
@@ -24,7 +25,7 @@ interface TransportersTableProps {
   handleSelected: (value: string | null) => void;
   searchQuery?: string;
   maxHeight?: string;
-  onlineInterval: number;
+  isOnline: IsOnline;
 }
 
 function TransportersTable({
@@ -33,8 +34,8 @@ function TransportersTable({
     handleSelected,
     searchQuery = '',
     maxHeight = 'calc(100vh - 400px)',
-    onlineInterval}: TransportersTableProps) {
-  const { data } = useTransportersTableData(transporters, onlineInterval);
+    isOnline}: TransportersTableProps) {
+  const { data } = useTransportersTableData(transporters, isOnline);
   const { columns, rows } = data;
 
   return (

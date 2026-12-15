@@ -17,7 +17,7 @@ using Common.Infrastructure;
 
 namespace TrackHub.Manager.Infrastructure.Entities;
 
-public sealed class TransporterType(short transporterTypeId, bool accBased, double stoppedGap, double maxDistance, double maxTimeGap) : BaseAuditableEntity
+public sealed class TransporterType(short transporterTypeId, bool accBased, double stoppedGap, double maxDistance, double maxTimeGap, int onlineMinutes, int ignitionOnOnlineMinutes) : BaseAuditableEntity
 {
 
     public short TransporterTypeId { get; set; } = transporterTypeId;
@@ -25,5 +25,7 @@ public sealed class TransporterType(short transporterTypeId, bool accBased, doub
     public double StoppedGap { get; set; } = stoppedGap;
     public double MaxDistance { get; set; } = maxDistance;
     public double MaxTimeGap { get; set; } = maxTimeGap;
+    public int OnlineMinutes { get; set; } = onlineMinutes;
+    public int IgnitionOnOnlineMinutes { get; set; } = ignitionOnOnlineMinutes;
 
 }

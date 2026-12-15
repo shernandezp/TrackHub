@@ -29,6 +29,7 @@ export interface ActiveAssignmentRow {
   key: string;
   assignmentId: string | null;
   staffName: string;
+  transporterId: string;
   transporterName: string;
   startsAt: string | null;
   endsAt: string | null;
@@ -71,6 +72,7 @@ export function buildActiveAssignmentRows(
       key: row?.staffTransporterAssignmentId ?? `default-${assignment.resourceId}`,
       assignmentId: row?.staffTransporterAssignmentId ?? null,
       staffName: row?.staffName ?? staffName,
+      transporterId: assignment.resourceId,
       transporterName:
         row?.transporterName ??
         transporterNames.get(assignment.resourceId) ??

@@ -14,10 +14,12 @@ import type { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-
  * Learn more about it here: https://the-guild.dev/graphql/codegen/plugins/presets/preset-client#reducing-bundle-size
  */
 type Documents = {
+    "\n  query GetTransporterConnectivity {\n    transporterConnectivity {\n      transporterId\n      lastPositionAt\n      onlineUntil\n      backgroundSync\n    }\n  }\n": typeof types.GetTransporterConnectivityDocument,
     "\n  query GetOperatorSyncRuns($accountId: UUID, $operatorId: UUID, $take: Int!) {\n    operatorSyncRuns(query: { accountId: $accountId, operatorId: $operatorId, take: $take }) {\n      operatorSyncRunId\n      accountId\n      operatorId\n      triggerType\n      result\n      startedAt\n      completedAt\n      devicesSeen\n      devicesAdded\n      devicesUpdated\n      devicesRemoved\n      devicesIgnored\n      positionsRead\n      positionsAccepted\n      positionsRejected\n      errorCode\n      errorMessage\n      correlationId\n    }\n  }\n": typeof types.GetOperatorSyncRunsDocument,
     "\n  query GetPlatformSyncActivity($lookbackMinutes: Int!) {\n    platformSyncActivity(query: { lookbackMinutes: $lookbackMinutes }) {\n      lastSyncRunAt\n      lastHealthCheckAt\n      syncRunsLastHour\n      healthChecksLastHour\n      hasEnabledGpsIntegration\n    }\n  }\n": typeof types.GetPlatformSyncActivityDocument,
 };
 const documents: Documents = {
+    "\n  query GetTransporterConnectivity {\n    transporterConnectivity {\n      transporterId\n      lastPositionAt\n      onlineUntil\n      backgroundSync\n    }\n  }\n": types.GetTransporterConnectivityDocument,
     "\n  query GetOperatorSyncRuns($accountId: UUID, $operatorId: UUID, $take: Int!) {\n    operatorSyncRuns(query: { accountId: $accountId, operatorId: $operatorId, take: $take }) {\n      operatorSyncRunId\n      accountId\n      operatorId\n      triggerType\n      result\n      startedAt\n      completedAt\n      devicesSeen\n      devicesAdded\n      devicesUpdated\n      devicesRemoved\n      devicesIgnored\n      positionsRead\n      positionsAccepted\n      positionsRejected\n      errorCode\n      errorMessage\n      correlationId\n    }\n  }\n": types.GetOperatorSyncRunsDocument,
     "\n  query GetPlatformSyncActivity($lookbackMinutes: Int!) {\n    platformSyncActivity(query: { lookbackMinutes: $lookbackMinutes }) {\n      lastSyncRunAt\n      lastHealthCheckAt\n      syncRunsLastHour\n      healthChecksLastHour\n      hasEnabledGpsIntegration\n    }\n  }\n": types.GetPlatformSyncActivityDocument,
 };
@@ -36,6 +38,10 @@ const documents: Documents = {
  */
 export function graphql(source: string): unknown;
 
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query GetTransporterConnectivity {\n    transporterConnectivity {\n      transporterId\n      lastPositionAt\n      onlineUntil\n      backgroundSync\n    }\n  }\n"): (typeof documents)["\n  query GetTransporterConnectivity {\n    transporterConnectivity {\n      transporterId\n      lastPositionAt\n      onlineUntil\n      backgroundSync\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

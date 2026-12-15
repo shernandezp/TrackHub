@@ -27,5 +27,6 @@ public sealed class OperatorConfiguration : IEntityTypeConfiguration<Operator>
         builder.HasKey(x => x.OperatorId);
         builder.Property(x => x.OperatorId).HasColumnName("id");
         builder.Property(x => x.AccountId).HasColumnName("accountid");
+        builder.Property(x => x.ProtocolType).HasColumnName("protocoltype");
     }
 }

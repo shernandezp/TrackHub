@@ -34,6 +34,8 @@ public sealed class TransporterTypeWriter(IApplicationDbContext context, ICurren
         transporterType.StoppedGap = transporterTypeDto.StoppedGap;
         transporterType.MaxDistance = transporterTypeDto.MaxDistance;
         transporterType.MaxTimeGap = transporterTypeDto.MaxTimeGap;
+        transporterType.OnlineMinutes = transporterTypeDto.OnlineMinutes;
+        transporterType.IgnitionOnOnlineMinutes = transporterTypeDto.IgnitionOnOnlineMinutes;
 
         // Transporter types are platform-wide, so the audit row carries the platform account.
         context.AuditEvents.Add(AuditTrail.Create(principal, Guid.Empty, "UpdateTransporterType", nameof(TransporterType),
@@ -42,5 +44,5 @@ public sealed class TransporterTypeWriter(IApplicationDbContext context, ICurren
     }
 
     private static string Describe(TransporterType transporterType)
-        => $$"""{"accBased":{{transporterType.AccBased.ToString().ToLowerInvariant()}},"stoppedGap":{{AuditJson.Number(transporterType.StoppedGap)}},"maxDistance":{{AuditJson.Number(transporterType.MaxDistance)}},"maxTimeGap":{{AuditJson.Number(transporterType.MaxTimeGap)}}}""";
+        => $$"""{"accBased":{{transporterType.AccBased.ToString().ToLowerInvariant()}},"stoppedGap":{{AuditJson.Number(transporterType.StoppedGap)}},"maxDistance":{{AuditJson.Number(transporterType.MaxDistance)}},"maxTimeGap":{{AuditJson.Number(transporterType.MaxTimeGap)}},"onlineMinutes":{{transporterType.OnlineMinutes}},"ignitionOnOnlineMinutes":{{transporterType.IgnitionOnOnlineMinutes}}}""";
 }

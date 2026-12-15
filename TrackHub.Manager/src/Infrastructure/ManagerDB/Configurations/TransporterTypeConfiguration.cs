@@ -30,6 +30,8 @@ public sealed class TransporterTypeConfiguration : IEntityTypeConfiguration<Tran
         builder.Property(x => x.StoppedGap).HasColumnName("stoppedgap");
         builder.Property(x => x.MaxDistance).HasColumnName("maxdistance");
         builder.Property(x => x.MaxTimeGap).HasColumnName("maxtimegap");
+        builder.Property(x => x.OnlineMinutes).HasColumnName("onlineminutes");
+        builder.Property(x => x.IgnitionOnOnlineMinutes).HasColumnName("ignitiononlineminutes");
 
     }
 }

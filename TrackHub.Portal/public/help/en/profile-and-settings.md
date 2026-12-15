@@ -64,7 +64,7 @@ If you manage your account, a **Settings** icon (a gear) appears in the top bar 
 
 - **Maps** — choose the map provider: **OSM** (OpenStreetMap) or **Google**.
 - **Maps Key** — only appears when you pick a provider other than OSM; enter the provider key here.
-- **Online Interval (Min.)** — how many minutes without a report before a unit is treated as offline.
+- **Mobile App Online Interval (Min.)** — how many minutes without a report before the mobile app treats a unit as offline. The portal uses each unit type's online window instead.
 - **Refresh Map** — turn automatic map refreshing on or off.
 - **Refresh Map Interval (Seconds)** — how often the map refreshes when the switch above is on.
 

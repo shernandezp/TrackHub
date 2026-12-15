@@ -20,4 +20,5 @@ public sealed class Operator
 {
     public Guid OperatorId { get; set; }
     public Guid AccountId { get; set; }
+    public int ProtocolType { get; set; }
 }

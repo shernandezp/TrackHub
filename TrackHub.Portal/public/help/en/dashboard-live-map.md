@@ -31,7 +31,7 @@ A summary strip sits across the top and always reflects your **whole** authorise
 | Figure | What it counts |
 |---|---|
 | **Total Units** | Every unit reporting a position. |
-| **Active Units** | Units that have reported recently (within your account's online interval). |
+| **Active Units** | Units that are online: their last position is within their unit type's online window. |
 | **Moving Units** | Units currently in motion (speed greater than zero). |
 | **In Geofence** | Units currently located inside one of your geofences (shown only when geofencing is switched on for your account). |
 | **Critical Alerts** | Open critical-severity alerts that have not yet been acknowledged or resolved. |
@@ -51,7 +51,7 @@ The overlay chips — **Geofences** (when geofencing is on), **Points of Interes
 
 ## The live map
 
-Each unit appears as a coloured badge with its name underneath. The shape and colour show the unit's status: a green teardrop pointing in the direction of travel for moving, an amber rounded square for stopped, and a grey disc with a bar for offline. A unit counts as offline when it has not reported within your account's online interval; otherwise it is moving when its speed is above zero or its ignition is on, and stopped the rest of the time.
+Each unit appears as a coloured badge with its name underneath. The shape and colour show the unit's status: a green teardrop pointing in the direction of travel for moving, an amber rounded square for stopped, and a grey disc with a bar for offline. A unit counts as offline when its last position is older than its unit type's online window (a shorter window applies while an ignition-based unit reports the ignition on); otherwise it is moving when its speed is above zero or its ignition is on, and stopped the rest of the time.
 
 ![Units tab with the fleet summary, filter bar, live map and units side list](assets/en/dashboard-live-map.png)
 

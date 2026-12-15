@@ -30,6 +30,8 @@ public sealed class TransporterTypeReader(IApplicationDbContext context) : ITran
                 tt.StoppedGap,
                 tt.MaxDistance,
                 tt.MaxTimeGap,
+                tt.OnlineMinutes,
+                tt.IgnitionOnOnlineMinutes,
                 (TransporterType)tt.TransporterTypeId))
             .ToListAsync(cancellationToken);
 
@@ -42,6 +44,8 @@ public sealed class TransporterTypeReader(IApplicationDbContext context) : ITran
                 tt.StoppedGap,
                 tt.MaxDistance,
                 tt.MaxTimeGap,
+                tt.OnlineMinutes,
+                tt.IgnitionOnOnlineMinutes,
                 (TransporterType)tt.TransporterTypeId))
             .FirstOrDefaultAsync(cancellationToken);
 

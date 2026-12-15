@@ -45,6 +45,7 @@ import { deviceKeys, useDeviceNames, useUnassignedSynchronizedDevices } from 'qu
 import { LoadingContext } from 'LoadingContext';
 import { formatDateTime } from 'utils/dateUtils';
 import { GPS_INTEGRATION_REFRESH_EVENT } from 'layouts/gpsintegration/gpsIntegrationEvents';
+import UnitOnlineDot, { unitOptionLabel } from 'controls/UnitOnlineDot';
 
 const PAGE_SIZE = 10;
 
@@ -192,7 +193,11 @@ function ManageDeviceAssignments() {
   };
 
   const rows = assignments.map(a => ({
-    transporterId: <TextCell>{transporterNames.get(a.transporterId) || a.transporterId}</TextCell>,
+    transporterId: (
+      <UnitOnlineDot transporterId={a.transporterId}>
+        <TextCell>{transporterNames.get(a.transporterId) || a.transporterId}</TextCell>
+      </UnitOnlineDot>
+    ),
     deviceId: <TextCell>{deviceNames.get(a.deviceId) || a.deviceId}</TextCell>,
     isPrimary: (
       <ArgonBadge
@@ -248,6 +253,7 @@ function ManageDeviceAssignments() {
                     valueLabel={selectedTransporter?.label}
                     onChange={setSelectedTransporter}
                     useOptions={useAccountTransporterOptions}
+                    renderOptionLabel={unitOptionLabel}
                     placeholder={t('gpsIntegration.assignmentForm.selectTransporter')}
                   />
                   <ArgonTypography variant="caption" color="secondary">

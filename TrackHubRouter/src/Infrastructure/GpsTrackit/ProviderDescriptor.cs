@@ -31,9 +31,6 @@ public sealed class ProviderDescriptor : IProviderDescriptor
         | ProviderCapability.DeviceCatalog
         | ProviderCapability.ConnectivityPing;
 
-    // The standard plan allows 800 requests a day for the whole account, shared with health pings and device sync.
-    public int MinPositionIntervalSeconds => 300;
-
     public ProviderCredentialField CredentialFields => ProviderCredentialField.Key;
 
     public string? DefaultUri => "https://cloud-api.gpstrackit.com/";

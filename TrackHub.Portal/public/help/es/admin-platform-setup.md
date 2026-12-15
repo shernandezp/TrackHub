@@ -39,7 +39,7 @@ Su nueva contraseña debe tener al menos **8 caracteres** e incluir **una letra 
 | **Cuenta** | La lista maestra de todas las cuentas de clientes, y donde crea las nuevas | En cada cliente nuevo |
 | **Clientes API** | Clientes de integración que permiten conectarse a sistemas externos | Rara vez |
 | **Permisos de Cliente de Servicio** | Qué cliente puede realizar qué acción sobre qué recurso | Rara vez |
-| **Tipos de Unidades** | Umbrales de movimiento que deciden cuándo una unidad cuenta como detenida | Rara vez — déjelos como se instalaron |
+| **Tipos de Unidades** | Umbrales de movimiento que deciden cuándo una unidad cuenta como detenida, y cuánto tiempo sigue en línea después de su última posición | Rara vez — déjelos como se instalaron |
 | **Proveedores de Geocodificación** | El servicio que convierte coordenadas en direcciones | Una vez, al configurar |
 | **Catálogo de peajes** | Clases de vehículo, estaciones de peaje y tarifas detrás de las estimaciones de peajes de los viajes | Cuando se usan viajes |
 | **Roles** | La matriz de permisos detrás de Administrador, Gestor y Usuario | Rara vez — déjela como se instaló |
@@ -122,7 +122,7 @@ Para un cliente de rastreo típico, empiece con **Integración GPS** e **Histori
 
 Estas secciones son compartidas por todas las cuentas. En la mayoría de las instalaciones son correctas tal como se instalaron y conviene no tocarlas.
 
-- **Tipos de Unidades** — las categorías de unidad rastreada (auto, barco, dron, etc.) junto con los umbrales que deciden cuándo una unidad cuenta como detenida: **Detenido (Minutos)**, **Tiempo Máximo (Minutos)**, **Máxima Distancia (Km)** y **Basado en Ignición**. Puede **Editar** estos umbrales; no puede agregar ni eliminar tipos de unidad, porque el catálogo de tipos es fijo.
+- **Tipos de Unidades** — las categorías de unidad rastreada (auto, barco, dron, etc.) junto con los umbrales que deciden cuándo una unidad cuenta como detenida: **Detenido (Minutos)**, **Tiempo Máximo (Minutos)**, **Máxima Distancia (Km)** y **Basado en Ignición**, además de los minutos de **Ventana En Línea** que deciden cuándo una unidad aparece en línea. Puede **Editar** estos umbrales; no puede agregar ni eliminar tipos de unidad, porque el catálogo de tipos es fijo.
 - **Proveedores de Geocodificación** — el servicio que convierte coordenadas en direcciones. Solo uno está activo a la vez. Si las direcciones no aparecen en el mapa, aquí es donde hay que mirar.
 - **Clientes API** y **Permisos de Cliente de Servicio** — cómo se conectan otros sistemas a TrackHub y qué se les permite hacer. Tóquelos solo cuando esté configurando una integración; no forman parte del alta de un cliente normal.
 - **Roles** y **Políticas** — la matriz de permisos detrás de Administrador, Gestor y Usuario. La matriz que viene instalada es la que asume el resto de esta documentación. Cambiarla puede ocultar pantallas a las personas de maneras difíciles de rastrear, así que déjela como está salvo que tenga una razón concreta.

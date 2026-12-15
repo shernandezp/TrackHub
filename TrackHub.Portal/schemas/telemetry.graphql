@@ -25,6 +25,7 @@ type Query {
     @cost(weight: "10")
   positionHistoryRange(query: GetPositionHistoryRangeQueryInput!): [TransporterPositionHistoryVm!]!
     @cost(weight: "10")
+  transporterConnectivity: [TransporterConnectivityVm!]! @cost(weight: "10")
   transporterPositionByOperator(
     query: GetTransporterPositionsByOperatorQueryInput!
   ): [TransporterPositionVm!]! @cost(weight: "10")
@@ -131,6 +132,13 @@ type PlatformSyncActivityVm {
   syncRunsLastHour: Int!
   healthChecksLastHour: Int!
   hasEnabledGpsIntegration: Boolean!
+}
+
+type TransporterConnectivityVm {
+  transporterId: UUID!
+  lastPositionAt: DateTime
+  onlineUntil: DateTime
+  backgroundSync: Boolean!
 }
 
 type TransporterPositionHistoryPageVm {

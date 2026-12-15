@@ -17,6 +17,8 @@ namespace TrackHub.Manager.Application.TransporterType.Commands.Update;
 
 public sealed class UpdateTransporterTypeValidator : AbstractValidator<UpdateTransporterTypeCommand>
 {
+    public const int MaxOnlineMinutes = 10080;
+
     public UpdateTransporterTypeValidator()
     {
         RuleFor(v => v.TransporterType)
@@ -35,6 +37,12 @@ public sealed class UpdateTransporterTypeValidator : AbstractValidator<UpdateTra
 
         RuleFor(v => v.TransporterType.MaxTimeGap)
             .GreaterThan(0);
+
+        RuleFor(v => v.TransporterType.OnlineMinutes)
+            .InclusiveBetween(1, MaxOnlineMinutes);
+
+        RuleFor(v => v.TransporterType.IgnitionOnOnlineMinutes)
+            .InclusiveBetween(1, MaxOnlineMinutes);
 
     }
 }

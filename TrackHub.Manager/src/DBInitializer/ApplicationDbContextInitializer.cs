@@ -77,6 +77,16 @@ internal class ApplicationDbContextInitializer(ILogger<ApplicationDbContextIniti
             _ => (false, 10, 10, 120)
         };
 
+    // Minutes since the last position for a unit to still count as online. Engines report often while
+    // running; parked trackers commonly report once an hour, battery trackers a few times a day.
+    private static (int OnlineMinutes, int IgnitionOnOnlineMinutes) OnlineWindowDefaults(TransporterType type)
+        => TripGroupingDefaults(type) switch
+        {
+            { AccBased: true } => (75, 5),
+            { MaxTimeGap: >= 1440 } => (1440, 1440),
+            _ => (30, 30)
+        };
+
     public async Task TrySeedAsync()
     {
         // Code owns the seeded catalog metadata: it is refreshed on every start, so admin edits to it
@@ -112,8 +122,9 @@ internal class ApplicationDbContextInitializer(ILogger<ApplicationDbContextIniti
             foreach (var transporterType in Enum.GetValues<TransporterType>())
             {
                 var (accBased, stoppedGap, maxDistance, maxTimeGap) = TripGroupingDefaults(transporterType);
+                var (onlineMinutes, ignitionOnOnlineMinutes) = OnlineWindowDefaults(transporterType);
                 context.TransporterTypes.Add(new TrackHub.Manager.Infrastructure.Entities.TransporterType(
-                    (short)transporterType, accBased, stoppedGap, maxDistance, maxTimeGap));
+                    (short)transporterType, accBased, stoppedGap, maxDistance, maxTimeGap, onlineMinutes, ignitionOnOnlineMinutes));
             }
             await context.SaveChangesAsync();
         }

@@ -23,6 +23,8 @@ export const TransporterTypeItemFragment = graphql(`
     stoppedGap
     maxDistance
     maxTimeGap
+    onlineMinutes
+    ignitionOnOnlineMinutes
     type
   }
 `);

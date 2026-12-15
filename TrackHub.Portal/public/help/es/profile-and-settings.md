@@ -64,7 +64,7 @@ Si usted administra su cuenta, aparece un ícono de **Configuración** (un engra
 
 - **Mapas** — elija el proveedor del mapa: **OSM** (OpenStreetMap) o **Google**.
 - **Clave de Mapas** — solo aparece cuando elige un proveedor distinto de OSM; ingrese la clave del proveedor aquí.
-- **Intervalo en Línea (Min.)** — cuántos minutos sin reportar antes de que una unidad se considere sin conexión.
+- **Intervalo en Línea de la App Móvil (Min.)** — cuántos minutos sin reportar antes de que la aplicación móvil considere una unidad sin conexión. El portal usa en su lugar la ventana en línea de cada tipo de unidad.
 - **Actualizar Mapa** — active o desactive la actualización automática del mapa.
 - **Intervalo de Actualización de Mapa (Segundos)** — con qué frecuencia se actualiza el mapa cuando el interruptor anterior está activado.
 

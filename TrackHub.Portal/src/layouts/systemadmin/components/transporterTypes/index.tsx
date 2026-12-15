@@ -42,7 +42,8 @@ function ManageTransporterTypes() {
   const { columns, rows } = data;
 
   const handleSubmit = async () => {
-    if (validate(['accBased', 'stoppedGap', 'maxTimeGap', 'maxDistance'])) {
+    const required = ['stoppedGap', 'maxTimeGap', 'maxDistance', 'onlineMinutes'];
+    if (validate(values.accBased ? [...required, 'ignitionOnOnlineMinutes'] : required)) {
       onSave(values);
     }
   };

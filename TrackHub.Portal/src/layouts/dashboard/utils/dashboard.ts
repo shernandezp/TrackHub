@@ -18,26 +18,23 @@ import type { Position } from 'api/router/router';
 
 export type UnitStatus = 'moving' | 'stopped' | 'offline';
 
+/** Undefined when there is no connectivity answer for the unit. */
+export type IsOnline = (transporterId: string) => boolean | undefined;
+
 /** Every field is a pure narrowing; group/operator narrowing is applied server-side by devicePositionsByUser. */
 export interface PositionFilterOptions {
   transporterType?: string;
   status?: string;
   searchText?: string;
-  onlineInterval?: number;
+  isOnline?: IsOnline;
 }
 
-export function countRecentDevices(positions: Position[], interval: number): number {
-    const now = new Date();
-    const timeAgo = new Date(now.getTime() - 60 * interval * 1000);
-    const recentDevices = positions.filter(device => {
-      const deviceDateTime = new Date(device.deviceDateTime);
-      return deviceDateTime > timeAgo && deviceDateTime <= now;
-    });
-    return recentDevices.length;
+export function countOnlineDevices(positions: Position[], isOnline: IsOnline): number {
+    return positions.filter(device => isOnline(device.transporterId) === true).length;
   }
 
-  export function countDevicesInMovement(positions: Position[], onlineIntervalMinutes: number): number {
-    return positions.filter(device => getUnitStatus(device, onlineIntervalMinutes) === 'moving').length;
+  export function countDevicesInMovement(positions: Position[], isOnline: IsOnline): number {
+    return positions.filter(device => getUnitStatus(device, isOnline(device.transporterId)) === 'moving').length;
   }
 
   export function getPercentage(count: number, total: number): string {
@@ -45,23 +42,9 @@ export function countRecentDevices(positions: Position[], interval: number): num
     return percentage.toFixed(2);
   }
 
-  /**
-   * - 'offline': no position within the online interval.
-   * - 'moving': recent position with speed > 0 or ignition on.
-   * - 'stopped': recent position, not moving.
-   */
-  export function getUnitStatus(device: Position, onlineIntervalMinutes: number): UnitStatus {
-    const interval = onlineIntervalMinutes && onlineIntervalMinutes > 0 ? onlineIntervalMinutes : 60;
-    const deviceDateTime = device && device.deviceDateTime ? new Date(device.deviceDateTime) : null;
-    // getTime() reproduces the JS `isNaN(date)` coercion while satisfying the
-    // number-typed isNaN signature.
-    if (!deviceDateTime || isNaN(deviceDateTime.getTime())) {
-      return 'offline';
-    }
-    const now = new Date();
-    const timeAgo = new Date(now.getTime() - 60 * interval * 1000);
-    const isRecent = deviceDateTime > timeAgo && deviceDateTime <= now;
-    if (!isRecent) {
+  /** `online` comes from the unit type's online window; without an answer the unit is not called offline. */
+  export function getUnitStatus(device: Position, online: boolean | undefined): UnitStatus {
+    if (online === false) {
       return 'offline';
     }
     if ((device.speed || 0) > 0 || device.attributes?.ignition === true) {
@@ -73,14 +56,14 @@ export function countRecentDevices(positions: Position[], interval: number): num
   /** Filters never widen the set the user was authorized to receive. */
   export function filterPositions(
     positions: Position[],
-    { transporterType, status, searchText, onlineInterval }: PositionFilterOptions = {}
+    { transporterType, status, searchText, isOnline }: PositionFilterOptions = {}
   ): Position[] {
     let filtered = positions || [];
     if (transporterType && transporterType !== 'all') {
       filtered = filtered.filter(position => position.transporterType === transporterType);
     }
     if (status && status !== 'all') {
-      filtered = filtered.filter(position => getUnitStatus(position, onlineInterval as number) === status);
+      filtered = filtered.filter(position => getUnitStatus(position, isOnline?.(position.transporterId)) === status);
     }
     if (searchText) {
       const search = searchText.toLowerCase();

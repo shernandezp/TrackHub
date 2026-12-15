@@ -33,6 +33,8 @@ export interface TransporterTypeFormValues {
   stoppedGap?: number;
   maxDistance?: number;
   maxTimeGap?: number;
+  onlineMinutes?: number;
+  ignitionOnOnlineMinutes?: number;
   type?: string;
 }
 
@@ -65,6 +67,10 @@ function useTransporterTypesTableData(
         stoppedGap: transporterType.stoppedGap,
         maxTimeGap: transporterType.maxTimeGap,
         maxDistance: transporterType.maxDistance,
+        onlineMinutes: transporterType.onlineMinutes,
+        ignitionOnOnlineMinutes: transporterType.accBased
+          ? transporterType.ignitionOnOnlineMinutes
+          : transporterType.onlineMinutes,
       } as Omit<TransporterTypeDtoInput, 'transporterTypeId'> & { transporterTypeId: number });
       setOpen(false);
     } catch {
@@ -86,6 +92,8 @@ function useTransporterTypesTableData(
       { name: "stoppedGap", title:t('transporterType.stoppedGap'), align: "center" },
       { name: "maxTimeGap", title:t('transporterType.maxTimeGap'), align: "center" },
       { name: "maxDistance", title:t('transporterType.maxDistance'), align: "center" },
+      { name: "onlineMinutes", title:t('transporterType.onlineMinutes'), align: "center" },
+      { name: "ignitionOnOnlineMinutes", title:t('transporterType.ignitionOnOnlineMinutes'), align: "center" },
       { name: "action", title:t('generic.action'), align: "center" },
       { name: "id" }
     ],
@@ -101,6 +109,8 @@ function useTransporterTypesTableData(
       stoppedGap: <Name name={transporterType.stoppedGap} />,
       maxTimeGap: <Name name={transporterType.maxTimeGap} />,
       maxDistance: <Name name={transporterType.maxDistance} />,
+      onlineMinutes: <Name name={transporterType.onlineMinutes} />,
+      ignitionOnOnlineMinutes: <Name name={transporterType.accBased ? transporterType.ignitionOnOnlineMinutes : '-'} />,
       action: (
         <ArgonButton
             variant="text"

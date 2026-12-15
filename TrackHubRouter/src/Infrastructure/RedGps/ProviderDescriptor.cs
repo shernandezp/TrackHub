@@ -31,9 +31,6 @@ public sealed class ProviderDescriptor : IProviderDescriptor
         | ProviderCapability.DeviceCatalog
         | ProviderCapability.ConnectivityPing;
 
-    // RedGPS requires 30 seconds between any two requests; 60 leaves a slot for device sync and health.
-    public int MinPositionIntervalSeconds => 60;
-
     public ProviderCredentialField CredentialFields =>
         ProviderCredentialField.Username
         | ProviderCredentialField.Password

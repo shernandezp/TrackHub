@@ -34,6 +34,7 @@ public partial class ApplicationDbContext(DbContextOptions<ApplicationDbContext>
     public DbSet<Operator> Operators { get; set; }
     public DbSet<AccountFeature> AccountFeatures { get; set; }
     public DbSet<Account> Accounts { get; set; }
+    public DbSet<TransporterType> TransporterTypes { get; set; }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {

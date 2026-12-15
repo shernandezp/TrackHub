@@ -33,7 +33,8 @@ export interface DashboardFilters {
 /** One figure of the fleet summary; `share` is its percentage of the total, when it has one. */
 export interface FleetStat {
   title: string;
-  count: number;
+  /** Null while the figure is not known yet. */
+  count: number | null;
   share?: string;
 }
 
@@ -83,7 +84,7 @@ function FilterBar({
             </ArgonTypography>
             <ArgonBox display="flex" alignItems="baseline" gap={0.75}>
               <ArgonTypography variant="h6" fontWeight="bold" lineHeight={1.3}>
-                {count}
+                {count ?? '–'}
               </ArgonTypography>
               {share !== undefined && (
                 <ArgonTypography variant="caption" color="secondary">

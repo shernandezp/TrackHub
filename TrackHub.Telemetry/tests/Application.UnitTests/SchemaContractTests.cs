@@ -30,7 +30,7 @@ public class SchemaContractTests
     [
         "transporterPositionByOperator", "transporterPositionsByOperators", "positionHistory", "positionHistoryFeed", "positionHistoryRange",
         "operatorSyncRuns", "operatorSyncRunFeed", "operatorHealth", "operatorHealthHistory", "operatorHealthSummary",
-        "platformSyncActivity",
+        "platformSyncActivity", "transporterConnectivity",
     ];
 
     private static readonly string[] ExpectedMutations =

@@ -45,7 +45,8 @@ When you open a unit on the map, you see its latest **position** and details:
 - **Temperature** — A temperature reading, when the device provides one.
 - **Address** — The readable street address for the position. If it is not shown yet, use **Resolve address** to look it up.
 - **Coordinates** — The exact latitude and longitude.
-- **Status** — Whether the unit is **Moving**, **Stopped**, or **Offline**. A unit becomes **Offline** when it has not reported for longer than the account's online interval.
+- **Status** — Whether the unit is **Moving**, **Stopped**, or **Offline**. A unit becomes **Offline** when its last position is older than its unit type's online window.
+- **Online indicator** — The small circle next to a unit's name in lists and unit pickers across the portal: green when the unit is online, grey when it is offline or has never reported, and an empty ring when TrackHub cannot tell. On accounts without background synchronization, positions are read only while the live map is open, so a unit whose window has passed shows the empty ring rather than offline. Hover it to see how long ago the last position arrived.
 - **Last Report** — When the position was received (shown as "just now", "min ago", "h ago", or "d ago").
 - **Event / alarm** — Some positions carry an event or alarm code sent by the device (for example, a panic button or a specific sensor trigger); these can appear as alarms on a trip.
 

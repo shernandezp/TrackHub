@@ -54,6 +54,7 @@ public static class DependencyInjection
 
         services.AddScoped<IVisibleTransporterReader, VisibleTransporterReader>();
         services.AddScoped<ITransporterPositionReader, TransporterPositionReader>();
+        services.AddScoped<ITransporterConnectivityReader, TransporterConnectivityReader>();
         services.AddScoped<ITransporterPositionWriter, TransporterPositionWriter>();
         services.AddScoped<ITransporterPositionHistoryReader, TransporterPositionHistoryReader>();
         services.AddScoped<ITransporterPositionHistoryWriter, TransporterPositionHistoryWriter>();

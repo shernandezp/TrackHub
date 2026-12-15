@@ -52,7 +52,10 @@ import { useArgonController } from 'context';
 
 import GeneralMap from "layouts/dashboard/components/GeneralMap";
 import type { TrailPoint } from "layouts/dashboard/components/GeneralMap";
-import { countRecentDevices, countDevicesInMovement, getPercentage, getUnitStatus, filterPositions } from 'layouts/dashboard/utils/dashboard';
+import { countOnlineDevices, countDevicesInMovement, getPercentage, getUnitStatus, filterPositions } from 'layouts/dashboard/utils/dashboard';
+import type { IsOnline } from 'layouts/dashboard/utils/dashboard';
+import { connectivityKeys, useTransporterConnectivity } from 'queries/connectivity';
+import type { TransporterConnectivity } from 'api/telemetry/connectivity';
 
 const TRAIL_LENGTH = 10;
 const GEOFENCING_FEATURE_KEY = 'geofencing';
@@ -81,8 +84,21 @@ function Transporters({ searchQuery, settings, setShowGeofence, showGeofence, ge
   const [controller] = useArgonController();
   const { darkMode } = controller;
   const [positions, setPositions] = useState<Position[]>([]);
-  const [active, setActive] = useState(0);
-  const [movement, setMovement] = useState(0);
+  const connectivity = useTransporterConnectivity();
+  // Changes only when a unit's state does, not on every clock tick, so the map and table redraw only then.
+  const onlineKey = positions.map((p) => `${p.transporterId}=${connectivity.of(p.transporterId).online ?? ''}`).join(',');
+  const isOnline = useMemo<IsOnline>(() => {
+    const byId = new Map(onlineKey.split(',').map((entry) => entry.split('=') as [string, string]));
+    return (transporterId) => {
+      const online = byId.get(transporterId);
+      return online ? online === 'true' : undefined;
+    };
+  }, [onlineKey]);
+  const active = useMemo(
+    () => (connectivity.loaded ? countOnlineDevices(positions, isOnline) : null),
+    [connectivity.loaded, positions, isOnline]
+  );
+  const movement = useMemo(() => countDevicesInMovement(positions, isOnline), [positions, isOnline]);
   const [inGeofence, setInGeofence] = useState(0);
   const [criticalAlerts, setCriticalAlerts] = useState(0);
   const [selectedTransporter, setSelectedTransporter] = useState<string | null>(null);
@@ -166,8 +182,11 @@ function Transporters({ searchQuery, settings, setShowGeofence, showGeofence, ge
       if (!superseded && Array.isArray(result) && (result.length > 0 || scope !== displayedScopeRef.current)) {
         displayedScopeRef.current = scope;
         setPositions(result);
-        setActive(countRecentDevices(result, settings.onlineInterval));
-        setMovement(countDevicesInMovement(result, settings.onlineInterval));
+        // Without background sync this read is what refreshes the last positions, so the online
+        // state can follow it at once.
+        if (queryClient.getQueryData<TransporterConnectivity[]>(connectivityKeys.all)?.[0]?.backgroundSync === false) {
+          void queryClient.invalidateQueries({ queryKey: connectivityKeys.all });
+        }
       }
     } catch {
       // Keep the last known positions on a failed or cancelled refresh.
@@ -290,9 +309,9 @@ function Transporters({ searchQuery, settings, setShowGeofence, showGeofence, ge
     () => filterPositions(positions, {
       transporterType: filters.transporterType,
       status: filters.status,
-      onlineInterval: settings.onlineInterval,
+      isOnline,
     }),
-    [positions, filters.transporterType, filters.status, settings.onlineInterval]
+    [positions, filters.transporterType, filters.status, isOnline]
   );
 
   const typeOptions = useMemo<FilterOption[]>(
@@ -318,7 +337,7 @@ function Transporters({ searchQuery, settings, setShowGeofence, showGeofence, ge
 
   const stats: FleetStat[] = [
     { title: t("dashboard.totalTitle"), count: positions.length },
-    { title: t("dashboard.activeTitle"), count: active, share: getPercentage(active, positions.length) },
+    { title: t("dashboard.activeTitle"), count: active, share: active === null ? undefined : getPercentage(active, positions.length) },
     { title: t("dashboard.movementTitle"), count: movement, share: getPercentage(movement, positions.length) },
     ...(geofencingEnabled
       ? [{ title: t("dashboard.inGeofence"), count: inGeofence, share: getPercentage(inGeofence, positions.length) }]
@@ -380,7 +399,7 @@ function Transporters({ searchQuery, settings, setShowGeofence, showGeofence, ge
                     geofences={geofences}
                     showGeofence={showGeofence}
                     handleSelected={handleSelected}
-                    onlineInterval={settings.onlineInterval}
+                    isOnline={isOnline}
                     pois={pois}
                     showPois={showPois}
                     trail={selectedTrail}
@@ -439,7 +458,7 @@ function Transporters({ searchQuery, settings, setShowGeofence, showGeofence, ge
                     >
                         <UnitCard
                             position={selectedPosition}
-                            status={getUnitStatus(selectedPosition, settings.onlineInterval)}
+                            status={getUnitStatus(selectedPosition, isOnline(selectedPosition.transporterId))}
                             onClose={() => handleSelected(null)} />
                     </ArgonBox>
                 )}
@@ -480,7 +499,7 @@ function Transporters({ searchQuery, settings, setShowGeofence, showGeofence, ge
                         handleSelected={handleSelected}
                         searchQuery={searchQuery}
                         maxHeight="100%"
-                        onlineInterval={settings.onlineInterval}/>
+                        isOnline={isOnline}/>
                 </ArgonBox>
             </Card>
         </ArgonBox>

@@ -26,6 +26,7 @@ import type { FormChangeHandler } from 'controls/Dialogs/useForm';
 import SearchSelect from 'edition/SearchSelect';
 import type { SearchOption } from 'edition/SearchSelect';
 import { useAccountTransporterOptions } from 'edition/pickerOptions';
+import { unitOptionLabel } from 'controls/UnitOnlineDot';
 import type { TollVehicleClass } from 'api/tripManagement/trips';
 import type { TransporterTypeItem } from 'api/manager/transporterTypes';
 import { cleanString } from 'utils/stringUtils';
@@ -148,6 +149,7 @@ function TollClassDialog({
                   valueLabel={transporter?.label}
                   onChange={onTransporterChange}
                   useOptions={useAccountTransporterOptions}
+                  renderOptionLabel={unitOptionLabel}
                   errorMsg={errors.transporterId}
                 />
               </Grid>

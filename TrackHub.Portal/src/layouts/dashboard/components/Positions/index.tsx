@@ -33,6 +33,7 @@ import { routerKeys } from 'queries/router';
 import { useTransportersByUser } from 'queries/transporters';
 import SearchSelect from 'edition/SearchSelect';
 import { useUserTransporterOptions } from 'edition/pickerOptions';
+import { unitOptionLabel } from 'controls/UnitOnlineDot';
 import { useFeatures } from 'context/features';
 import useForm from 'controls/Dialogs/useForm';
 import { buildTimeline, usePlayback } from 'layouts/dashboard/utils/playback';
@@ -204,6 +205,7 @@ function Positions({ settings, showGeofence, geofences }: PositionsProps) {
               handleChange({ target: { name: 'selectedItem', value: option?.value ?? '' } });
             }}
             useOptions={useUserTransporterOptions}
+            renderOptionLabel={unitOptionLabel}
             errorMsg={errors.selectedItem}
           />
         }

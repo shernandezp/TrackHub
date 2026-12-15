@@ -20,6 +20,7 @@ import DynamicTableDialog from 'controls/Dialogs/TableDialogs/DynamicTableDialog
 import SearchSelect from 'edition/SearchSelect';
 import type { SearchOption } from 'edition/SearchSelect';
 import { excludingOptions, useAccountTransporterOptions } from 'edition/pickerOptions';
+import UnitOnlineDot, { unitOptionLabel } from 'controls/UnitOnlineDot';
 import { useTransportersByGroup } from 'queries/transporters';
 import { createTransporterGroup, deleteTransporterGroup } from 'api/manager/groups';
 import { notifyApiError } from 'api/core/errors';
@@ -91,7 +92,9 @@ function TransporterAllocatorDialog({ open, setOpen, groupId }: TransporterAlloc
       handleDelete={handleDelete}
       handleClose={handleClose}
       open={open}
-      data={assignedTransporters}
+      data={assignedTransporters.map((assigned) => ({
+        name: <UnitOnlineDot transporterId={assigned.transporterId}>{assigned.name}</UnitOnlineDot>,
+      }))}
       columns={columns}>
       <SearchSelect
         id="transporterId"
@@ -100,6 +103,7 @@ function TransporterAllocatorDialog({ open, setOpen, groupId }: TransporterAlloc
         valueLabel={transporter?.label}
         onChange={setTransporter}
         useOptions={useAvailableTransporterOptions}
+        renderOptionLabel={unitOptionLabel}
       />
     </DynamicTableDialog>
   );

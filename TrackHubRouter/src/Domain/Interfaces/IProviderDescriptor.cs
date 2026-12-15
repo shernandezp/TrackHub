@@ -14,6 +14,7 @@
 //
 
 using Common.Domain.Enums;
+using Common.Domain.Helpers;
 using TrackHub.Router.Domain.Enumerators;
 
 namespace TrackHub.Router.Domain.Interfaces;
@@ -32,8 +33,7 @@ public interface IProviderDescriptor
     string DisplayName { get; }
     ProviderCapability Capabilities { get; }
 
-    // Shortest gap the provider's API allows between position polls of one account; 0 = no limit.
-    int MinPositionIntervalSeconds => 0;
+    int MinPositionIntervalSeconds => ProviderPolling.MinPositionIntervalSeconds(Protocol);
 
     ProviderCredentialField CredentialFields => ProviderCredentialField.All;
 

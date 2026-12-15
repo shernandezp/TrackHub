@@ -21,7 +21,7 @@ import StatusGlyph from "layouts/dashboard/components/StatusGlyph";
 import ArgonTypography from "components/ArgonTypography";
 import { formatDateTime, formatShortDateTime } from "utils/dateUtils";
 import { getUnitStatus } from "layouts/dashboard/utils/dashboard";
-import type { UnitStatus } from "layouts/dashboard/utils/dashboard";
+import type { IsOnline, UnitStatus } from "layouts/dashboard/utils/dashboard";
 import type { Position } from "api/router/router";
 import type { TableColumn } from "controls/Tables/Table";
 
@@ -50,7 +50,7 @@ const STATUS_LABEL = {
   stopped: "dashboard.statusStopped",
   offline: "dashboard.statusOffline",
 } as const;
-function useTransportersTableData(transporters: Position[], onlineInterval: number): UseTransportersTableData {
+function useTransportersTableData(transporters: Position[], isOnline: IsOnline): UseTransportersTableData {
   const { t } = useTranslation();
   const [data, setData] = useState<TransporterTableData>({ columns: [], rows: [] });
 
@@ -64,7 +64,7 @@ function useTransportersTableData(transporters: Position[], onlineInterval: numb
       { name: "id" }
     ],
     rows: transporters.map(transporter => {
-      const status = getUnitStatus(transporter, onlineInterval);
+      const status = getUnitStatus(transporter, isOnline(transporter.transporterId));
       return {
         status: (
           <StatusGlyph status={status} title={t(STATUS_LABEL[status])} />
@@ -100,7 +100,7 @@ function useTransportersTableData(transporters: Position[], onlineInterval: numb
       }
       fetchData();
       // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [transporters, onlineInterval]);
+  }, [transporters, isOnline]);
 
   return {
     data

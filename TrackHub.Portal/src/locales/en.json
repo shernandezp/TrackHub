@@ -1116,7 +1116,7 @@
     "language": "Language",
     "maps": "Maps",
     "mapsKey": "Maps Key",
-    "onlineInterval": "Online Interval (Min.)",
+    "onlineInterval": "Mobile App Online Interval (Min.)",
     "storePosition": "Store Position",
     "storingInterval": "Storing Interval (Seconds)",
     "refreshMap": "Refresh Map",
@@ -1200,7 +1200,17 @@
     "accBased": "ACC Based",
     "stoppedGap": "Stopped Gap (Minutes)",
     "maxTimeGap": "Max Time Gap (Minutes)",
-    "maxDistance": "Max Distance (Km)"
+    "maxDistance": "Max Distance (Km)",
+    "onlineMinutes": "Online Window (Minutes)",
+    "ignitionOnOnlineMinutes": "Online Window with Ignition On (Minutes)"
+  },
+  "unitConnectivity": {
+    "online": "Online · last position {{lastPosition}}",
+    "offline": "Offline · last position {{lastPosition}}",
+    "noPosition": "Offline · no position received yet",
+    "notRefreshed": "Status unknown · last position {{lastPosition}}. This account's positions update only while the live map is open.",
+    "notRefreshedNoPosition": "Status unknown · this account's positions update only while the live map is open.",
+    "unavailable": "Status unavailable"
   },
   "entityTypes": {
     "Trip": "Trip",

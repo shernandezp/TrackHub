@@ -128,6 +128,7 @@ import DeliveryOutcomeDialog from './components/DeliveryOutcomeDialog';
 import PodDialog from './components/PodDialog';
 import TripImportDialog from './components/TripImportDialog';
 import { useDebouncedValue } from 'utils/useDebouncedValue';
+import UnitOnlineDot, { unitOptionLabel } from 'controls/UnitOnlineDot';
 
 const PAGE_SIZE = 10;
 const ALL = 'all';
@@ -812,12 +813,14 @@ function TripManager() {
     code: <Name name={trip.code} />,
     customer: <Description description={trip.customerName ?? '-'} />,
     transporter: (
-      <Description
-        description={
-          transporters.find((transporter) => transporter.transporterId === trip.transporterId)?.name ??
-          '-'
-        }
-      />
+      <UnitOnlineDot transporterId={trip.transporterId}>
+        <Description
+          description={
+            transporters.find((transporter) => transporter.transporterId === trip.transporterId)?.name ??
+            '-'
+          }
+        />
+      </UnitOnlineDot>
     ),
     staff: (
       <Description
@@ -924,6 +927,7 @@ function TripManager() {
                     setTransporterFilter(option);
                   }}
                   useOptions={useUserTransporterOptions}
+                  renderOptionLabel={unitOptionLabel}
                   placeholder={t('trips.allTransporters')}
                 />
               </ArgonBox>
