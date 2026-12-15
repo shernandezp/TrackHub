@@ -31,9 +31,6 @@ public sealed class ProviderDescriptor : IProviderDescriptor
         | ProviderCapability.DeviceCatalog
         | ProviderCapability.ConnectivityPing;
 
-    // Mettax caps OpenAPI calls per account (code 63001) without publishing the quota.
-    public int MinPositionIntervalSeconds => 60;
-
     public ProviderCredentialField CredentialFields =>
         ProviderCredentialField.Key
         | ProviderCredentialField.Key2;

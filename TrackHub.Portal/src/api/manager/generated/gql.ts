@@ -189,7 +189,7 @@ type Documents = {
     "\n  query GetTransporterDeviceAssignmentsByAccount(\n    $accountId: UUID!\n    $activeOnly: Boolean!\n    $skip: Int\n    $take: Int\n  ) {\n    transporterDeviceAssignmentsByAccount(\n      query: { accountId: $accountId, activeOnly: $activeOnly, skip: $skip, take: $take }\n    ) {\n      items {\n        ...AssignmentFields\n        createdByPrincipalType\n        createdByPrincipalId\n      }\n      totalCount\n    }\n  }\n": typeof types.GetTransporterDeviceAssignmentsByAccountDocument,
     "\n  mutation AssignDeviceToTransporter($assignment: TransporterDeviceAssignmentDtoInput!) {\n    assignDeviceToTransporter(command: { assignment: $assignment }) {\n      transporterDeviceAssignmentId\n      deviceId\n      transporterId\n      effectiveFrom\n      isPrimary\n      status\n    }\n  }\n": typeof types.AssignDeviceToTransporterDocument,
     "\n  mutation EndDeviceTransporterAssignment($assignmentId: UUID!, $reason: String) {\n    endDeviceTransporterAssignment(command: { assignmentId: $assignmentId, reason: $reason })\n  }\n": typeof types.EndDeviceTransporterAssignmentDocument,
-    "\n  fragment TransporterTypeItem on TransporterTypeVm {\n    transporterTypeId\n    accBased\n    stoppedGap\n    maxDistance\n    maxTimeGap\n    type\n  }\n": typeof types.TransporterTypeItemFragmentDoc,
+    "\n  fragment TransporterTypeItem on TransporterTypeVm {\n    transporterTypeId\n    accBased\n    stoppedGap\n    maxDistance\n    maxTimeGap\n    onlineMinutes\n    ignitionOnOnlineMinutes\n    type\n  }\n": typeof types.TransporterTypeItemFragmentDoc,
     "\n  query GetTransporterTypes {\n    transporterTypes {\n      ...TransporterTypeItem\n    }\n  }\n": typeof types.GetTransporterTypesDocument,
     "\n  mutation UpdateTransporterType($id: Short!, $transporterType: TransporterTypeDtoInput!) {\n    updateTransporterType(id: $id, command: { transporterType: $transporterType })\n  }\n": typeof types.UpdateTransporterTypeDocument,
 };
@@ -369,7 +369,7 @@ const documents: Documents = {
     "\n  query GetTransporterDeviceAssignmentsByAccount(\n    $accountId: UUID!\n    $activeOnly: Boolean!\n    $skip: Int\n    $take: Int\n  ) {\n    transporterDeviceAssignmentsByAccount(\n      query: { accountId: $accountId, activeOnly: $activeOnly, skip: $skip, take: $take }\n    ) {\n      items {\n        ...AssignmentFields\n        createdByPrincipalType\n        createdByPrincipalId\n      }\n      totalCount\n    }\n  }\n": types.GetTransporterDeviceAssignmentsByAccountDocument,
     "\n  mutation AssignDeviceToTransporter($assignment: TransporterDeviceAssignmentDtoInput!) {\n    assignDeviceToTransporter(command: { assignment: $assignment }) {\n      transporterDeviceAssignmentId\n      deviceId\n      transporterId\n      effectiveFrom\n      isPrimary\n      status\n    }\n  }\n": types.AssignDeviceToTransporterDocument,
     "\n  mutation EndDeviceTransporterAssignment($assignmentId: UUID!, $reason: String) {\n    endDeviceTransporterAssignment(command: { assignmentId: $assignmentId, reason: $reason })\n  }\n": types.EndDeviceTransporterAssignmentDocument,
-    "\n  fragment TransporterTypeItem on TransporterTypeVm {\n    transporterTypeId\n    accBased\n    stoppedGap\n    maxDistance\n    maxTimeGap\n    type\n  }\n": types.TransporterTypeItemFragmentDoc,
+    "\n  fragment TransporterTypeItem on TransporterTypeVm {\n    transporterTypeId\n    accBased\n    stoppedGap\n    maxDistance\n    maxTimeGap\n    onlineMinutes\n    ignitionOnOnlineMinutes\n    type\n  }\n": types.TransporterTypeItemFragmentDoc,
     "\n  query GetTransporterTypes {\n    transporterTypes {\n      ...TransporterTypeItem\n    }\n  }\n": types.GetTransporterTypesDocument,
     "\n  mutation UpdateTransporterType($id: Short!, $transporterType: TransporterTypeDtoInput!) {\n    updateTransporterType(id: $id, command: { transporterType: $transporterType })\n  }\n": types.UpdateTransporterTypeDocument,
 };
@@ -1091,7 +1091,7 @@ export function graphql(source: "\n  mutation EndDeviceTransporterAssignment($as
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  fragment TransporterTypeItem on TransporterTypeVm {\n    transporterTypeId\n    accBased\n    stoppedGap\n    maxDistance\n    maxTimeGap\n    type\n  }\n"): (typeof documents)["\n  fragment TransporterTypeItem on TransporterTypeVm {\n    transporterTypeId\n    accBased\n    stoppedGap\n    maxDistance\n    maxTimeGap\n    type\n  }\n"];
+export function graphql(source: "\n  fragment TransporterTypeItem on TransporterTypeVm {\n    transporterTypeId\n    accBased\n    stoppedGap\n    maxDistance\n    maxTimeGap\n    onlineMinutes\n    ignitionOnOnlineMinutes\n    type\n  }\n"): (typeof documents)["\n  fragment TransporterTypeItem on TransporterTypeVm {\n    transporterTypeId\n    accBased\n    stoppedGap\n    maxDistance\n    maxTimeGap\n    onlineMinutes\n    ignitionOnOnlineMinutes\n    type\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

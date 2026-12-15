@@ -24,6 +24,7 @@ import CustomSelect from 'controls/Dialogs/CustomSelect';
 import type { FormChangeHandler } from 'controls/Dialogs/useForm';
 import SearchSelect from 'edition/SearchSelect';
 import { useAccountTransporterOptions } from 'edition/pickerOptions';
+import { unitOptionLabel } from 'controls/UnitOnlineDot';
 import { useTransporterNames } from 'queries/transporters';
 import { DEFAULT_STAFF_TYPE, STAFF_TYPES, staffTypeLabelKey } from 'layouts/manageadmin/components/staff/staffTypes';
 
@@ -167,6 +168,7 @@ function StaffDialog({ open, setOpen, handleSubmit, values, handleChange, errors
             handleChange({ target: { name: 'defaultTransporterId', value: option?.value ?? '' } });
           }}
           useOptions={useAccountTransporterOptions}
+          renderOptionLabel={unitOptionLabel}
           placeholder={t('workforce.assignments.selectTransporter')}
         />
         <CustomCheckbox

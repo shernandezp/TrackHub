@@ -1,4 +1,4 @@
-using Common.Application.Interfaces;
+﻿using Common.Application.Interfaces;
 using Common.Infrastructure;
 using Common.Testing;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -30,7 +30,7 @@ public class StaffAssignmentOverlapConstraintTests
 
         var account = new Account("Acme", null, 1, true);
         context.Accounts.Add(account);
-        context.TransporterTypes.Add(new TransporterType(1, false, 0, 0, 0));
+        context.TransporterTypes.Add(new TransporterType(1, false, 0, 0, 0, 30, 30));
         await context.SaveChangesAsync();
 
         await using var seed = NewContext();

@@ -28,6 +28,7 @@ import { PermissionActions, PermissionResources } from 'constants/permissions';
 import { useSetTransporterTollClass, useTollVehicleClasses, useTransporterTollClasses } from 'queries/trips';
 import { useTransporterTypes } from 'queries/transporterTypes';
 import { useTransporterNames } from 'queries/transporters';
+import UnitOnlineDot from 'controls/UnitOnlineDot';
 import type { TransporterTollClass } from 'api/tripManagement/trips';
 import { cleanString } from 'utils/stringUtils';
 import { buildTollClassVariables } from 'layouts/manageadmin/components/tollClasses/tollClassForm';
@@ -114,9 +115,11 @@ function ManageTollClasses() {
     .sort((a, b) => Number(!!a.transporterId) - Number(!!b.transporterId))
     .map((mapping) => ({
       appliesTo: (
-        <ArgonTypography variant="caption" fontWeight="medium">
-          {mapping.transporterId ? transporterNames.get(mapping.transporterId) ?? mapping.transporterId : typeLabel(mapping.transporterTypeId)}
-        </ArgonTypography>
+        <UnitOnlineDot transporterId={mapping.transporterId}>
+          <ArgonTypography variant="caption" fontWeight="medium">
+            {mapping.transporterId ? transporterNames.get(mapping.transporterId) ?? mapping.transporterId : typeLabel(mapping.transporterTypeId)}
+          </ArgonTypography>
+        </UnitOnlineDot>
       ),
       target: (
         <ArgonTypography variant="caption">

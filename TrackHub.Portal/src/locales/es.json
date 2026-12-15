@@ -1116,7 +1116,7 @@
     "language": "Idioma",
     "maps": "Mapas",
     "mapsKey": "Clave de Mapas",
-    "onlineInterval": "Intervalo en Línea (Min.)",
+    "onlineInterval": "Intervalo en Línea de la App Móvil (Min.)",
     "storePosition": "Almacenar Posición",
     "storingInterval": "Intervalo de Almacenamiento (Segundos)",
     "refreshMap": "Actualizar Mapa",
@@ -1200,7 +1200,17 @@
     "accBased": "Basado en Ignición",
     "stoppedGap": "Detenido (Minutos)",
     "maxTimeGap": "Tiempo Máximo (Minutos)",
-    "maxDistance": "Máxima Distancia (Km)"
+    "maxDistance": "Máxima Distancia (Km)",
+    "onlineMinutes": "Ventana En Línea (Minutos)",
+    "ignitionOnOnlineMinutes": "Ventana En Línea con Ignición Encendida (Minutos)"
+  },
+  "unitConnectivity": {
+    "online": "En línea · última posición {{lastPosition}}",
+    "offline": "Sin conexión · última posición {{lastPosition}}",
+    "noPosition": "Sin conexión · aún no se reciben posiciones",
+    "notRefreshed": "Estado desconocido · última posición {{lastPosition}}. Las posiciones de esta cuenta solo se actualizan mientras el mapa en vivo está abierto.",
+    "notRefreshedNoPosition": "Estado desconocido · las posiciones de esta cuenta solo se actualizan mientras el mapa en vivo está abierto.",
+    "unavailable": "Estado no disponible"
   },
   "entityTypes": {
     "Trip": "Viaje",

@@ -1179,6 +1179,8 @@ type TransporterTypeVm {
   stoppedGap: Float!
   maxDistance: Float!
   maxTimeGap: Float!
+  onlineMinutes: Int!
+  ignitionOnOnlineMinutes: Int!
   type: TransporterType!
 }
 
@@ -2261,6 +2263,8 @@ input TransporterTypeDtoInput {
   stoppedGap: Float!
   maxDistance: Float!
   maxTimeGap: Float!
+  onlineMinutes: Int!
+  ignitionOnOnlineMinutes: Int!
 }
 
 input TriggerOperatorDeviceSyncCommandInput {

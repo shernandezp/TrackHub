@@ -39,6 +39,7 @@ import type { ListParams } from 'api/core/paging';
 import { cleanString } from 'utils/stringUtils';
 import { LoadingContext } from 'LoadingContext';
 import { useAuth } from "AuthContext";
+import UnitOnlineDot from 'controls/UnitOnlineDot';
 
 export interface TransporterFormValues {
   transporterId?: string;
@@ -152,7 +153,13 @@ function useTransporterTableData(
       { name: "id" }
     ],
     rows: rows.map(transporter => ({
-      name: <Name name={transporter.name} />,
+      name: showRetired ? (
+        <Name name={transporter.name} />
+      ) : (
+        <UnitOnlineDot transporterId={transporter.transporterId}>
+          <Name name={transporter.name} />
+        </UnitOnlineDot>
+      ),
       transporterType: (
         <ArgonBadge variant="gradient"
           badgeContent={t(`transporterTypes.${cleanString(transporter.transporterType)}` as 'transporterTypes.car')}

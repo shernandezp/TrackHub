@@ -31,7 +31,7 @@ Una franja de resumen se ubica en la parte superior y siempre refleja **toda** s
 | Cifra | Qué cuenta |
 |---|---|
 | **Total de Unidades** | Cada unidad que reporta una posición. |
-| **Unidades Activas** | Unidades que han reportado recientemente (dentro del intervalo en línea de su cuenta). |
+| **Unidades Activas** | Unidades en línea: su última posición está dentro de la ventana en línea de su tipo de unidad. |
 | **Unidades en Movimiento** | Unidades actualmente en movimiento (velocidad mayor que cero). |
 | **En Geocerca** | Unidades ubicadas actualmente dentro de una de sus geocercas (solo se muestra cuando el geocercado está activado para su cuenta). |
 | **Alertas Críticas** | Alertas abiertas de severidad crítica que aún no han sido reconocidas ni resueltas. |
@@ -51,7 +51,7 @@ Los chips de capas — **Geocercas** (cuando el geocercado está activado), **Pu
 
 ## El mapa en vivo
 
-Cada unidad aparece como una insignia de color con su nombre debajo. La forma y el color indican el estado de la unidad: una gota verde que apunta en la dirección de desplazamiento para en movimiento, un cuadrado redondeado ámbar para detenida y un disco gris con una barra para sin conexión. Una unidad se considera sin conexión cuando no ha reportado dentro del intervalo en línea de su cuenta; de lo contrario está en movimiento cuando su velocidad es mayor que cero o su ignición está encendida, y detenida el resto del tiempo.
+Cada unidad aparece como una insignia de color con su nombre debajo. La forma y el color indican el estado de la unidad: una gota verde que apunta en la dirección de desplazamiento para en movimiento, un cuadrado redondeado ámbar para detenida y un disco gris con una barra para sin conexión. Una unidad se considera sin conexión cuando su última posición es más antigua que la ventana en línea de su tipo de unidad (mientras una unidad basada en ignición reporta la ignición encendida se usa una ventana más corta); de lo contrario está en movimiento cuando su velocidad es mayor que cero o su ignición está encendida, y detenida el resto del tiempo.
 
 ![Pestaña Unidades con el resumen de la flota, la barra de filtros, el mapa en vivo y la lista de unidades](assets/es/dashboard-live-map.png)
 

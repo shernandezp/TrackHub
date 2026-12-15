@@ -45,7 +45,8 @@ Cuando abre una unidad en el mapa, ve su **posición** más reciente y sus detal
 - **Temperatura** — Una lectura de temperatura, cuando el dispositivo la proporciona.
 - **Dirección** — La dirección legible de la posición. Si aún no se muestra, use **Resolve address** para consultarla.
 - **Coordenadas** — La latitud y longitud exactas.
-- **Estado** — Si la unidad está **Moving** (en movimiento), **Stopped** (detenida) o **Offline** (sin conexión). Una unidad pasa a **Offline** cuando no ha reportado por más tiempo que el intervalo en línea de la cuenta.
+- **Estado** — Si la unidad está **Moving** (en movimiento), **Stopped** (detenida) o **Offline** (sin conexión). Una unidad pasa a **Offline** cuando su última posición es más antigua que la ventana en línea de su tipo de unidad.
+- **Indicador en línea** — El pequeño círculo junto al nombre de una unidad en las listas y selectores de unidades del portal: verde cuando la unidad está en línea, gris cuando está sin conexión o nunca ha reportado, y un anillo vacío cuando TrackHub no puede saberlo. En las cuentas sin sincronización en segundo plano las posiciones solo se leen mientras el mapa en vivo está abierto, por lo que una unidad cuya ventana ya pasó muestra el anillo vacío en lugar de sin conexión. Pase el cursor sobre él para ver hace cuánto llegó la última posición.
 - **Último Reporte** — Cuándo se recibió la posición (mostrado como "just now", "min ago", "h ago" o "d ago").
 - **Evento / alarma** — Algunas posiciones traen un código de evento o alarma enviado por el dispositivo (por ejemplo, un botón de pánico o el disparo de un sensor específico); estos pueden aparecer como alarmas en un viaje.
 

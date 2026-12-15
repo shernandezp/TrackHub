@@ -23,6 +23,7 @@ import CustomSelect from 'controls/Dialogs/CustomSelect';
 import CustomTextField from 'controls/Dialogs/CustomTextField';
 import SearchSelect from 'edition/SearchSelect';
 import type { SearchOption } from 'edition/SearchSelect';
+import { unitOptionLabel } from 'controls/UnitOnlineDot';
 import useFiltersData, { SEARCH_PICKER_SOURCES, isSearchPickerSource } from "layouts/reports/data/filtersData";
 import type { ReportFilterDefinition } from "layouts/reports/data/filtersData";
 import useForm from 'controls/Dialogs/useForm';
@@ -95,6 +96,7 @@ function ReportFilters({ selectedReport, filtersJson, supportsPdf = false, runni
                   valueLabel={searchLabels[definition.name]}
                   onChange={(option) => selectSearchOption(definition.name, option)}
                   useOptions={SEARCH_PICKER_SOURCES[definition.source]}
+                  renderOptionLabel={definition.source === 'transporters' ? unitOptionLabel : undefined}
                   placeholder={definition.required ? undefined : t('reports.all')}
                   errorMsg={errors[definition.name]}
                 />

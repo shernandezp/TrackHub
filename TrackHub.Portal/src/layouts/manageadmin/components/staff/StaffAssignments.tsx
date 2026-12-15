@@ -60,6 +60,7 @@ import { useAccountTransporterOptions } from 'edition/pickerOptions';
 import { useAccountCalendar } from 'context/account';
 import { useAccountByUser } from 'queries/accounts';
 import { useTransporterNames } from 'queries/transporters';
+import UnitOnlineDot, { unitOptionLabel } from 'controls/UnitOnlineDot';
 import {
   useStaffAssignmentHistory,
   useStaffAssignmentHistoryPage,
@@ -210,9 +211,11 @@ function ManageStaffAssignments() {
 
   const toActiveRow = (row: ActiveAssignmentRow): Record<string, unknown> => ({
     transporter: (
-      <ArgonTypography variant="caption" fontWeight="medium">
-        {row.transporterName}
-      </ArgonTypography>
+      <UnitOnlineDot transporterId={row.transporterId}>
+        <ArgonTypography variant="caption" fontWeight="medium">
+          {row.transporterName}
+        </ArgonTypography>
+      </UnitOnlineDot>
     ),
     startsAt: <TextCell>{formatDateTime(row.startsAt)}</TextCell>,
     endsAt: <TextCell>{formatDateTime(row.endsAt)}</TextCell>,
@@ -301,6 +304,7 @@ function ManageStaffAssignments() {
                     valueLabel={assignTransporter?.label}
                     onChange={setAssignTransporter}
                     useOptions={useAccountTransporterOptions}
+                    renderOptionLabel={unitOptionLabel}
                     placeholder={t('workforce.assignments.selectTransporter')}
                   />
                 </Grid>
@@ -377,6 +381,7 @@ function ManageStaffAssignments() {
                 valueLabel={pending.transporter?.label}
                 onChange={(transporter) => setPending((prev) => ({ ...prev, transporter }))}
                 useOptions={useAccountTransporterOptions}
+                renderOptionLabel={unitOptionLabel}
                 placeholder={t('workforce.assignments.selectTransporter')}
               />
             </Grid>

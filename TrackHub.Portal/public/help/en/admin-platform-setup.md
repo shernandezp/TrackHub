@@ -39,7 +39,7 @@ Your new password must be at least **8 characters** and contain **an uppercase l
 | **Account** | The master list of every customer account, and where you create new ones | Every new customer |
 | **API Clients** | Integration clients that let external systems connect | Rarely |
 | **Service Client Permissions** | Which client may perform which action on which resource | Rarely |
-| **Unit Types** | Movement thresholds used to decide when a unit counts as stopped | Rarely — leave as installed |
+| **Unit Types** | Movement thresholds used to decide when a unit counts as stopped, and how long it stays online after its last position | Rarely — leave as installed |
 | **Geocoding Providers** | The service that turns coordinates into street addresses | Once at setup |
 | **Toll catalog** | Vehicle classes, toll stations and tariffs behind trip toll estimates | When trips are used |
 | **Roles** | The permission matrix behind Administrator, Manager, and User | Rarely — leave as installed |
@@ -122,7 +122,7 @@ For a typical tracking customer, start with **GPS Integration** and **GPS Positi
 
 These sections are shared by every account. In most installations they are correct as installed and you should leave them alone.
 
-- **Unit Types** — the categories of tracked unit (car, boat, drone, and so on) together with the thresholds that decide when a unit counts as stopped: **Stopped Gap (Minutes)**, **Max Time Gap (Minutes)**, **Max Distance (Km)**, and **ACC Based**. You can **Edit** these thresholds; you cannot add or remove unit types, because the catalogue of types is fixed.
+- **Unit Types** — the categories of tracked unit (car, boat, drone, and so on) together with the thresholds that decide when a unit counts as stopped: **Stopped Gap (Minutes)**, **Max Time Gap (Minutes)**, **Max Distance (Km)**, and **ACC Based**, plus the **Online Window** minutes that decide when a unit shows as online. You can **Edit** these thresholds; you cannot add or remove unit types, because the catalogue of types is fixed.
 - **Geocoding Providers** — the service that turns coordinates into street addresses. Only one is active at a time. If addresses are not appearing on the map, this is where to look.
 - **API Clients** and **Service Client Permissions** — how other systems connect to TrackHub, and what they are allowed to do. Only touch these when you are wiring up an integration; they are not part of onboarding a normal customer.
 - **Roles** and **Policies** — the permission matrix behind Administrator, Manager, and User. The shipped matrix is what the rest of this documentation assumes. Changing it can hide screens from people in ways that are hard to trace back, so leave it as installed unless you have a specific reason.

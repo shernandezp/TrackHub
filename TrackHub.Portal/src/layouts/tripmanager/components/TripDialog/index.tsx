@@ -29,6 +29,7 @@ import CustomSelect from 'controls/Dialogs/CustomSelect';
 import SearchSelect from 'edition/SearchSelect';
 import type { SearchOption } from 'edition/SearchSelect';
 import { usePointOfInterestOptions, useUserTransporterOptions } from 'edition/pickerOptions';
+import { unitOptionLabel } from 'controls/UnitOnlineDot';
 import { useStaffSearchOptions } from 'queries/staff';
 import type { FormChangeHandler } from 'controls/Dialogs/useForm';
 import type { TransporterLookup } from 'api/manager/transporters';
@@ -298,6 +299,7 @@ function TripDialog({
               valueLabel={transporterLabel}
               onChange={(option) => handleChange({ target: { name: 'transporterId', value: option?.value ?? '' } })}
               useOptions={useUserTransporterOptions}
+              renderOptionLabel={unitOptionLabel}
               errorMsg={errors.transporterId}
             />
           </Grid>

@@ -14,11 +14,13 @@
  *  limitations under the License.
  */
 
-import { countDevicesInMovement, filterPositions } from 'layouts/dashboard/utils/dashboard';
+import { countDevicesInMovement, filterPositions, getUnitStatus } from 'layouts/dashboard/utils/dashboard';
 import type { Position } from 'api/router/router';
 
+const isOnline = (transporterId: string) => transporterId !== 't-3' && transporterId !== 't-4';
+
 // Minimal Position fixtures — only the fields filterPositions actually reads
-// (id, deviceName, transporterType, speed, deviceDateTime) are populated.
+// (id, deviceName, transporterType, speed) are populated; t-3 and t-4 are offline.
 const positions = [
   { transporterId: 't-1', deviceName: 'ABC-123', transporterType: 'Truck', speed: 10, deviceDateTime: new Date().toISOString() },
   { transporterId: 't-2', deviceName: 'XYZ-789', transporterType: 'Van', speed: 0, deviceDateTime: new Date().toISOString() },
@@ -41,16 +43,24 @@ describe('filterPositions defaults (live map regression)', () => {
   test('narrowing still works when explicitly requested', () => {
     expect(filterPositions(positions, { transporterType: 'Truck' })).toHaveLength(2);
     expect(filterPositions(positions, { searchText: 'abc' })).toHaveLength(1);
-    expect(filterPositions(positions, { status: 'offline', onlineInterval: 60 })).toHaveLength(1);
+    expect(filterPositions(positions, { status: 'offline', isOnline })).toHaveLength(1);
   });
 });
 
 describe('countDevicesInMovement', () => {
-  test('a stale report with speed is offline, not moving', () => {
+  test('an offline unit with speed is offline, not moving', () => {
     const stale = [
       ...positions,
       { transporterId: 't-4', deviceName: 'OLD-001', transporterType: 'Truck', speed: 80, deviceDateTime: '2001-01-01T00:00:00Z' },
     ] as unknown as Position[];
-    expect(countDevicesInMovement(stale, 60)).toBe(1);
+    expect(countDevicesInMovement(stale, isOnline)).toBe(1);
+  });
+});
+
+describe('getUnitStatus without a connectivity answer', () => {
+  test('keeps moving or stopped instead of calling the unit offline', () => {
+    expect(getUnitStatus(positions[0], undefined)).toBe('moving');
+    expect(getUnitStatus(positions[1], undefined)).toBe('stopped');
+    expect(filterPositions(positions, { status: 'offline', isOnline: () => undefined })).toHaveLength(0);
   });
 });

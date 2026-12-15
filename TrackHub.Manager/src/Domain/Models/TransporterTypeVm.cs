@@ -21,4 +21,6 @@ public record struct TransporterTypeVm(
     double StoppedGap,
     double MaxDistance,
     double MaxTimeGap,
+    int OnlineMinutes,
+    int IgnitionOnOnlineMinutes,
     TransporterType Type);

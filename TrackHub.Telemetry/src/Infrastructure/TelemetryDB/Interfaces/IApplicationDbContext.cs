@@ -33,6 +33,7 @@ public interface IApplicationDbContext
     DbSet<Operator> Operators { get; }
     DbSet<AccountFeature> AccountFeatures { get; }
     DbSet<Account> Accounts { get; }
+    DbSet<TransporterType> TransporterTypes { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken);
 

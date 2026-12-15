@@ -2839,6 +2839,14 @@ namespace TrackHub.Manager.Infrastructure.Migrations
                         .HasColumnType("double precision")
                         .HasColumnName("maxtimegap");
 
+                    b.Property<int>("IgnitionOnOnlineMinutes")
+                        .HasColumnType("integer")
+                        .HasColumnName("ignitiononlineminutes");
+
+                    b.Property<int>("OnlineMinutes")
+                        .HasColumnType("integer")
+                        .HasColumnName("onlineminutes");
+
                     b.Property<double>("StoppedGap")
                         .HasColumnType("double precision")
                         .HasColumnName("stoppedgap");

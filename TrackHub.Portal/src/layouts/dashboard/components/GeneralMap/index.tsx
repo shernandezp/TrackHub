@@ -18,6 +18,7 @@ import { useState, useEffect } from 'react';
 import OSMClusteredMap from 'controls/Maps/OSM/OSMClusteredMap';
 import GoogleClusteredMap from 'controls/Maps/Google/GoogleClusteredMap';
 import { getUnitStatus } from 'layouts/dashboard/utils/dashboard';
+import type { IsOnline } from 'layouts/dashboard/utils/dashboard';
 import type { MapMarker, MapPoi } from 'controls/Maps/core/mapTypes';
 import type { Position } from 'api/router/router';
 import type { Geofence } from 'api/geofencing/geofencing';
@@ -35,7 +36,7 @@ interface GeneralMapProps {
   geofences?: Geofence[];
   showGeofence?: boolean;
   handleSelected?: (value: string | null) => void;
-  onlineInterval?: number;
+  isOnline: IsOnline;
   pois?: PointOfInterestLookup[];
   showPois?: boolean;
   trail?: TrailPoint[];
@@ -55,7 +56,7 @@ function GeneralMap({
     geofences,
     showGeofence,
     handleSelected,
-    onlineInterval,
+    isOnline,
     pois = [],
     showPois = false,
     trail = [],
@@ -70,7 +71,7 @@ function GeneralMap({
     useEffect(() => {
         const fetchMarkers = async () => {
             const markers: MapMarker[] = positions.map(item => {
-                const status = getUnitStatus(item, onlineInterval as number);
+                const status = getUnitStatus(item, isOnline(item.transporterId));
                 return {
                     id: item.transporterId,
                     lat: item.latitude,
@@ -92,7 +93,7 @@ function GeneralMap({
             setMarkers(markers);
         };
         fetchMarkers();
-      }, [positions, onlineInterval]);
+      }, [positions, isOnline]);
 
     return (
         <div className={MAP_CONTAINER_CLASS}>

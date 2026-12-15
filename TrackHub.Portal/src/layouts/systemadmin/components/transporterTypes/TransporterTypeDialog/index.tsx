@@ -81,12 +81,40 @@ function TransporterTypeFormDialog({ open, setOpen, handleSubmit, values, handle
             required
           />
 
+          <CustomTextField
+            margin="dense"
+            name="onlineMinutes"
+            id="onlineMinutes"
+            label={t('transporterType.onlineMinutes')}
+            type="number"
+            fullWidth
+            value={values.onlineMinutes ?? ''}
+            onChange={handleChange}
+            errorMsg={errors.onlineMinutes}
+            required
+          />
+
           <CustomCheckbox
             name="accBased"
             id="accBased"
             value={values.accBased}
             handleChange={handleChange}
             label={t('transporterType.accBased')} />
+
+          {values.accBased && (
+            <CustomTextField
+              margin="dense"
+              name="ignitionOnOnlineMinutes"
+              id="ignitionOnOnlineMinutes"
+              label={t('transporterType.ignitionOnOnlineMinutes')}
+              type="number"
+              fullWidth
+              value={values.ignitionOnOnlineMinutes ?? ''}
+              onChange={handleChange}
+              errorMsg={errors.ignitionOnOnlineMinutes}
+              required
+            />
+          )}
         </form>
       </FormDialog>
   );

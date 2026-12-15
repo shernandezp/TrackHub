@@ -15,6 +15,7 @@
 */
 
 import { useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
 import Autocomplete from '@mui/material/Autocomplete';
 import TextField from '@mui/material/TextField';
 import ArgonBox from 'components/ArgonBox';
@@ -42,10 +43,11 @@ interface SearchSelectProps {
   placeholder?: string;
   disabled?: boolean;
   errorMsg?: string;
+  renderOptionLabel?: (option: SearchOption) => ReactNode;
 }
 
 /** A single-select picker that searches the server as the user types, so no list is ever capped. */
-function SearchSelect({ id, label, value, valueLabel, onChange, useOptions, placeholder, disabled = false, errorMsg }: SearchSelectProps) {
+function SearchSelect({ id, label, value, valueLabel, onChange, useOptions, placeholder, disabled = false, errorMsg, renderOptionLabel }: SearchSelectProps) {
   const [input, setInput] = useState('');
   const search = useDebouncedValue(input);
   const { options, loading } = useOptions(search);
@@ -72,7 +74,7 @@ function SearchSelect({ id, label, value, valueLabel, onChange, useOptions, plac
         renderOption={({ key: _key, ...props }, option) => (
           <li {...props} key={option.value}>
             <ArgonBox display="flex" flexDirection="column">
-              <span>{option.label}</span>
+              <span>{renderOptionLabel ? renderOptionLabel(option) : option.label}</span>
               {option.detail ? (
                 <ArgonTypography variant="caption" color="secondary">
                   {option.detail}

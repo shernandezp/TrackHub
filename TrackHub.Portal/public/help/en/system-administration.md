@@ -68,6 +68,10 @@ The categories of tracked units and the movement thresholds used to interpret th
 - **Max Time Gap (Minutes)** (required) — how long a moving unit may go without reporting before the stretch is shown as **No data**. Silence while parked is simply a longer stop.
 - **Max Distance (Km)** (required) — a jump between two consecutive positions larger than this is shown as **No data**.
 - **ACC Based** — whether stop/move is decided from the ignition (ACC) signal. A device that reports no ignition is grouped by speed instead.
+- **Online Window (Minutes)** (required) — how long after its last position a unit still counts as online. It also applies to ACC-based units while the ignition is off; parked trackers often report only once an hour, so keep it above that.
+- **Online Window with Ignition On (Minutes)** (ACC Based only) — the shorter window used while the last position reported the ignition on, since a running engine reports often.
+
+On accounts synchronized in the background, a window is never shorter than two synchronization intervals: a position only reaches TrackHub at the next poll. When a GPS provider limits how often it can be polled, its limit counts as the interval if it is longer.
 
 ## Geocoding Providers
 

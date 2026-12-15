@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text.Json;
 using Common.Application.Interfaces;
 using Common.Domain.Enums;
@@ -75,13 +75,13 @@ public class AuditPayloadJsonTests
         await using var context = NewContext(nameof(TransporterType_PayloadIsJson_EvenUnderACommaDecimalCulture));
         Assume.That(CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator, Is.EqualTo(","));
 
-        var transporterType = new TrackHub.Manager.Infrastructure.Entities.TransporterType(7, true, 1.5, 2.5, 3.5);
+        var transporterType = new TrackHub.Manager.Infrastructure.Entities.TransporterType(7, true, 1.5, 2.5, 3.5, 30, 5);
         await context.TransporterTypes.AddAsync(transporterType);
         await context.SaveChangesAsync(CancellationToken.None);
 
         var writer = new TrackHub.Manager.Infrastructure.Writers.TransporterTypeWriter(context, Principal(Guid.NewGuid()));
         await writer.UpdateTransporterTypeAsync(
-            new TransporterTypeDto(transporterType.TransporterTypeId, false, 4.5, 5.5, 6.5), CancellationToken.None);
+            new TransporterTypeDto(transporterType.TransporterTypeId, false, 4.5, 5.5, 6.5, 60, 10), CancellationToken.None);
 
         AssertPayloadsParse(context);
     }

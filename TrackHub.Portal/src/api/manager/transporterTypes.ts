@@ -43,6 +43,8 @@ export async function updateTransporterType(
     stoppedGap: Number(transporterType.stoppedGap),
     maxDistance: Number(transporterType.maxDistance),
     maxTimeGap: Number(transporterType.maxTimeGap),
+    onlineMinutes: Number(transporterType.onlineMinutes),
+    ignitionOnOnlineMinutes: Number(transporterType.ignitionOnOnlineMinutes),
   };
   const data = await executeGraphQL('manager', UpdateTransporterTypeDocument, {
     id: transporterTypeId,

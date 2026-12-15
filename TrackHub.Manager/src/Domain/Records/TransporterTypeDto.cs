@@ -19,5 +19,7 @@ public readonly record struct TransporterTypeDto(
     bool AccBased,
     double StoppedGap,
     double MaxDistance,
-    double MaxTimeGap
+    double MaxTimeGap,
+    int OnlineMinutes,
+    int IgnitionOnOnlineMinutes
     );

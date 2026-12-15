@@ -25,6 +25,7 @@ import SearchSelect from 'edition/SearchSelect';
 import { useUserTransporterOptions } from 'edition/pickerOptions';
 import { useStaffSearchOptions } from 'queries/staff';
 import { formatDateTime } from 'utils/dateUtils';
+import UnitOnlineDot, { unitOptionLabel } from 'controls/UnitOnlineDot';
 import type { StaffLookup } from 'api/manager/staff';
 import type { TransporterLookup } from 'api/manager/transporters';
 import type { TripDetail } from 'api/tripManagement/trips';
@@ -77,9 +78,11 @@ function AssignmentPanel({
             <ArgonTypography variant="caption" color="secondary" display="block">
               {t('trips.assignment.transporter')}
             </ArgonTypography>
-            <ArgonTypography variant="button" fontWeight="medium">
-              {transporterName(assignment.transporterId)}
-            </ArgonTypography>
+            <UnitOnlineDot transporterId={assignment.transporterId}>
+              <ArgonTypography variant="button" fontWeight="medium">
+                {transporterName(assignment.transporterId)}
+              </ArgonTypography>
+            </UnitOnlineDot>
           </ArgonBox>
           <ArgonBox>
             <ArgonTypography variant="caption" color="secondary" display="block">
@@ -134,6 +137,7 @@ function AssignmentPanel({
                 setPickedTransporterName(option?.label ?? null);
               }}
               useOptions={useUserTransporterOptions}
+              renderOptionLabel={unitOptionLabel}
             />
           </ArgonBox>
           <ArgonButton
