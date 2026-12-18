@@ -13,6 +13,7 @@
 //  limitations under the License.
 //
 
+using Common.Domain.Helpers;
 using TrackHub.Router.Infrastructure.CommandTrack.Extensions;
 
 namespace TrackHub.Router.Infrastructure.CommandTrack.Mappers;
@@ -41,7 +42,7 @@ internal static class PositionMapper
             {
                 Ignition = position.Ignition,
                 Satellites = position.Satellites.HasValue ? (int?)position.Satellites.Value : null,
-                Mileage = position.Mileage,
+                Mileage = position.Mileage * Units.MetersPerKilometer, // CommandTrack serves km
                 Temperature = position.Temperature
             }
         );
@@ -67,7 +68,7 @@ internal static class PositionMapper
             {
                 Ignition = position.Ignition,
                 Satellites = position.Satellites.HasValue ? (int?)position.Satellites.Value : null,
-                Mileage = position.Mileage,
+                Mileage = position.Mileage * Units.MetersPerKilometer, // CommandTrack serves km
                 Temperature = position.Temperature,
                 Hourmeter = position.Hourmeter
             }

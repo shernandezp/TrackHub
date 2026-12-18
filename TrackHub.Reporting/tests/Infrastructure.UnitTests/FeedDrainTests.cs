@@ -13,6 +13,7 @@
 //  limitations under the License.
 //
 
+using Common.Domain.Constants;
 using TrackHub.Reporting.Domain.Exceptions;
 using TrackHub.Reporting.Domain.Paging;
 
@@ -66,11 +67,11 @@ public class FeedDrainTests
         await Assert.MultipleAsync(async () =>
         {
             await Assert.ThrowsAsync<ReportLimitExceededException>(() => FeedDrain.DrainAsync<int>((skip, take) =>
-                Task.FromResult<(IReadOnlyCollection<int>?, int)>((Page(skip, take), FeedDrain.MaxRows + FeedDrain.PageSize))));
+                Task.FromResult<(IReadOnlyCollection<int>?, int)>((Page(skip, take), ReportFeeds.MaxRows + ReportFeeds.PageSize))));
             await Assert.ThrowsAsync<ReportLimitExceededException>(() => FeedDrain.DrainByNextSkipAsync<int>((skip, take) =>
                 Task.FromResult<(IReadOnlyCollection<int>?, bool, int)>((Page(skip, take), true, skip + take))));
             await Assert.ThrowsAsync<ReportLimitExceededException>(() => FeedDrain.DrainByCursorAsync<int>(cursor =>
-                Task.FromResult<(IReadOnlyCollection<int>?, bool, string?)>((Page(0, FeedDrain.PageSize), true, Guid.NewGuid().ToString()))));
+                Task.FromResult<(IReadOnlyCollection<int>?, bool, string?)>((Page(0, ReportFeeds.PageSize), true, Guid.NewGuid().ToString()))));
         });
     }
 
@@ -78,9 +79,9 @@ public class FeedDrainTests
     public async Task ExactlyTheLimit_IsStillAValidExport()
     {
         var rows = await FeedDrain.DrainAsync<int>((skip, take) =>
-            Task.FromResult<(IReadOnlyCollection<int>?, int)>((Page(skip, take), FeedDrain.MaxRows)));
+            Task.FromResult<(IReadOnlyCollection<int>?, int)>((Page(skip, take), ReportFeeds.MaxRows)));
 
-        Assert.That(rows, Has.Count.EqualTo(FeedDrain.MaxRows));
+        Assert.That(rows, Has.Count.EqualTo(ReportFeeds.MaxRows));
     }
 
     [Test]

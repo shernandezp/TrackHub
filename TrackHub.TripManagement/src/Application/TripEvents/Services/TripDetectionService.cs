@@ -13,6 +13,7 @@
 //  limitations under the License.
 //
 
+using Common.Domain.Helpers;
 using Microsoft.Extensions.Logging;
 using TrackHub.TripManagement.Application.Common;
 using TrackHub.TripManagement.Application.TripEvents.Services.Interfaces;
@@ -282,7 +283,7 @@ public sealed class TripDetectionService(
     {
         var added = 0d;
         if (state.LastLatitude is { } lastLat && state.LastLongitude is { } lastLng)
-            added = GeoDistance.HaversineMeters(lastLat, lastLng, position.Latitude, position.Longitude);
+            added = GeoDistance.Meters(lastLat, lastLng, position.Latitude, position.Longitude);
 
         var accepted = unitOfWork.TryAdvanceProgress(
             state.TripId, position.Latitude, position.Longitude, position.DeviceDateTime, added);

@@ -13,15 +13,14 @@
 //  limitations under the License.
 //
 
+using Common.Domain.Helpers;
+
 namespace TrackHub.Router.Infrastructure.Motive.Mappers;
 
 internal static class PositionMapper
 {
     // Requests never send X-Metric-Units: the docs state mph and miles for the default but never name the
     // metric units, so the imperial values are converted here.
-    internal const double KilometresPerMile = 1.609344;
-    internal const double MetresPerMile = 1609.344;
-
     public static PositionVm MapToPositionVm(this VehicleLocation location, DeviceTransporterVm deviceDto)
         => new(
             deviceDto.TransporterId,
@@ -32,7 +31,7 @@ internal static class PositionMapper
             null,
             location.LocatedAt,
             null,
-            (location.Speed ?? 0) * KilometresPerMile,
+            (location.Speed ?? 0) * Units.KilometersPerMile,
             location.Bearing,
             null,
             location.Description,
@@ -42,7 +41,7 @@ internal static class PositionMapper
             new AttributesVm(
                 null,
                 null,
-                location.Odometer * MetresPerMile,
+                location.Odometer * Units.MetersPerMile,
                 location.EngineHours,
                 null));
 

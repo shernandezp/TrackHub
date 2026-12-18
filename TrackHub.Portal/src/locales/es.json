@@ -139,7 +139,10 @@
       "Pegasus": { "uriHelp": "La base de la API de su sitio, por ejemplo https://su-sitio/api" },
       "Webfleet": { "key": "Clave de API", "key2": "Nombre de la cuenta" },
       "RedGps": { "key": "Clave de API" },
-      "Plaspy": { "key": "Clave de API" }
+      "Plaspy": { "key": "Clave de API" },
+      "Samsara": { "key": "Token de API" },
+      "Wialon": { "key": "Token de API" },
+      "Flespi": { "key": "Token de API" }
     },
     "connectivityTest": "Prueba de Conectividad",
     "testCredential": "Probar Credencial",

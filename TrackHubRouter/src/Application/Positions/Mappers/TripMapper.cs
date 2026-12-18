@@ -13,6 +13,7 @@
 //  limitations under the License.
 //
 
+using Common.Domain.Helpers;
 using TrackHub.Router.Domain.Enumerators;
 using TrackHub.Router.Domain.Models;
 
@@ -112,22 +113,8 @@ public static class TripMapper
         return trip;
     }
 
-    // Haversine distance, in kilometers.
     private static double CalculateDistance(TripPointVm p1, TripPointVm p2)
-    {
-        const double r = 6371e3;
-        var lat1 = p1.Latitude * Math.PI / 180;
-        var lat2 = p2.Latitude * Math.PI / 180;
-        var deltaLat = (p2.Latitude - p1.Latitude) * Math.PI / 180;
-        var deltaLon = (p2.Longitude - p1.Longitude) * Math.PI / 180;
-
-        var a = Math.Sin(deltaLat / 2) * Math.Sin(deltaLat / 2) +
-                Math.Cos(lat1) * Math.Cos(lat2) *
-                Math.Sin(deltaLon / 2) * Math.Sin(deltaLon / 2);
-        var c = 2 * Math.Atan2(Math.Sqrt(a), Math.Sqrt(1 - a));
-
-        return r * c / 1000;
-    }
+        => GeoDistance.Kilometers(p1.Latitude, p1.Longitude, p2.Latitude, p2.Longitude);
 
     private static bool IsDuplicate(TripPointVm p1, TripPointVm p2)
         => p1.Latitude == p2.Latitude &&

@@ -30,33 +30,45 @@ public sealed class PositionReader(
     : PlaspyReaderBase(httpClientFactory, httpClientService, credentialWriter, sessionStore), IPositionReader
 {
     public async Task<PositionVm> GetDevicePositionAsync(DeviceTransporterVm deviceDto, CancellationToken cancellationToken)
-        => await ReadLatestAsync(deviceDto, cancellationToken)
+        => await ReadLatestAsync(deviceDto, await UserZoneAsync(cancellationToken), cancellationToken)
             ?? throw new InvalidOperationException($"Plaspy device {deviceDto.Serial} has no reported position.");
 
     // Plaspy has no bulk position endpoint, so each device costs one request.
     public async Task<IEnumerable<PositionVm>> GetDevicePositionAsync(IEnumerable<DeviceTransporterVm> devices, CancellationToken cancellationToken)
-        => await ProviderConcurrency.ReadEachDeviceAsync(
+    {
+        var zone = await UserZoneAsync(cancellationToken);
+        return await ProviderConcurrency.ReadEachDeviceAsync(
             devices.ToDeviceLookup(device => device.Serial).Values,
-            async (device, token) => await ReadLatestAsync(device, token) ?? default,
+            async (device, token) => await ReadLatestAsync(device, zone, token) ?? default,
             cancellationToken);
+    }
+
+    // A history request may span at most 1,440 minutes.
+    internal static readonly TimeSpan MaxHistoryWindow = TimeSpan.FromMinutes(1440);
 
     public async Task<IEnumerable<PositionVm>> GetPositionAsync(DateTimeOffset from, DateTimeOffset to, DeviceTransporterVm deviceDto, CancellationToken cancellationToken)
     {
-        var result = await PostAsync<LocationsResponse>(
-            $"api/devices/{Uri.EscapeDataString(deviceDto.Serial)}/locations",
-            new { from = PositionMapper.FormatUtc(from), to = PositionMapper.FormatUtc(to) },
-            cancellationToken);
+        var zone = await UserZoneAsync(cancellationToken);
+        var positions = new List<PositionVm>();
+        foreach (var (start, end) in TimeWindows.Split(from, to, MaxHistoryWindow))
+        {
+            var result = await PostAsync<LocationsResponse>(
+                $"api/devices/{Uri.EscapeDataString(deviceDto.Serial)}/locations",
+                new { from = PositionMapper.FormatUtc(start), to = PositionMapper.FormatUtc(end) },
+                cancellationToken);
 
-        return (result.Locations ?? [])
-            .Select(location => location.MapToPositionVm(deviceDto))
-            .Where(position => position.DeviceDateTime >= from && position.DeviceDateTime <= to)
-            .ToList();
+            positions.AddRange((result.Locations ?? [])
+                .Select(location => location.MapToPositionVm(deviceDto, zone))
+                .Where(position => position.DeviceDateTime >= start && position.DeviceDateTime <= end));
+        }
+
+        return positions;
     }
 
-    private async Task<PositionVm?> ReadLatestAsync(DeviceTransporterVm deviceDto, CancellationToken cancellationToken)
+    private async Task<PositionVm?> ReadLatestAsync(DeviceTransporterVm deviceDto, TimeZoneInfo zone, CancellationToken cancellationToken)
     {
         var result = await GetAsync<LastLocationResponse>(
             $"api/devices/{Uri.EscapeDataString(deviceDto.Serial)}/lastLocation", cancellationToken);
-        return result.LastLocation?.MapToPositionVm(deviceDto);
+        return result.LastLocation?.MapToPositionVm(deviceDto, zone);
     }
 }

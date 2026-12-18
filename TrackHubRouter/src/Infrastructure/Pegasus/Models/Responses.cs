@@ -59,4 +59,5 @@ internal sealed record RawEvent(
     bool? Io_ign,
     double? Dev_dist,
     double? Dev_ign,
-    double? Temp);
+    double? Temp,
+    int? Code = null);

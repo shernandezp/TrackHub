@@ -37,7 +37,7 @@ public class PositionMapperTests
 
     private static Message CreateMessage()
         => new(
-            Ident: 1201,
+            Ident: "1201",
             Device_id: 1201,
             Channel_id: 55,
             Timestamp: UnixTimestamp,

@@ -14,6 +14,7 @@
 //
 
 using Common.Domain.Extensions;
+using Common.Domain.Helpers;
 
 namespace TrackHub.Router.Infrastructure.Flespi.Mappers;
 
@@ -39,7 +40,9 @@ internal static class PositionMapper
             null,
             new AttributesVm
             {
-                Satellites = message.Position_satellites
+                Satellites = message.Position_satellites,
+                Ignition = message.Engine_ignition_status,
+                Mileage = message.Vehicle_mileage * Units.MetersPerKilometer // flespi documents vehicle.mileage in km
             }
         );
 

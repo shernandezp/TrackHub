@@ -68,6 +68,9 @@ const PROVIDER_FIELD_NAMES: Record<string, Partial<Record<CredentialField | 'uri
   Webfleet: { key: 'credential.providers.Webfleet.key', key2: 'credential.providers.Webfleet.key2' },
   RedGps: { key: 'credential.providers.RedGps.key' },
   Plaspy: { key: 'credential.providers.Plaspy.key' },
+  Samsara: { key: 'credential.providers.Samsara.key' },
+  Wialon: { key: 'credential.providers.Wialon.key' },
+  Flespi: { key: 'credential.providers.Flespi.key' },
 };
 
 interface CredentialFormDialogProps {

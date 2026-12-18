@@ -14,6 +14,7 @@
 //
 
 using TrackHub.Router.Domain.Extensions;
+using TrackHub.Router.Domain.Helpers;
 using TrackHub.Router.Domain.Interfaces;
 using TrackHub.Router.Domain.Interfaces.Manager;
 using TrackHub.Router.Domain.Interfaces.Operator;
@@ -29,7 +30,7 @@ public sealed class PositionReader(
     : PegasusReaderBase(httpClientFactory, httpClientService, credentialWriter, sessionStore), IPositionReader
 {
     internal const int MaxEventsPerRequest = 200_000;
-    private const string RawdataFields = "lat,lon,al,mph,head,sv,io_ign,dev_dist,dev_ign,temp,valid_position";
+    private const string RawdataFields = "lat,lon,al,mph,head,sv,io_ign,dev_dist,dev_ign,temp,valid_position,code";
 
     public async Task<PositionVm> GetDevicePositionAsync(DeviceTransporterVm deviceDto, CancellationToken cancellationToken)
     {
@@ -46,37 +47,20 @@ public sealed class PositionReader(
         return vehicles.MapToPositionVm(devicesDictionary).Distinct();
     }
 
+    // Rawdata stops at 200,000 events per request, so a window that reaches the cap is halved and read again.
+    // The halves share their boundary second; Distinct drops the overlap.
     public async Task<IEnumerable<PositionVm>> GetPositionAsync(DateTimeOffset from, DateTimeOffset to, DeviceTransporterVm deviceDto, CancellationToken cancellationToken)
     {
-        var positions = new List<PositionVm>();
-        await ReadRangeAsync(from.ToUnixTimeSeconds(), to.ToUnixTimeSeconds(), deviceDto, positions, cancellationToken);
-        return positions
+        var events = await WindowBisection.ReadAsync<RawEvent>(from, to, TimeSpan.FromSeconds(1), async (start, end) =>
+        {
+            var page = (await GetAsync<RawdataResponse>(
+                $"rawdata?vehicles={deviceDto.Identifier}&from={PositionMapper.FormatUtc(start)}&to={PositionMapper.FormatUtc(end)}"
+                + $"&fields={RawdataFields}&filter=valid_position",
+                cancellationToken))?.Events ?? [];
+            return page.Count < MaxEventsPerRequest ? page : null;
+        });
+        return events.MapToPositionVm(deviceDto)
             .Where(position => position.DeviceDateTime >= from && position.DeviceDateTime <= to)
             .Distinct();
-    }
-
-    // Rawdata stops at 200,000 events per request, so a window that reaches the cap may be truncated:
-    // it is halved and read again. The halves share their boundary second; Distinct drops the overlap.
-    private async Task ReadRangeAsync(long fromSeconds, long toSeconds, DeviceTransporterVm deviceDto, List<PositionVm> positions, CancellationToken cancellationToken)
-    {
-        var url = $"rawdata?vehicles={deviceDto.Identifier}"
-            + $"&from={PositionMapper.FormatUtc(DateTimeOffset.FromUnixTimeSeconds(fromSeconds))}"
-            + $"&to={PositionMapper.FormatUtc(DateTimeOffset.FromUnixTimeSeconds(toSeconds))}"
-            + $"&fields={RawdataFields}&filter=valid_position";
-        var events = (await GetAsync<RawdataResponse>(url, cancellationToken))?.Events ?? [];
-        if (events.Count < MaxEventsPerRequest)
-        {
-            positions.AddRange(events.MapToPositionVm(deviceDto));
-            return;
-        }
-
-        if (toSeconds - fromSeconds <= 1)
-        {
-            throw new InvalidOperationException($"Pegasus vehicle {deviceDto.Identifier} reported more than {MaxEventsPerRequest} events within one second.");
-        }
-
-        var middle = fromSeconds + (toSeconds - fromSeconds) / 2;
-        await ReadRangeAsync(fromSeconds, middle, deviceDto, positions, cancellationToken);
-        await ReadRangeAsync(middle, toSeconds, deviceDto, positions, cancellationToken);
     }
 }

@@ -14,6 +14,7 @@
 //
 
 using Common.Domain.Extensions;
+using Common.Domain.Helpers;
 
 namespace TrackHub.Router.Infrastructure.Wialon.Mappers;
 
@@ -40,10 +41,20 @@ internal static class PositionMapper
             null,
             new AttributesVm
             {
-                Satellites = position?.Sc
+                Satellites = position?.Sc,
+                Mileage = MileageMeters(unit)
             }
         );
     }
+
+    // Wialon documents cnm in km or miles by the unit's measure units; a message's p.odo is a device
+    // parameter with no defined unit, so history carries no mileage.
+    private static double? MileageMeters(Unit unit) => unit.Mu switch
+    {
+        0 or 3 => unit.Cnm * Units.MetersPerKilometer,
+        1 or 2 => unit.Cnm * Units.MetersPerMile,
+        _ => null
+    };
 
     public static PositionVm MapToPositionVm(this Message message, DeviceTransporterVm deviceDto)
     {
@@ -66,8 +77,7 @@ internal static class PositionMapper
             null,
             new AttributesVm
             {
-                Satellites = position?.Sc,
-                Mileage = message.P?.Odo
+                Satellites = position?.Sc
             }
         );
     }

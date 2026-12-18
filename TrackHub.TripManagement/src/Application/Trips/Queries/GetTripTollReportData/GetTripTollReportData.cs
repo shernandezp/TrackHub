@@ -14,6 +14,7 @@
 //
 
 using Common.Application.Interfaces;
+using Common.Application.Paging;
 using TrackHub.TripManagement.Application.Common;
 
 namespace TrackHub.TripManagement.Application.Trips.Queries.GetTripTollReportData;
@@ -48,7 +49,7 @@ public sealed class GetTripTollReportDataQueryHandler(
     public async Task<TripTollReportPageVm> Handle(GetTripTollReportDataQuery request, CancellationToken cancellationToken)
     {
         var scopeUserId = await TripVisibility.ResolveReportScopeAsync(user, userReader, request.AccountId, cancellationToken);
-        var (skip, take) = ReportPaging.Clamp(request.Skip, request.Take);
+        var (skip, take) = PageRequest.ClampReportFeed(request.Skip, request.Take);
 
         return await reader.GetTripTollReportRowsAsync(
             request.AccountId, scopeUserId, request.From, request.To,
@@ -63,6 +64,6 @@ public sealed class GetTripTollReportDataValidator : AbstractValidator<GetTripTo
         RuleFor(v => v.AccountId).NotEmpty();
         RuleFor(v => v.To).GreaterThanOrEqualTo(v => v.From);
         RuleFor(v => v.Skip).GreaterThanOrEqualTo(0).When(v => v.Skip.HasValue);
-        RuleFor(v => v.Take).InclusiveBetween(1, ReportPaging.MaxPageSize).When(v => v.Take.HasValue);
+        RuleFor(v => v.Take).InclusiveBetween(1, ReportFeeds.PageSize).When(v => v.Take.HasValue);
     }
 }

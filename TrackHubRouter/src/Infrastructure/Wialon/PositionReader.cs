@@ -29,7 +29,8 @@ public sealed class PositionReader(
     // Wialon search flags
     private const int FlagBasicInfo = 1;       // Basic unit info (id, name)
     private const int FlagPosition = 1024;     // Last position data
-    private const int FlagsWithPosition = FlagBasicInfo | FlagPosition; // Combined flags (1025)
+    private const int FlagCounters = 8192;     // Mileage counter (cnm)
+    private const int FlagsWithPosition = FlagBasicInfo | FlagPosition | FlagCounters;
 
     // Message flags for historical data
     private const int MessageFlagPosition = 1;      // Messages with position

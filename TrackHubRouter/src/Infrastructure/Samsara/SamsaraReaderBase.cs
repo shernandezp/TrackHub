@@ -38,7 +38,7 @@ public class SamsaraReaderBase
     {
         var httpClient = _httpClientFactory.CreateClientAsync(credential, cancellationToken);
         httpClient.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-        httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", credential.Token);
+        httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", credential.Key);
         HttpClientService.Init(httpClient, $"{ProtocolType.Samsara}");
         return Task.CompletedTask;
     }

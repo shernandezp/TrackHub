@@ -14,14 +14,13 @@
 //
 
 using System.Globalization;
+using Common.Domain.Helpers;
 using TrackHub.Router.Domain.Helpers;
 
 namespace TrackHub.Router.Infrastructure.Tracksolid.Mappers;
 
 internal static class PositionMapper
 {
-    private const double MetersPerKilometer = 1000;
-
     public static DateTimeOffset? ParseUtc(string? value)
         => DateTimeOffset.TryParseExact(value, TracksolidReaderBase.TimestampFormat, CultureInfo.InvariantCulture,
             DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var parsed)
@@ -65,7 +64,7 @@ internal static class PositionMapper
             {
                 Ignition = ParseIgnition(location.AccStatus),
                 Satellites = (int?)location.GpsNum,
-                Mileage = location.CurrentMileage * MetersPerKilometer,
+                Mileage = location.CurrentMileage * Units.MetersPerKilometer,
                 Temperature = location.Temperature
             }
         );

@@ -111,7 +111,15 @@ public static class GraphQLClientServiceCollectionExtensions
                 });
                 break;
             case GraphQLClientResilience.WithRetry:
-                builder.AddStandardResilienceHandler(options => ApplyTimeout(options, timeoutSeconds));
+                builder.AddStandardResilienceHandler(options =>
+                {
+                    // A 429 is the server's quota answer, not a transient fault; waiting out its Retry-After
+                    // inside one request would turn a prompt refusal into the caller's timeout.
+                    options.Retry.ShouldHandle = static args => ValueTask.FromResult(
+                        args.Outcome.Result?.StatusCode != System.Net.HttpStatusCode.TooManyRequests
+                        && HttpClientResiliencePredicates.IsTransient(args.Outcome));
+                    ApplyTimeout(options, timeoutSeconds);
+                });
                 break;
         }
 

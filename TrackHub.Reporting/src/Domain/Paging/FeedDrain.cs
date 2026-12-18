@@ -14,6 +14,7 @@
 //
 
 using TrackHub.Reporting.Domain.Exceptions;
+using static Common.Domain.Constants.ReportFeeds;
 
 namespace TrackHub.Reporting.Domain.Paging;
 
@@ -25,9 +26,6 @@ namespace TrackHub.Reporting.Domain.Paging;
 /// </summary>
 public static class FeedDrain
 {
-    public const int PageSize = 500;
-    public const int MaxRows = 100_000;
-
     private static readonly AsyncLocal<PreviewWindow?> Preview = new();
 
     /// <summary>

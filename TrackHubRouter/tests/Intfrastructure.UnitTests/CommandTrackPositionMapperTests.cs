@@ -106,7 +106,7 @@ public class PositionMapperTests
             Assert.That(result.Country, Is.EqualTo("Colombia"));
             Assert.That(result.Attributes!.Value.Ignition, Is.True);
             Assert.That(result.Attributes!.Value.Satellites, Is.EqualTo(11));
-            Assert.That(result.Attributes!.Value.Mileage, Is.EqualTo(154320.75));
+            Assert.That(result.Attributes!.Value.Mileage, Is.EqualTo(154_320_750d).Within(1e-6));
             Assert.That(result.Attributes!.Value.Temperature, Is.EqualTo(-4.5));
         }
     }
@@ -130,7 +130,7 @@ public class PositionMapperTests
             // DistanceToAddress of 0 leaves the address untouched.
             Assert.That(result.Address, Is.EqualTo("Calle 100"));
             Assert.That(result.Attributes!.Value.Hourmeter, Is.EqualTo(8123.25));
-            Assert.That(result.Attributes!.Value.Mileage, Is.EqualTo(154320.75));
+            Assert.That(result.Attributes!.Value.Mileage, Is.EqualTo(154_320_750d).Within(1e-6));
         }
     }
 

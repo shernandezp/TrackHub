@@ -4,23 +4,23 @@
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
   <ItemGroup>
-    <PackageVersion Include="AWSSDK.S3" Version="4.1.4.2" />
+    <PackageVersion Include="AWSSDK.S3" Version="4.1.100.1" />
     <PackageVersion Include="Ardalis.GuardClauses" Version="6.0.0" />
     <PackageVersion Include="Azure.Storage.Blobs" Version="12.30.2" />
     <PackageVersion Include="BCrypt.Net-Next" Version="4.2.1" />
     <PackageVersion Include="ClosedXML" Version="0.105.1" />
     <PackageVersion Include="Common.Mediator" Version="0.0.1" />
-    <PackageVersion Include="FluentAssertions" Version="8.11.0" />
+    <PackageVersion Include="FluentAssertions" Version="8.12.0" />
     <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
     <PackageVersion Include="FluentValidation" Version="12.2.0" />
-    <PackageVersion Include="Geotab.Checkmate.ObjectModel" Version="11.155.0" />
+    <PackageVersion Include="Geotab.Checkmate.ObjectModel" Version="11.157.0" />
     <PackageVersion Include="GraphQL.Client.Serializer.SystemTextJson" Version="6.1.0" />
     <PackageVersion Include="GraphQL.Client" Version="6.1.0" />
-    <PackageVersion Include="HotChocolate.AspNetCore.Authorization" Version="16.8.1" />
-    <PackageVersion Include="HotChocolate.AspNetCore" Version="16.8.1" />
-    <PackageVersion Include="HotChocolate.Execution.Abstractions" Version="16.8.1" />
-    <PackageVersion Include="HotChocolate" Version="16.8.1" />
-    <PackageVersion Include="MailKit" Version="5.1.0" />
+    <PackageVersion Include="HotChocolate.AspNetCore.Authorization" Version="16.8.2" />
+    <PackageVersion Include="HotChocolate.AspNetCore" Version="16.8.2" />
+    <PackageVersion Include="HotChocolate.Execution.Abstractions" Version="16.8.2" />
+    <PackageVersion Include="HotChocolate" Version="16.8.2" />
+    <PackageVersion Include="MailKit" Version="5.1.1" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.1" />
     <PackageVersion Include="Microsoft.AspNetCore.Diagnostics.EntityFrameworkCore" Version="11.0.1" />
     <PackageVersion Include="Microsoft.AspNetCore.HeaderPropagation" Version="11.0.1" />
@@ -41,7 +41,7 @@
     <PackageVersion Include="Microsoft.Extensions.Http" Version="11.0.1" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="Moq" Version="4.21.0" />
-    <PackageVersion Include="NUnit.Analyzers" Version="4.15.0" />
+    <PackageVersion Include="NUnit.Analyzers" Version="4.16.0" />
     <PackageVersion Include="NUnit3TestAdapter" Version="6.4.0" />
     <PackageVersion Include="NUnit" Version="5.0.0" />
     <PackageVersion Include="NetTopologySuite" Version="2.6.0" />
@@ -52,8 +52,8 @@
     <PackageVersion Include="OpenIddict.EntityFrameworkCore" Version="7.10.1" />
     <PackageVersion Include="OpenIddict.Quartz" Version="7.10.1" />
     <PackageVersion Include="OpenIddict.Server" Version="7.10.1" />
-    <PackageVersion Include="Quartz.Extensions.Hosting" Version="4.9.2" />
-    <PackageVersion Include="Scalar.AspNetCore" Version="3.4.4" />
+    <PackageVersion Include="Quartz.Extensions.Hosting" Version="4.10.0" />
+    <PackageVersion Include="Scalar.AspNetCore" Version="3.5.2" />
     <PackageVersion Include="SkiaSharp" Version="4.159.0" />
     <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.159.0" />
     <PackageVersion Include="Serilog.AspNetCore" Version="11.0.1" />

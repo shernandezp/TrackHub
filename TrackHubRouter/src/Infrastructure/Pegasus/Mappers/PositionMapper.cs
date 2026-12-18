@@ -14,13 +14,12 @@
 //
 
 using System.Globalization;
+using Common.Domain.Helpers;
 
 namespace TrackHub.Router.Infrastructure.Pegasus.Mappers;
 
 internal static class PositionMapper
 {
-    private const double KmhPerMph = 1.609344;
-    private const double SecondsPerHour = 3600;
     private const string RawdataTimeFormat = "yyyy-MM-ddTHH:mm:ss";
 
     public static DateTimeOffset FromEpochSeconds(double seconds)
@@ -33,9 +32,9 @@ internal static class PositionMapper
     public static string FormatUtc(DateTimeOffset instant)
         => instant.UtcDateTime.ToString(RawdataTimeFormat, CultureInfo.InvariantCulture);
 
-    public static double ToKmh(double? mph) => (mph ?? 0) * KmhPerMph;
+    public static double ToKmh(double? mph) => (mph ?? 0) * Units.KilometersPerMile;
 
-    public static double? ToHours(double? seconds) => seconds / SecondsPerHour;
+    public static double? ToHours(double? seconds) => seconds / Units.SecondsPerHour;
 
     public static PositionVm MapToPositionVm(this DeviceLatest latest, LatestLocation location, DeviceTransporterVm deviceDto)
         => new(
@@ -57,7 +56,7 @@ internal static class PositionMapper
             new AttributesVm
             {
                 Ignition = latest.Ios?.Io_ign,
-                Mileage = latest.Counters?.Dev_dist,
+                Mileage = latest.Counters?.Dev_dist, // metres: Pegasus's default unit, no unit parameter is sent
                 Hourmeter = ToHours(latest.Counters?.Dev_ign)
             });
 
@@ -85,7 +84,7 @@ internal static class PositionMapper
             rawEvent.System_time is { } systemTime ? ParseUtc(systemTime) : null,
             ToKmh(rawEvent.Mph),
             rawEvent.Head,
-            null,
+            rawEvent.Code,
             null,
             null,
             null,
@@ -94,7 +93,7 @@ internal static class PositionMapper
             {
                 Ignition = rawEvent.Io_ign,
                 Satellites = rawEvent.Sv,
-                Mileage = rawEvent.Dev_dist,
+                Mileage = rawEvent.Dev_dist, // metres: Pegasus's default unit, no unit parameter is sent
                 Hourmeter = ToHours(rawEvent.Dev_ign),
                 Temperature = rawEvent.Temp
             });

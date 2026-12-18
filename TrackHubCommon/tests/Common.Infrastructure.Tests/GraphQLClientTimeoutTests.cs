@@ -1,3 +1,4 @@
+using System.Net;
 using FluentAssertions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -43,6 +44,44 @@ public class GraphQLClientTimeoutTests
         options.TotalRequestTimeout.Timeout.Should().BeGreaterThan(options.AttemptTimeout.Timeout);
         options.CircuitBreaker.SamplingDuration.Should().BeGreaterThanOrEqualTo(options.AttemptTimeout.Timeout * 2);
     }
+
+    private sealed class CountingHandler(HttpStatusCode status) : HttpMessageHandler
+    {
+        public int Calls { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Calls++;
+            var response = new HttpResponseMessage(status);
+            response.Headers.RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(TimeSpan.FromSeconds(1));
+            return Task.FromResult(response);
+        }
+    }
+
+    private static async Task<int> CallsFor(HttpStatusCode status)
+    {
+        var handler = new CountingHandler(status);
+        var services = new ServiceCollection();
+        services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
+        services.AddLogging();
+        services.AddGraphQLClient(ClientName, propagateHeaders: true, GraphQLClientResilience.WithRetry, 5)
+            .ConfigurePrimaryHttpMessageHandler(() => handler);
+        await using var provider = services.BuildServiceProvider();
+        provider.GetRequiredService<Microsoft.AspNetCore.HeaderPropagation.HeaderPropagationValues>().Headers =
+            new Dictionary<string, Microsoft.Extensions.Primitives.StringValues>(StringComparer.OrdinalIgnoreCase);
+
+        using var response = await provider.GetRequiredService<IHttpClientFactory>().CreateClient(ClientName).GetAsync("http://producer.test/graphql");
+        response.StatusCode.Should().Be(status);
+        return handler.Calls;
+    }
+
+    [Fact]
+    public async Task ARetryingClient_AnswersA429AtOnce_InsteadOfWaitingOutItsRetryAfter()
+        => (await CallsFor(HttpStatusCode.TooManyRequests)).Should().Be(1);
+
+    [Fact]
+    public async Task ARetryingClient_StillRetriesATransientServerFault()
+        => (await CallsFor(HttpStatusCode.ServiceUnavailable)).Should().BeGreaterThan(1);
 
     [Fact]
     public void DefaultTimeout_IsAlsoApplied_NotLeftAtTheStandardTenSeconds()

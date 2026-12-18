@@ -23,5 +23,7 @@ internal readonly record struct Unit(
     string Nm,       // name
     int Cls,         // class (should be 2 for units)
     string? Uid,     // unique id
-    Position? Pos    // last position
+    Position? Pos,   // last position
+    int? Mu = null,  // measure units: 0 si, 1 us, 2 imperial, 3 metric with gallons
+    double? Cnm = null // mileage counter, km or miles by Mu
 );
