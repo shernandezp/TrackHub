@@ -34,4 +34,7 @@ public sealed class ProviderDescriptor : IProviderDescriptor
         | ProviderCapability.PositionHistory
         | ProviderCapability.DeviceCatalog
         | ProviderCapability.ConnectivityPing;
+
+    // The API token is the only credential.
+    public ProviderCredentialField CredentialFields => ProviderCredentialField.Key;
 }

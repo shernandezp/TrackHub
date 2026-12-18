@@ -80,37 +80,18 @@ public sealed class PositionReader(
     /// </summary>
     public async Task<IEnumerable<PositionVm>> GetPositionAsync(DateTimeOffset from, DateTimeOffset to, DeviceTransporterVm deviceDto, CancellationToken cancellationToken)
     {
-        var allPositions = new List<PositionVm>();
-        var beginTime = from.ToUnixTimeSeconds();
+        // The body code is checked and the next page starts at the last record's second, as documented.
         var endTime = to.ToUnixTimeSeconds();
-
-        while (true)
+        return await CursorPaging.ReadAsync(from, async start =>
         {
-            var page = beginTime;
-            var result = await WithReauthenticationAsync(
+            var result = await ReadCheckedAsync(
                 () => HttpClientService.GetAsync<PlaybackResponse>(
-                    $"{BaseUrl}/api/playback?access_token={AccessToken}&imei={deviceDto.Serial}&begintime={page}&endtime={endTime}",
+                    $"{BaseUrl}/api/playback?access_token={AccessToken}&imei={deviceDto.Serial}&begintime={start.ToUnixTimeSeconds()}&endtime={endTime}",
                     cancellationToken: cancellationToken),
                 cancellationToken);
-
-            if (result?.Record is null || string.IsNullOrEmpty(result.Record))
-            {
-                break;
-            }
-
-            var positions = ParsePlaybackRecord(result.Record, deviceDto);
-            allPositions.AddRange(positions);
-
-            if (positions.Count < PlaybackPageSize)
-            {
-                break;
-            }
-
-            var lastPosition = positions[^1];
-            beginTime = lastPosition.DeviceDateTime.ToUnixTimeSeconds() + 1;
-        }
-
-        return allPositions;
+            IReadOnlyList<PositionVm> positions = result?.Record is { Length: > 0 } record ? ParsePlaybackRecord(record, deviceDto) : [];
+            return (positions, positions.Count == PlaybackPageSize);
+        }, position => position.DeviceDateTime, position => position);
     }
 
     /// <summary>

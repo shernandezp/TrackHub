@@ -31,6 +31,8 @@ public class WialonReaderBase
 {
     // Wialon "invalid session" error code; any other non-zero error is a real API failure.
     private const long InvalidSessionError = 1;
+    // 1001 "No messages for selected interval" is an empty answer, not a failure.
+    private const long NoMessagesError = 1001;
     private const string SessionScope = "wialon-session";
 
     // Wialon's default session inactivity timeout is 5 minutes; slide safely below it.
@@ -75,7 +77,7 @@ public class WialonReaderBase
     private async Task<ProviderSessionGrant> LoginAsync(CancellationToken cancellationToken)
     {
         var loginUrl = $"{_baseUrl}/wialon/ajax.html?svc=token/login";
-        var loginParams = new { token = _credential.Token };
+        var loginParams = new { token = _credential.Key };
         using var content = new FormUrlEncodedContent(new Dictionary<string, string>
         {
             { "params", JsonSerializer.Serialize(loginParams) }
@@ -101,7 +103,7 @@ public class WialonReaderBase
         where T : class, IWialonResponse
     {
         var result = await PostRawAsync<T>(svc, parameters, cancellationToken);
-        if (result?.Error is not { } error)
+        if (result?.Error is not { } error || error == NoMessagesError)
         {
             return result;
         }
@@ -114,7 +116,7 @@ public class WialonReaderBase
         _sid = await _sessionStore.AcquireAsync(SessionScope, _credential, _sid, LoginAsync, cancellationToken);
 
         result = await PostRawAsync<T>(svc, parameters, cancellationToken);
-        return result?.Error is { } retryError
+        return result?.Error is { } retryError && retryError != NoMessagesError
             ? throw new InvalidOperationException($"Wialon API error {retryError} calling '{svc}' after re-login")
             : result;
     }

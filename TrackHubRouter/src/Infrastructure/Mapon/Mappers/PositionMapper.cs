@@ -44,7 +44,7 @@ internal static class PositionMapper
                 new AttributesVm(
                     unit.Ignition?.Value,
                     null,
-                    unit.Mileage,
+                    unit.Mileage, // undocumented; read as metres like Mapon's odometer input
                     null,
                     null))
             : null;

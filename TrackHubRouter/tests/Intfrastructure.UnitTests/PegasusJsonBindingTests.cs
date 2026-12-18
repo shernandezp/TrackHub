@@ -243,6 +243,7 @@ public class JsonBindingTests
             Assert.That(position.ServerDateTime, Is.EqualTo(new DateTimeOffset(2018, 9, 30, 14, 14, 49, TimeSpan.Zero).AddTicks(7603050)));
             Assert.That(position.Attributes!.Value.Satellites, Is.EqualTo(7));
             Assert.That(position.Attributes!.Value.Ignition, Is.Null);
+            Assert.That(position.EventId, Is.EqualTo(47));
         }
     }
 }

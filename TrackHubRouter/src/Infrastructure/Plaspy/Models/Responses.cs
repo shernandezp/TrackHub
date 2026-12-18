@@ -41,3 +41,8 @@ internal sealed record Location(
     double? Course,
     double? Temperature,
     double? Milleage);
+
+// The API user's profile zone, readable by an administrator credential only.
+internal sealed record UsersResponse(bool? Success, string? Error, IReadOnlyList<User>? Users) : IPlaspyResponse;
+
+internal sealed record User(string? Email, string? TimeZone);

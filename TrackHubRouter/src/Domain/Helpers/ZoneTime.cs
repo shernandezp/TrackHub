@@ -13,18 +13,12 @@
 //  limitations under the License.
 //
 
-namespace TrackHub.TripManagement.Application.Common;
+using Common.Domain.Helpers;
 
-/// <summary>
-/// The one page-size policy every export feed shares. Reporting drains at 500 a page and the
-/// governed limits assume that ceiling, so a per-query literal would drift the moment one feed was
-/// edited in isolation.
-/// </summary>
-public static class ReportPaging
+namespace TrackHub.Router.Domain.Helpers;
+
+public static class ZoneTime
 {
-    public const int DefaultPageSize = 500;
-    public const int MaxPageSize = 500;
-
-    public static (int Skip, int Take) Clamp(int? skip, int? take)
-        => (Math.Max(skip ?? 0, 0), Math.Clamp(take ?? DefaultPageSize, 1, MaxPageSize));
+    public static DateTimeOffset FromWallClock(DateTime wallClock, TimeZoneInfo zone)
+        => FixedOffsetTime.FromWallClock(wallClock, zone.GetUtcOffset(wallClock));
 }

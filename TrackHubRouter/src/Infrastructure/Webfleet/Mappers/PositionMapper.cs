@@ -13,13 +13,14 @@
 //  limitations under the License.
 //
 
+using Common.Domain.Helpers;
+
 namespace TrackHub.Router.Infrastructure.Webfleet.Mappers;
 
 internal static class PositionMapper
 {
     private const double MicrodegreesPerDegree = 1_000_000d;
     private const double MetersPerOdometerUnit = 100d;
-    private const double SecondsPerHour = 3600d;
 
     public static bool HasPosition(this ObjectReport report)
         => report is { Pos_time: not null, Latitude_mdeg: not null, Longitude_mdeg: not null };
@@ -48,7 +49,7 @@ internal static class PositionMapper
             {
                 Ignition = report.Ignition switch { 1 => true, 0 => false, _ => null },
                 Mileage = report.Odometer_long ?? report.Odometer * MetersPerOdometerUnit,
-                Hourmeter = report.Engine_operation_time / SecondsPerHour
+                Hourmeter = report.Engine_operation_time / Units.SecondsPerHour
             }
         );
 

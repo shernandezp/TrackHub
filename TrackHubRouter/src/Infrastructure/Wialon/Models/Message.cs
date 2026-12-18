@@ -35,10 +35,9 @@ internal readonly record struct Message(
 );
 
 /// <summary>
-/// Odo = odometer, Pwr_ext = external power, Hdop = hdop
+/// Pwr_ext = external power, Hdop = hdop
 /// </summary>
 internal readonly record struct MessageParams(
-    double? Odo,         // odometer
     double? Pwr_ext,     // external power
     double? Hdop         // hdop
 );

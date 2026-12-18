@@ -36,7 +36,13 @@ internal sealed record TrackResponse(
 internal sealed record PlaybackResponse(
     int Code,
     string? Record
-);
+) : IProtrackResponse;
+
+// Protrack reports errors in the body code with HTTP 200.
+internal interface IProtrackResponse
+{
+    int Code { get; }
+}
 
 internal sealed record DeviceListResponse(
     int Code,

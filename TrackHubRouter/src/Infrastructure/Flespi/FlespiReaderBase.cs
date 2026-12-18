@@ -37,7 +37,7 @@ public class FlespiReaderBase
     {
         var httpClient = _httpClientFactory.CreateClientAsync(credential, cancellationToken);
         httpClient.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-        httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("FlespiToken", credential.Token);
+        httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("FlespiToken", credential.Key);
         HttpClientService.Init(httpClient, "Flespi");
         return Task.CompletedTask;
     }

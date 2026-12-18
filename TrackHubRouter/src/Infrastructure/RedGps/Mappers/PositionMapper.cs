@@ -92,7 +92,7 @@ internal static class PositionMapper
             {
                 Ignition = ParseIgnition(unit.Ignition),
                 Satellites = (int?)unit.Satellites,
-                Mileage = unit.Odometer
+                Mileage = unit.Odometer // metres, per the RedGPS docs
             }
         );
 
@@ -117,7 +117,7 @@ internal static class PositionMapper
             {
                 Ignition = ParseIgnition(point.Ignicion),
                 Satellites = (int?)point.Satelites,
-                Mileage = point.Odometro
+                Mileage = point.Odometro // metres, per the RedGPS docs
             }
         );
 

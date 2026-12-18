@@ -122,7 +122,7 @@ public class JsonBindingTests
             """;
 
         var response = json.Deserialize<LastLocationResponse>()!;
-        var position = response.LastLocation!.MapToPositionVm(Device);
+        var position = response.LastLocation!.MapToPositionVm(Device, TimeZoneInfo.Utc);
 
         Assert.That(response.Success, Is.True);
         Assert.That(position.DeviceDateTime, Is.EqualTo(new DateTimeOffset(2024, 6, 2, 8, 48, 25, 9, TimeSpan.Zero)));
@@ -170,13 +170,13 @@ public class JsonBindingTests
             }
             """;
 
-        var position = json.Deserialize<LocationsResponse>()!.Locations!.Single().MapToPositionVm(Device);
+        var position = json.Deserialize<LocationsResponse>()!.Locations!.Single().MapToPositionVm(Device, TimeZoneInfo.Utc);
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(position.Latitude, Is.EqualTo(40.712776));
             Assert.That(position.Longitude, Is.EqualTo(-74.005974));
-            Assert.That(position.Speed, Is.EqualTo(60.5));
+            Assert.That(position.Speed, Is.EqualTo(217.8).Within(1e-9));
             Assert.That(position.Course, Is.EqualTo(180));
             Assert.That(position.DeviceDateTime, Is.EqualTo(new DateTimeOffset(2024, 6, 1, 12, 0, 0, TimeSpan.Zero)));
             Assert.That(position.Attributes!.Value.Temperature, Is.EqualTo(22.5));

@@ -104,6 +104,7 @@ public class ProviderSyncTests : TestsContext
         ProtocolType.Plaspy when path.EndsWith("/api/Auth/Token") => """{"success":true,"token":"token"}""",
         ProtocolType.Plaspy when path.EndsWith("/api/devices") => """{"success":true,"devices":[]}""",
         ProtocolType.Plaspy when path.EndsWith("/lastLocation") => """{"success":true}""",
+        ProtocolType.Plaspy when path.EndsWith("/api/users") => """{"users":[]}""",
         ProtocolType.Protrack when path.EndsWith("/api/authorization") => """{"code":0,"record":{"access_token":"token","expires_in":7200}}""",
         ProtocolType.Protrack when path.EndsWith("/api/device/list") || path.EndsWith("/api/track") => """{"code":0,"record":[]}""",
         ProtocolType.RedGps when path.EndsWith("/gettoken") => """{"status":200,"data":"token"}""",

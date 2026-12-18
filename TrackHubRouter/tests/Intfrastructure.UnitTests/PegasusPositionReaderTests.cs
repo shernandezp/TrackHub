@@ -129,7 +129,7 @@ public class PositionReaderTests : PositionReaderTestsBase<PositionReader>
         Assert.That(positions.Select(p => p.DeviceDateTime), Is.EqualTo(new[] { from, from.AddMinutes(30) }));
         Assert.That(_requestedUrls.Single(), Is.EqualTo(
             "rawdata?vehicles=7&from=2026-03-01T10:00:00&to=2026-03-01T11:00:00"
-            + "&fields=lat,lon,al,mph,head,sv,io_ign,dev_dist,dev_ign,temp,valid_position&filter=valid_position"));
+            + "&fields=lat,lon,al,mph,head,sv,io_ign,dev_dist,dev_ign,temp,valid_position,code&filter=valid_position"));
     }
 
     [Test]

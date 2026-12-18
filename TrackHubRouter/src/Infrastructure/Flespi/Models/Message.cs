@@ -13,18 +13,23 @@
 //  limitations under the License.
 //
 
+using System.Text.Json.Serialization;
+
 namespace TrackHub.Router.Infrastructure.Flespi.Models;
 
 /// <summary>Timestamp is Unix seconds.</summary>
+// Flespi parameters are dot-separated names and ident is a string.
 internal readonly record struct Message(
-    long? Ident,
-    long? Device_id,
-    long? Channel_id,
-    double? Timestamp,
-    double? Position_latitude,
-    double? Position_longitude,
-    double? Position_altitude,
-    double? Position_speed,
-    int? Position_direction,
-    int? Position_satellites
+    [property: JsonPropertyName("ident")] string? Ident,
+    [property: JsonPropertyName("device.id")] long? Device_id,
+    [property: JsonPropertyName("channel.id")] long? Channel_id,
+    [property: JsonPropertyName("timestamp")] double? Timestamp,
+    [property: JsonPropertyName("position.latitude")] double? Position_latitude,
+    [property: JsonPropertyName("position.longitude")] double? Position_longitude,
+    [property: JsonPropertyName("position.altitude")] double? Position_altitude,
+    [property: JsonPropertyName("position.speed")] double? Position_speed,
+    [property: JsonPropertyName("position.direction")] int? Position_direction,
+    [property: JsonPropertyName("position.satellites")] int? Position_satellites,
+    [property: JsonPropertyName("engine.ignition.status")] bool? Engine_ignition_status = null,
+    [property: JsonPropertyName("vehicle.mileage")] double? Vehicle_mileage = null
 );

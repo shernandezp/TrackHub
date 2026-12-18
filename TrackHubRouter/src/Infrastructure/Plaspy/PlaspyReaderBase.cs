@@ -13,9 +13,11 @@
 //  limitations under the License.
 //
 
+using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Headers;
 using Common.Domain.Enums;
+using Common.Domain.Time;
 using TrackHub.Router.Domain.Interfaces;
 using TrackHub.Router.Domain.Interfaces.Manager;
 using TrackHub.Router.Infrastructure.Plaspy.Helpers;
@@ -86,6 +88,37 @@ public class PlaspyReaderBase
         return result is null or { Success: false }
             ? throw new InvalidOperationException($"Plaspy API error calling '{url}': {result?.Error ?? "empty response"}")
             : result;
+    }
+
+    // Location times are wall-clock times in the API user's profile zone. Only an administrator can read
+    // it; a refusal (403, or success:false) falls back to UTC, cached briefly so a transient refusal heals. Network
+    // failures propagate, like the read they precede.
+    private static readonly ConcurrentDictionary<(Guid CredentialId, string Username), (TimeZoneInfo Zone, DateTimeOffset Until)> UserZones = new();
+    private static readonly TimeSpan UserZoneTtl = TimeSpan.FromDays(1);
+    private static readonly TimeSpan FallbackZoneTtl = TimeSpan.FromHours(1);
+
+    private protected async Task<TimeZoneInfo> UserZoneAsync(CancellationToken cancellationToken)
+    {
+        var key = (_credential.CredentialId, _credential.Username);
+        if (UserZones.TryGetValue(key, out var cached) && cached.Until > DateTimeOffset.UtcNow)
+        {
+            return cached.Zone;
+        }
+
+        try
+        {
+            var users = await GetAsync<UsersResponse>("api/users", cancellationToken);
+            var zone = AccountTimeZone.For(users.Users?
+                .FirstOrDefault(user => string.Equals(user.Email, _credential.Username, StringComparison.OrdinalIgnoreCase))?.TimeZone).Zone;
+            UserZones[key] = (zone, DateTimeOffset.UtcNow + UserZoneTtl);
+            return zone;
+        }
+        catch (Exception exception) when (exception is InvalidOperationException
+            or HttpRequestException { StatusCode: HttpStatusCode.Forbidden })
+        {
+            UserZones[key] = (TimeZoneInfo.Utc, DateTimeOffset.UtcNow + FallbackZoneTtl);
+            return TimeZoneInfo.Utc;
+        }
     }
 
     private static Dictionary<string, string> Bearer(string token) => new() { ["Authorization"] = $"Bearer {token}" };

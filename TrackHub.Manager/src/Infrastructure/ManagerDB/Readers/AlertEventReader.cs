@@ -48,25 +48,143 @@ public sealed class AlertEventReader(IApplicationDbContext context, ICurrentPrin
             .Select(g => new AlertSeverityCountVm(g.Key, g.Count()))
             .ToListAsync(cancellationToken);
 
-    // The unit or operator an alert is about, by name, so the list never shows a bare id.
+    // The resource every alert is about, by name, so the list never shows a bare id. Manager's own records are
+    // named from their tables, which stay current after a rename; resources other modules own are named from the
+    // payload their producer wrote, which carries the display names it had at hand.
     private async Task<IReadOnlyCollection<AlertEventVm>> WithResourceNamesAsync(List<AlertEventVm> items, CancellationToken cancellationToken)
     {
-        var ids = items
-            .Where(x => x.ResourceType is "Transporter" or "Operator")
-            .Select(x => Guid.TryParse(x.ResourceId, out var id) ? id : Guid.Empty)
-            .Where(id => id != Guid.Empty)
-            .Distinct()
-            .ToList();
-        if (ids.Count == 0)
+        if (items.Count == 0)
         {
             return items;
         }
 
-        var names = await Context.Transporters.Where(t => ids.Contains(t.TransporterId)).Select(t => new { Id = t.TransporterId, t.Name })
-            .Concat(Context.Operators.Where(o => ids.Contains(o.OperatorId)).Select(o => new { Id = o.OperatorId, o.Name }))
-            .ToDictionaryAsync(x => x.Id.ToString(), x => x.Name, cancellationToken);
+        var payloads = items.ToDictionary(x => x.AlertEventId, x => ParsePayload(x.PayloadJson));
+        var names = await OwnRecordNamesAsync(items, payloads, cancellationToken);
 
-        return items.Select(x => names.TryGetValue(x.ResourceId, out var name) ? x with { ResourceName = name } : x).ToList();
+        return items.Select(x =>
+        {
+            var name = names.GetValueOrDefault(NameKey(x, payloads[x.AlertEventId])) ?? PayloadName(payloads[x.AlertEventId]);
+            return name is null ? x : x with { ResourceName = name };
+        }).ToList();
+    }
+
+    private const string StaffQualificationResource = "StaffQualification";
+    private const string LegacyQualificationResource = "DriverQualification";
+    private const string DeviceResource = "SynchronizedDevice";
+
+    private static readonly string[] PayloadNameKeys = ["tripCode", "geofenceName", "name", "subject", "channel", "serial"];
+
+    private static string NameKey(AlertEventVm item, IReadOnlyDictionary<string, string> payload) => item.ResourceType switch
+    {
+        DeviceResource => $"{DeviceResource}:{payload.GetValueOrDefault("operatorid")}:{item.ResourceId}",
+        LegacyQualificationResource => $"{StaffQualificationResource}:{item.ResourceId}",
+        _ => $"{item.ResourceType}:{item.ResourceId}",
+    };
+
+    private async Task<Dictionary<string, string>> OwnRecordNamesAsync(
+        List<AlertEventVm> items, IReadOnlyDictionary<Guid, IReadOnlyDictionary<string, string>> payloads, CancellationToken cancellationToken)
+    {
+        List<Guid> Ids(params string[] types) => [.. items
+            .Where(x => types.Contains(x.ResourceType))
+            .Select(x => Guid.TryParse(x.ResourceId, out var id) ? id : Guid.Empty)
+            .Where(id => id != Guid.Empty)
+            .Distinct()];
+
+        var names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        void Add(string type, string id, string? name)
+        {
+            if (!string.IsNullOrWhiteSpace(name))
+            {
+                names[$"{type}:{id}"] = name;
+            }
+        }
+
+        if (Ids("Transporter") is { Count: > 0 } transporters)
+        {
+            foreach (var t in await Context.Transporters.Where(t => transporters.Contains(t.TransporterId)).Select(t => new { t.TransporterId, t.Name }).ToListAsync(cancellationToken))
+            {
+                Add("Transporter", t.TransporterId.ToString(), t.Name);
+            }
+        }
+        if (Ids("Operator") is { Count: > 0 } operators)
+        {
+            foreach (var o in await Context.Operators.Where(o => operators.Contains(o.OperatorId)).Select(o => new { o.OperatorId, o.Name }).ToListAsync(cancellationToken))
+            {
+                Add("Operator", o.OperatorId.ToString(), o.Name);
+            }
+        }
+        if (Ids("Document") is { Count: > 0 } documents)
+        {
+            foreach (var d in await Context.Documents.Where(d => documents.Contains(d.DocumentId)).Select(d => new { d.DocumentId, d.Title, d.FileName }).ToListAsync(cancellationToken))
+            {
+                Add("Document", d.DocumentId.ToString(), string.IsNullOrWhiteSpace(d.Title) ? d.FileName : d.Title);
+            }
+        }
+        if (Ids(StaffQualificationResource, LegacyQualificationResource) is { Count: > 0 } qualifications)
+        {
+            var rows = await Context.StaffQualifications.Where(q => qualifications.Contains(q.StaffQualificationId))
+                .Join(Context.StaffMembers, q => q.StaffId, s => s.StaffId, (q, s) => new { q.StaffQualificationId, s.Name, q.QualificationType })
+                .ToListAsync(cancellationToken);
+            foreach (var q in rows)
+            {
+                Add(StaffQualificationResource, q.StaffQualificationId.ToString(), $"{q.Name} · {q.QualificationType}");
+            }
+        }
+
+        var devices = items.Where(x => x.ResourceType == DeviceResource)
+            .Select(x => (Operator: Guid.TryParse(payloads[x.AlertEventId].GetValueOrDefault("operatorid"), out var o) ? o : Guid.Empty,
+                Identifier: int.TryParse(x.ResourceId, out var i) ? i : (int?)null))
+            .Where(d => d.Operator != Guid.Empty && d.Identifier is not null)
+            .Distinct()
+            .ToList();
+        if (devices.Count > 0)
+        {
+            var operatorIds = devices.Select(d => d.Operator).Distinct().ToList();
+            var identifiers = devices.Select(d => d.Identifier!.Value).Distinct().ToList();
+            foreach (var d in await Context.Devices.Where(d => operatorIds.Contains(d.OperatorId) && identifiers.Contains(d.Identifier))
+                         .Select(d => new { d.OperatorId, d.Identifier, d.Name }).ToListAsync(cancellationToken))
+            {
+                Add(DeviceResource, $"{d.OperatorId}:{d.Identifier}", d.Name);
+            }
+        }
+
+        return names;
+    }
+
+    private static string? PayloadName(IReadOnlyDictionary<string, string> payload)
+        => PayloadNameKeys.Select(k => payload.GetValueOrDefault(k.ToLowerInvariant())).FirstOrDefault(v => !string.IsNullOrWhiteSpace(v));
+
+    // Producers serialize with camelCase or PascalCase; only top-level string and number values can be a name.
+    private static IReadOnlyDictionary<string, string> ParsePayload(string? json)
+    {
+        var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (string.IsNullOrWhiteSpace(json) || json[0] != '{')
+        {
+            return values;
+        }
+
+        try
+        {
+            using var document = System.Text.Json.JsonDocument.Parse(json);
+            foreach (var property in document.RootElement.EnumerateObject())
+            {
+                var text = property.Value.ValueKind switch
+                {
+                    System.Text.Json.JsonValueKind.String => property.Value.GetString(),
+                    System.Text.Json.JsonValueKind.Number => property.Value.GetRawText(),
+                    _ => null,
+                };
+                if (!string.IsNullOrWhiteSpace(text))
+                {
+                    values[property.Name.ToLowerInvariant()] = text;
+                }
+            }
+        }
+        catch (System.Text.Json.JsonException)
+        {
+        }
+
+        return values;
     }
 
     private async Task<IQueryable<Entities.AlertEvent>> VisibleEventsAsync(Guid accountId, CancellationToken cancellationToken)

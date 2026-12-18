@@ -17,6 +17,7 @@ using TrackHub.Router.Infrastructure.Navixy.Mappers;
 using TrackHub.Router.Domain.Interfaces;
 using TrackHub.Router.Domain.Interfaces.Operator;
 using TrackHub.Router.Domain.Extensions;
+using TrackHub.Router.Domain.Helpers;
 
 namespace TrackHub.Router.Infrastructure.Navixy;
 
@@ -62,17 +63,23 @@ public sealed class PositionReader(
     /// </summary>
     public async Task<IEnumerable<PositionVm>> GetPositionAsync(DateTimeOffset from, DateTimeOffset to, DeviceTransporterVm deviceDto, CancellationToken cancellationToken)
     {
-        var result = await PostNavixyAsync<TrackReadResponse>(
-            "/v2/track/read",
-            hash => new
-            {
-                hash,
-                tracker_id = deviceDto.Identifier,
-                from = PositionMapper.FormatNavixyDate(from, UserTimeZone),
-                to = PositionMapper.FormatNavixyDate(to, UserTimeZone)
-            },
-            cancellationToken);
-
-        return result?.List is null ? [] : result.List.MapToPositionVm(deviceDto, UserTimeZone);
+        // Simplify defaults to true, and a track over the point limit comes back cut with limit_exceeded;
+        // the rest is read from the last point's second.
+        return await CursorPaging.ReadAsync(from, async start =>
+        {
+            var result = await PostNavixyAsync<TrackReadResponse>(
+                "/v2/track/read",
+                hash => new
+                {
+                    hash,
+                    tracker_id = deviceDto.Identifier,
+                    from = PositionMapper.FormatNavixyDate(start, UserTimeZone),
+                    to = PositionMapper.FormatNavixyDate(to, UserTimeZone),
+                    simplify = false
+                },
+                cancellationToken);
+            IReadOnlyList<PositionVm> page = result?.List is null ? [] : [.. result.List.MapToPositionVm(deviceDto, UserTimeZone)];
+            return (page, result is { Limit_exceeded: true });
+        }, position => position.DeviceDateTime, position => position);
     }
 }

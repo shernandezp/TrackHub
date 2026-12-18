@@ -16,6 +16,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using Common.Domain.Enums;
+using TrackHub.Router.Infrastructure.Protrack.Models;
 using TrackHub.Router.Infrastructure.Protrack.Helpers;
 using TrackHub.Router.Domain.Interfaces;
 using TrackHub.Router.Domain.Interfaces.Manager;
@@ -72,13 +73,41 @@ public class ProtrackReaderBase
         }
         catch (HttpRequestException exception) when (exception.StatusCode == HttpStatusCode.Unauthorized)
         {
-            if (_credential is not { } credential)
-            {
-                throw new InvalidOperationException("Protrack reader was not initialized.");
-            }
-
-            AccessToken = await _tokenHelper.GetTokenAsync(HttpClientService, BaseUrl, credential, AccessToken, cancellationToken);
+            await RenewTokenAsync(cancellationToken);
             return await read();
         }
+    }
+
+    // Errors arrive in the body code with HTTP 200; a paged read that ignored them would stop early and
+    // pass a partial history as complete.
+    private const int TokenOutOfDateCode = 10012;
+    private const int NoDataCode = 20023;
+
+    private protected async Task<T?> ReadCheckedAsync<T>(Func<Task<T?>> read, CancellationToken cancellationToken)
+        where T : class, IProtrackResponse
+    {
+        var result = await WithReauthenticationAsync(read, cancellationToken);
+        if (result?.Code == TokenOutOfDateCode)
+        {
+            await RenewTokenAsync(cancellationToken);
+            result = await read();
+        }
+
+        return result?.Code switch
+        {
+            null or 0 => result,
+            NoDataCode => null,
+            int code => throw new InvalidOperationException($"Protrack API error {code}."),
+        };
+    }
+
+    private async Task RenewTokenAsync(CancellationToken cancellationToken)
+    {
+        if (_credential is not { } credential)
+        {
+            throw new InvalidOperationException("Protrack reader was not initialized.");
+        }
+
+        AccessToken = await _tokenHelper.GetTokenAsync(HttpClientService, BaseUrl, credential, AccessToken, cancellationToken);
     }
 }

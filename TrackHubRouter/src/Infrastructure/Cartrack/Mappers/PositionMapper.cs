@@ -13,12 +13,12 @@
 //  limitations under the License.
 //
 
+using Common.Domain.Helpers;
+
 namespace TrackHub.Router.Infrastructure.Cartrack.Mappers;
 
 internal static class PositionMapper
 {
-    private const double MinutesPerHour = 60;
-
     // An unconnected or silent temperature sensor reads 0, so 0 cannot be told apart from a real reading.
     private static double? Temperature(double? value) => value is 0 ? null : value;
 
@@ -47,8 +47,8 @@ internal static class PositionMapper
             new AttributesVm(
                 vehicleEvent.Ignition,
                 null,
-                vehicleEvent.Odometer,
-                vehicleEvent.Clock / MinutesPerHour,
+                vehicleEvent.Odometer, // metres, per the Cartrack API spec
+                vehicleEvent.Clock / Units.SecondsPerHour,
                 Temperature(vehicleEvent.Temp1)));
 
     public static PositionVm MapToPositionVm(this VehicleStatus status, StatusLocation location, DateTimeOffset deviceTime, DeviceTransporterVm deviceDto)
@@ -71,8 +71,8 @@ internal static class PositionMapper
             new AttributesVm(
                 status.Ignition,
                 null,
-                status.Odometer,
-                status.Clock / MinutesPerHour,
+                status.Odometer, // metres, per the Cartrack API spec
+                status.Clock / Units.SecondsPerHour,
                 Temperature(status.Temp1)));
 
     public static IEnumerable<PositionVm> MapToPositionVm(this IEnumerable<VehicleStatus> statuses, IDictionary<string, DeviceTransporterVm> devicesDictionary)

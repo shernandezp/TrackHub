@@ -22,4 +22,6 @@ public static class Units
     public const double MetersPerMile = 1609.344;
     public const double KilometersPerNauticalMile = 1.852;
     public const double MetersPerFoot = 0.3048;
+    public const double SecondsPerHour = 3600;
+    public const double KilometersPerHourPerMeterPerSecond = 3.6;
 }

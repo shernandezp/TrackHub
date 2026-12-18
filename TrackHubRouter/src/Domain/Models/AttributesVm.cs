@@ -25,7 +25,7 @@ namespace TrackHub.Router.Domain.Models;
 public readonly record struct AttributesVm(
     bool? Ignition,
     int? Satellites,
-    double? Mileage,
+    double? Mileage, // metres: each adapter converts its provider's documented unit at the mapper
     double? Hourmeter,
     double? Temperature,
     string? Extra = null

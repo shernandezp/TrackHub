@@ -70,6 +70,21 @@ public class PositionMapperTests
         }
     }
 
+    [TestCase(0, 154_320d, 154_320_000d)]
+    [TestCase(3, 154_320d, 154_320_000d)]
+    [TestCase(1, 100d, 160_934.4d)]
+    [TestCase(2, 100d, 160_934.4d)]
+    public void MapToPositionVm_FromUnit_ConvertsTheMileageCounterToMetresByMeasureUnits(int measureUnits, double counter, double metres)
+    {
+        var unit = new Unit(3301, "Tanker-2", 2, null, CreatePosition(), measureUnits, counter);
+
+        Assert.That(unit.MapToPositionVm(Device).Attributes!.Value.Mileage, Is.EqualTo(metres).Within(1e-6));
+    }
+
+    [Test]
+    public void MapToPositionVm_FromUnitWithoutMeasureUnits_CarriesNoMileage()
+        => Assert.That(new Unit(3301, "Tanker-2", 2, null, CreatePosition(), null, 154_320d).MapToPositionVm(Device).Attributes!.Value.Mileage, Is.Null);
+
     [Test]
     public void MapToPositionVm_FromUnitWithoutPosition_YieldsZeroCoordinatesAndMinDate()
     {
@@ -89,13 +104,13 @@ public class PositionMapperTests
     }
 
     [Test]
-    public void MapToPositionVm_FromMessage_UsesMessageTimestampAndOdometer()
+    public void MapToPositionVm_FromMessage_UsesMessageTimestamp_AndCarriesNoMileage()
     {
         var message = new Message(
             T: UnixTimestamp,
             Tp: "ud",
             Pos: CreatePosition(),
-            P: new MessageParams(Odo: 154_320.5, Pwr_ext: 27.4, Hdop: 0.8));
+            P: new MessageParams(Pwr_ext: 27.4, Hdop: 0.8));
 
         var result = message.MapToPositionVm(Device);
 
@@ -107,7 +122,7 @@ public class PositionMapperTests
             Assert.That(result.Speed, Is.EqualTo(74));
             Assert.That(result.Course, Is.EqualTo(145));
             Assert.That(result.Attributes!.Value.Satellites, Is.EqualTo(12));
-            Assert.That(result.Attributes!.Value.Mileage, Is.EqualTo(154_320.5));
+            Assert.That(result.Attributes!.Value.Mileage, Is.Null);
         }
     }
 

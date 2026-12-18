@@ -13,6 +13,8 @@
 //  limitations under the License.
 //
 
+using Common.Domain.Helpers;
+
 namespace TrackHub.Router.Infrastructure.Traccar.Mappers;
 
 internal static class PositionMapper
@@ -21,7 +23,6 @@ internal static class PositionMapper
     // NMEA RMC sentence, and its own UI converts for display. PositionVm is km/h platform-wide (the
     // Samsara provider normalizes mph the same way), so the conversion belongs here. Exact by
     // definition: a nautical mile is 1852 m.
-    private const double KnotsToKmh = 1.852;
 
 
     public static PositionVm MapToPositionVm(this Position position, DeviceTransporterVm deviceDto)
@@ -34,7 +35,7 @@ internal static class PositionMapper
             Math.Round(position.Altitude),
             position.DeviceTime,
             position.ServerTime,
-            Math.Round(position.Speed * KnotsToKmh),
+            Math.Round(position.Speed * Units.KilometersPerNauticalMile),
             position.Course,
             null,
             position.Address,

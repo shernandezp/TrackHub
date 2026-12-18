@@ -32,7 +32,7 @@ public class PositionMapperTests
     private static readonly DateTimeOffset Time = new(2022, 1, 1, 8, 12, 2, TimeSpan.Zero);
 
     private static VehicleEvent Event(double? latitude = 1.320227, double? longitude = 103.889653, int? gpsFixType = 3, double? temp1 = 0)
-        => new(Time, Time.AddSeconds(5), latitude, longitude, gpsFixType, 100, 60, true, 1000, 150, 152, temp1, "Tanjong Pagar, Singapore");
+        => new(Time, Time.AddSeconds(5), latitude, longitude, gpsFixType, 100, 60, true, 1000, 9000, 152, temp1, "Tanjong Pagar, Singapore");
 
     [Test]
     public void MapToPositionVm_Event_MapsCoreFieldsAndConvertsClockToHours()
@@ -76,7 +76,7 @@ public class PositionMapperTests
     [Test]
     public void MapToPositionVm_Status_PrefersLocationTimeAndSkipsVehiclesWithoutCoordinates()
     {
-        var located = new VehicleStatus(1, "ABX123", Time, 90, 40, false, 5000, 30, 10, 0,
+        var located = new VehicleStatus(1, "ABX123", Time, 90, 40, false, 5000, 1800, 10, 0,
             new StatusLocation(Time.AddMinutes(-1), -26.2041, 28.0473, ""));
         var untimed = located with { Registration = "NOLOC", Location = new StatusLocation(null, null, null, null) };
         var unrequested = located with { Registration = "OTHER" };

@@ -14,13 +14,15 @@
 //
 
 using System.Globalization;
+using Common.Domain.Helpers;
+using TrackHub.Router.Domain.Helpers;
 
 namespace TrackHub.Router.Infrastructure.Plaspy.Mappers;
 
 internal static class PositionMapper
 {
-    // Plaspy documents no units: speed is taken as km/h and milleage as km, emitted in meters like the other providers.
-    private const double MetersPerMileageUnit = 1000;
+    // Speed is documented in m/s; milleage has no documented unit and is taken as km, emitted in meters.
+    private const double MetersPerMileageUnit = Units.MetersPerKilometer;
 
     public static DateTimeOffset ParseUtc(string value)
         => DateTimeOffset.Parse(value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal);
@@ -28,7 +30,16 @@ internal static class PositionMapper
     public static string FormatUtc(DateTimeOffset instant)
         => instant.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
 
-    public static PositionVm MapToPositionVm(this Location location, DeviceTransporterVm deviceDto)
+    // Location times carry no offset and are in the API user's zone.
+    public static DateTimeOffset ParseInZone(string value, TimeZoneInfo zone)
+    {
+        var parsed = DateTime.Parse(value, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
+        return parsed.Kind == DateTimeKind.Unspecified
+            ? ZoneTime.FromWallClock(parsed, zone)
+            : new DateTimeOffset(parsed.ToUniversalTime());
+    }
+
+    public static PositionVm MapToPositionVm(this Location location, DeviceTransporterVm deviceDto, TimeZoneInfo zone)
         => new(
             deviceDto.TransporterId,
             deviceDto.Name,
@@ -36,9 +47,9 @@ internal static class PositionMapper
             location.Latitude,
             location.Longitude,
             null,
-            ParseUtc(location.DateTime),
+            ParseInZone(location.DateTime, zone),
             null,
-            location.Speed ?? 0,
+            (location.Speed ?? 0) * Units.KilometersPerHourPerMeterPerSecond,
             location.Course,
             null,
             null,

@@ -13,6 +13,8 @@
 //  limitations under the License.
 //
 
+using Common.Domain.Constants;
+
 namespace Common.Application.Paging;
 
 /// <summary>The one page-size policy every paged query shares, so no caller gets an unbounded or non-positive page.</summary>
@@ -27,4 +29,8 @@ public static class PageRequest
     /// </summary>
     public static (int Skip, int Take) Clamp(int? skip, int? take)
         => (Math.Max(skip ?? 0, 0), Math.Clamp(take ?? DefaultPageSize, 1, MaxPageSize));
+
+    // Reporting feeds default to and cap at the drain's page, not the screen default.
+    public static (int Skip, int Take) ClampReportFeed(int? skip, int? take)
+        => (Math.Max(skip ?? 0, 0), Math.Clamp(take ?? ReportFeeds.PageSize, 1, ReportFeeds.PageSize));
 }
