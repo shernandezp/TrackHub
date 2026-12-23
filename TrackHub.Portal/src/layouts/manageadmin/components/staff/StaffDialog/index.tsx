@@ -28,6 +28,8 @@ import { unitOptionLabel } from 'controls/UnitOnlineDot';
 import { useTransporterNames } from 'queries/transporters';
 import { DEFAULT_STAFF_TYPE, STAFF_TYPES, staffTypeLabelKey } from 'layouts/manageadmin/components/staff/staffTypes';
 
+const STAFF_DOCUMENT_TYPES = ['CC', 'CE', 'PPT', 'PA', 'DNI', 'RUT', 'CURP', 'CPF'];
+
 export interface StaffFormValues {
   version?: number;
   staffId?: string;
@@ -108,15 +110,18 @@ function StaffDialog({ open, setOpen, handleSubmit, values, handleChange, errors
           value={values.phone || ''}
           onChange={handleChange}
         />
-        <CustomTextField
-          margin="normal"
+        {/* A list instead of free text; a value outside it (older rows) stays selectable */}
+        <CustomSelect
+          list={[...new Set([...STAFF_DOCUMENT_TYPES, ...(values.documentType ? [values.documentType] : [])])].map((code) => ({
+            value: code,
+            label: t(`staff.documentTypes.${code}` as 'staff.documentTypes.CC', { defaultValue: code }),
+          }))}
           name="documentType"
           id="documentType"
           label={t('staff.documentType')}
-          type="text"
-          fullWidth
           value={values.documentType || ''}
-          onChange={handleChange}
+          handleChange={handleChange}
+          allowEmpty
         />
         <CustomTextField
           margin="normal"

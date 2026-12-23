@@ -31,7 +31,7 @@ public static class NonRoutableAddressGuard
             var host = context.DnsEndPoint.Host;
             if (NonRoutableAddress.IsNonRoutableHostName(host))
             {
-                throw new HttpRequestException($"Refusing to connect to the non-routable host '{host}'.");
+                throw new NonRoutableHostException(host); // typed so the caller can say why
             }
 
             var addresses = IPAddress.TryParse(host, out var literal)
@@ -39,7 +39,7 @@ public static class NonRoutableAddressGuard
                 : await Dns.GetHostAddressesAsync(host, cancellationToken);
 
             var target = Array.Find(addresses, a => !NonRoutableAddress.IsNonRoutable(a))
-                ?? throw new HttpRequestException($"Refusing to connect to the non-routable host '{host}'.");
+                ?? throw new NonRoutableHostException(host);
 
             var socket = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
             try

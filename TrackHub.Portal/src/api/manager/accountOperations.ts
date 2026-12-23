@@ -32,6 +32,11 @@ export const AccountItemFragment = graphql(`
     statusId
     active
     timeZoneId
+    region {
+      countryCode
+      currencyCode
+      volumeUnit
+    }
     lastModified
     version
   }
@@ -97,6 +102,11 @@ export const GetAccountContextDocument = graphql(`
       status
       statusId
       timeZoneId
+      region {
+        countryCode
+        currencyCode
+        volumeUnit
+      }
       branding {
         accountId
         displayName

@@ -19,6 +19,7 @@ import { useTranslation } from 'react-i18next';
 import FormDialog from "controls/Dialogs/FormDialog";
 import CustomCheckbox from 'controls/Dialogs/CustomCheckbox';
 import CustomTextField from 'controls/Dialogs/CustomTextField';
+import AddressSearchField from 'controls/Dialogs/AddressSearchField';
 import CustomSelect from 'controls/Dialogs/CustomSelect';
 import type { FormChangeHandler } from 'controls/Dialogs/useForm';
 import { poiTypes } from 'data/poiTypes';
@@ -93,6 +94,15 @@ function PoiFormDialog({ open, setOpen, handleSubmit, values, handleChange, erro
             value={values.type}
             required
             errorMsg={errors.type}
+          />
+
+          <AddressSearchField
+            id="poiAddress"
+            onPick={(match) => {
+              handleChange({ target: { name: 'latitude', value: match.latitude } });
+              handleChange({ target: { name: 'longitude', value: match.longitude } });
+              handleChange({ target: { name: 'address', value: match.label } });
+            }}
           />
 
           <CustomTextField

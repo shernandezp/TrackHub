@@ -19,6 +19,7 @@ import { useTranslation } from 'react-i18next';
 import ArgonBox from 'components/ArgonBox';
 import ArgonTypography from 'components/ArgonTypography';
 import ArgonPagination from 'components/ArgonPagination';
+import { PAGE_SIZE_OPTIONS, setPageSizePreference, usePageSize } from 'controls/Tables/pageSize';
 
 /**
  * The shared `Table` pages, filters and sorts client-side, so a screen reading one server page
@@ -30,28 +31,48 @@ export interface ServerPaginationProps {
   pageSize: number;
   /** Total rows matching the current server filters. */
   totalCount: number;
-  pageLength: number;
+  pageLength?: number;
   onPageChange: (page: number) => void;
 }
 
 function ServerPagination({
   page,
-  pageSize,
+  pageSize: defaultPageSize,
   totalCount,
   pageLength,
   onPageChange,
 }: ServerPaginationProps) {
   const { t } = useTranslation();
+  const pageSize = usePageSize(defaultPageSize);
 
-  const from = pageLength === 0 ? 0 : page * pageSize + 1;
+  const from = (pageLength ?? totalCount) === 0 ? 0 : page * pageSize + 1;
   const to = Math.min((page + 1) * pageSize, totalCount);
   const hasNext = to < totalCount;
 
   return (
-    <ArgonBox display="flex" justifyContent="space-between" alignItems="center" mt={1}>
-      <ArgonTypography variant="caption" color="secondary">
+    <ArgonBox display="flex" justifyContent="space-between" alignItems="center" flexWrap="wrap" rowGap={0.5} mt={1}>
+      <ArgonTypography variant="caption" color="secondary" sx={{ whiteSpace: 'nowrap' }}>
         {t('generic.showing', { from, to, total: totalCount })}
       </ArgonTypography>
+      {/* Rows-per-page selector, shared by every server-paged list */}
+      <ArgonBox display="flex" alignItems="center" gap={1} ml="auto" mr={2}>
+        <ArgonTypography variant="caption" color="secondary" sx={{ whiteSpace: 'nowrap' }}>
+          {t('table.rowsPerPage')}
+        </ArgonTypography>
+        <select
+          aria-label={t('table.rowsPerPage')}
+          data-testid="pagination-page-size"
+          value={pageSize}
+          onChange={(event) => {
+            setPageSizePreference(Number(event.target.value));
+            onPageChange(0);
+          }}
+        >
+          {[...new Set([...PAGE_SIZE_OPTIONS, pageSize])].sort((a, b) => a - b).map((size) => (
+            <option key={size} value={size}>{size}</option>
+          ))}
+        </select>
+      </ArgonBox>
       <ArgonPagination>
         <ArgonPagination
           item

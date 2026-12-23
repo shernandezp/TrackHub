@@ -37,7 +37,7 @@ test.describe('trips', () => {
     ).toBeVisible();
   });
 
-  test('the new-trip dialog refuses a trip with no code, unit, start or places', async ({
+  test('the new-trip dialog refuses a trip with no unit, start or places', async ({
     shell,
     page,
     t,
@@ -50,7 +50,8 @@ test.describe('trips', () => {
     await form.save();
 
     await expect(form.root).toBeVisible();
-    await expect(form.error('code')).toHaveText(t('validation.requiredField'));
+    // A blank code is assigned by the system; the origin is what a blank form lacks.
+    await expect(form.error('originName')).toHaveText(t('validation.requiredField'));
     await form.cancel();
   });
 
@@ -342,7 +343,7 @@ test.describe('trips', () => {
     const code = `e2e-trip-${unique()}`;
     await shell.open('tripManager');
     releaseAfterwards(api, cleanup, code);
-    await planTrip(page, t, code, unit.name);
+    await planTrip(page, t, code, unit.name, true);
 
     await page.getByRole('tab', { name: t('trips.workspace.assignment') }).click();
     const panel = page.getByTestId('panel-assignment');

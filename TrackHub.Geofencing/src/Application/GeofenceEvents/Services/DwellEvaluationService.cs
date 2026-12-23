@@ -19,8 +19,8 @@ using TrackHub.Geofencing.Application.GeofenceEvents.Services.Interfaces;
 namespace TrackHub.Geofencing.Application.GeofenceEvents.Services;
 
 /// <summary>
-/// Dwell-threshold evaluation: scans open visits whose geofence defines a dwell
-/// threshold and emits <c>GeofenceDwellExceeded</c> exactly once per visit. Triggered by elapsed
+/// Dwell-threshold evaluation: emits <c>GeofenceDwellExceeded</c> exactly once per visit whose dwell,
+/// measured on the vehicle's own timeline, reached its geofence's threshold. Triggered by elapsed
 /// time, not by new positions, so a silent device still alerts. Emission failures leave the
 /// visit unstamped and it is retried next cycle (Manager-side dedup makes that safe).
 /// </summary>
@@ -39,34 +39,41 @@ public class DwellEvaluationService(
         var candidates = await geofenceEventReader.GetDwellAlertCandidatesAsync(cancellationToken);
         var alerted = 0;
 
+        // Dwell is measured on the vehicle's timeline, and closed visits are settled
         foreach (var candidate in candidates)
         {
             var now = DateTimeOffset.UtcNow;
-            if (candidate.EventDateTime.AddMinutes(candidate.DwellThresholdMinutes) > now)
+            var visitEnd = candidate.DepartureTimestamp ?? candidate.OutsideSinceAt ?? VehicleNow(candidate, now);
+            var crossedAt = ThresholdCrossedAt(candidate, visitEnd);
+            if (crossedAt is null && candidate.DepartureTimestamp is null)
                 continue;
 
             try
             {
-                var dwellSeconds = (long)(now - candidate.EventDateTime).TotalSeconds;
-                await alertEmitter.EmitGeofenceDwellExceededAsync(new GeofenceAlertDto(
-                    candidate.GeofenceEventId,
-                    candidate.AccountId,
-                    candidate.TransporterId,
-                    candidate.GeofenceId,
-                    candidate.GeofenceName,
-                    candidate.GeofenceType,
-                    candidate.EventDateTime,
-                    null,
-                    dwellSeconds,
-                    candidate.Latitude,
-                    candidate.Longitude), cancellationToken);
+                if (crossedAt is { } thresholdCrossedAt)
+                {
+                    await alertEmitter.EmitGeofenceDwellExceededAsync(new GeofenceAlertDto(
+                        candidate.GeofenceEventId,
+                        candidate.AccountId,
+                        candidate.TransporterId,
+                        candidate.GeofenceId,
+                        candidate.GeofenceName,
+                        candidate.GeofenceType,
+                        candidate.EventDateTime,
+                        candidate.DepartureTimestamp,
+                        (long)(visitEnd - candidate.EventDateTime).TotalSeconds,
+                        candidate.Latitude,
+                        candidate.Longitude,
+                        thresholdCrossedAt), cancellationToken);
+                    alerted++;
+                }
 
+                // A closed visit that never crossed is stamped too, so a threshold set later cannot alert it.
                 await geofenceEventWriter.StampDwellAlertedAsync(candidate.GeofenceEventId, now, cancellationToken);
-                alerted++;
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "Dwell alert emission failed for event {GeofenceEventId}; it will be retried next cycle", candidate.GeofenceEventId);
+                logger.LogError(ex, "Dwell evaluation failed for event {GeofenceEventId}; it will be retried next cycle", candidate.GeofenceEventId);
             }
         }
 
@@ -90,5 +97,22 @@ public class DwellEvaluationService(
         }
 
         return alerted;
+    }
+
+    private static DateTimeOffset? ThresholdCrossedAt(DwellAlertCandidateVm candidate, DateTimeOffset visitEnd)
+    {
+        if (candidate.DwellThresholdMinutes is not { } minutes)
+            return null;
+
+        var crossedAt = candidate.EventDateTime.AddMinutes(minutes);
+        return crossedAt <= visitEnd ? crossedAt : null;
+    }
+
+    // Late or replayed fixes put the vehicle's timeline behind the wall clock; a silent
+    // vehicle keeps the lag it had at its last fix, so an on-time one still reaches its threshold.
+    private static DateTimeOffset VehicleNow(DwellAlertCandidateVm candidate, DateTimeOffset now)
+    {
+        var lag = candidate.LastFixProcessedAt - candidate.LastFixAt;
+        return lag > TimeSpan.Zero ? now - lag : now;
     }
 }

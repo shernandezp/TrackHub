@@ -180,7 +180,7 @@ public class RouterToManagerRoundTripTests
                 received = (RecordAlertEventCommand)cmd)
             .ReturnsAsync(new ManagerModels.AlertEventVm(
                 Guid.NewGuid(), FakeData.AccountId, "GpsOperatorPositionSyncFailed", "Warning", "Router",
-                "Operator", FakeData.OperatorId.ToString(), "Open", FakeData.Timestamp, FakeData.Timestamp,
+                "Operator", FakeData.OperatorId.ToString(), "Open", FakeData.Timestamp, FakeData.Timestamp, FakeData.Timestamp,
                 null, "sync-failed:key", FakeData.Timestamp));
 
         var writer = new TrackHub.Router.Infrastructure.ManagerApi.AlertEventWriter(_factory);

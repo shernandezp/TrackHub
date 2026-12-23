@@ -141,15 +141,22 @@ public sealed class GeofenceEventReader(IApplicationDbContext context) : IGeofen
     public async Task<IReadOnlyCollection<DwellAlertCandidateVm>> GetDwellAlertCandidatesAsync(
         CancellationToken cancellationToken)
     {
-        // Defensive per-cycle cap: the open-visit set is naturally small, but a pathological
+        // Defensive per-cycle cap: the unsettled set is naturally small, but a pathological
         // backlog must not materialize unbounded; oldest visits go first, the rest are
         // picked up on subsequent 60 s cycles.
         const int MaxCandidatesPerCycle = 1000;
         var now = DateTimeOffset.UtcNow;
         var query = from evt in context.GeofenceEvents
                     join g in context.Geofences on evt.GeofenceId equals g.GeofenceId
-                    where evt.DepartureTimestamp == null && evt.DwellAlertedAt == null
-                    where g.Active && g.DwellThresholdMinutes != null
+                    join c in context.TransporterDetectionCursors on evt.TransporterId equals c.TransporterId
+                    where evt.DwellAlertedAt == null
+                    where g.Active
+                    // Closed visits are settled; an open one seen outside before its crossing
+                    // cannot cross until it is back inside, which clears OutsideSinceAt.
+                    where evt.DepartureTimestamp != null
+                        || (g.DwellThresholdMinutes != null
+                            && (evt.OutsideSinceAt == null
+                                || evt.OutsideSinceAt >= evt.EventDateTime.AddMinutes(g.DwellThresholdMinutes.Value)))
                     where context.Accounts.Any(a => a.AccountId == evt.AccountId
                         && (a.Status == (short)AccountStatus.Active || a.Status == (short)AccountStatus.Trial))
                     where context.AccountFeatures.Any(f => f.AccountId == evt.AccountId
@@ -166,9 +173,13 @@ public sealed class GeofenceEventReader(IApplicationDbContext context) : IGeofen
                         g.Name,
                         g.Type,
                         evt.EventDateTime,
+                        evt.DepartureTimestamp,
+                        evt.OutsideSinceAt,
                         evt.Latitude,
                         evt.Longitude,
-                        g.DwellThresholdMinutes!.Value);
+                        g.DwellThresholdMinutes,
+                        c.LastFixAt,
+                        c.LastFixProcessedAt);
 
         return await query.Take(MaxCandidatesPerCycle).ToListAsync(cancellationToken);
     }

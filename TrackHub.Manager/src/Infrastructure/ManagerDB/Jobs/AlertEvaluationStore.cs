@@ -48,7 +48,7 @@ public sealed class AlertEvaluationStore(IApplicationDbContext context) : IAlert
             .Where(e => accountIds.Contains(e.AccountId) && e.Status == "Open" && e.Severity == AlertSeverities.Critical)
             .Select(e => new AlertEventVm(
                 e.AlertEventId, e.AccountId, e.EventType, e.Severity, e.SourceModule, e.ResourceType,
-                e.ResourceId, e.Status, e.FirstSeenAt, e.LastSeenAt, e.PayloadJson, e.DeduplicationKey, e.LastModified, null))
+                e.ResourceId, e.Status, e.FirstSeenAt, e.LastSeenAt, e.Created, e.PayloadJson, e.DeduplicationKey, e.LastModified, null))
             .ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyCollection<ExpiringCredentialVm>> GetExpiringCredentialsAsync(
@@ -113,6 +113,6 @@ public sealed class AlertEvaluationStore(IApplicationDbContext context) : IAlert
             .Where(e => accountIds.Contains(e.AccountId) && e.EventType == eventType && e.Status != "Resolved")
             .Select(e => new AlertEventVm(
                 e.AlertEventId, e.AccountId, e.EventType, e.Severity, e.SourceModule, e.ResourceType,
-                e.ResourceId, e.Status, e.FirstSeenAt, e.LastSeenAt, e.PayloadJson, e.DeduplicationKey, e.LastModified, null))
+                e.ResourceId, e.Status, e.FirstSeenAt, e.LastSeenAt, e.Created, e.PayloadJson, e.DeduplicationKey, e.LastModified, null))
             .ToListAsync(cancellationToken);
 }

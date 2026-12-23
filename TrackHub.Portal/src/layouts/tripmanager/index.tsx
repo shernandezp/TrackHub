@@ -14,7 +14,7 @@
 *  limitations under the License.
 */
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import Grid from '@mui/material/Grid';
 import Icon from '@mui/material/Icon';
@@ -24,6 +24,7 @@ import DashboardLayout from 'controls/LayoutContainers/DashboardLayout';
 import DashboardNavbar from 'controls/Navbars/DashboardNavbar';
 import Footer from 'controls/Footer';
 import Table from 'controls/Tables/Table';
+import { useColumnChoice } from 'controls/Tables/useColumnChoice';
 import CompactSelect from 'controls/Selects/CompactSelect';
 import ConfirmDialog from 'controls/Dialogs/ConfirmDialog';
 import FormDialog from 'controls/Dialogs/FormDialog';
@@ -35,7 +36,8 @@ import { Name, Description } from 'controls/Tables/components/tableComponents';
 import ArgonBox from 'components/ArgonBox';
 import ArgonBadge from 'components/ArgonBadge';
 import ArgonButton from 'components/ArgonButton';
-import ArgonPagination from 'components/ArgonPagination';
+import ServerPagination from 'controls/Tables/ServerPagination';
+import { useInitialView } from 'utils/useInitialView';
 import ArgonTypography from 'components/ArgonTypography';
 import { useArgonController } from 'context';
 import { usePermissions } from 'context/permissions';
@@ -75,6 +77,7 @@ import { getAccountSettings } from 'api/manager/settings';
 import { useFeatures } from 'context/features';
 import { isTransportFailure, notifyApiError } from 'api/core/errors';
 import { formatDateTime } from 'utils/dateUtils';
+import { formatDateTimeToMinute } from 'utils/dateUtils';
 import { MAP_PROVIDERS } from 'controls/Maps/core/MapProviderContext';
 import type { MapProvider } from 'controls/Maps/core/MapProviderContext';
 import type { RoutePoint } from 'controls/Maps/core/mapTypes';
@@ -129,6 +132,8 @@ import PodDialog from './components/PodDialog';
 import TripImportDialog from './components/TripImportDialog';
 import { useDebouncedValue } from 'utils/useDebouncedValue';
 import UnitOnlineDot, { unitOptionLabel } from 'controls/UnitOnlineDot';
+import { usePageSize } from 'controls/Tables/pageSize';
+import { useServerSort } from 'controls/Tables/useServerSort';
 
 const PAGE_SIZE = 10;
 const ALL = 'all';
@@ -158,6 +163,7 @@ type WorkspaceTab = (typeof WORKSPACE_TABS)[number];
  * stay on the server side.
  */
 function TripManager() {
+  const pageSize = usePageSize(PAGE_SIZE);
   const { t } = useTranslation();
   const [controller] = useArgonController();
   const { darkMode } = controller;
@@ -179,7 +185,7 @@ function TripManager() {
 
   const [page, setPage] = useState(0);
   const [status, setStatus] = useState<string>(ALL);
-  const [exception, setException] = useState<string>(ALL);
+  const [exception, setException] = useState<string>(useInitialView(TRIP_EXCEPTIONS) ?? ALL); // a link can open on one exception
   const [transporterFilter, setTransporterFilter] = useState<SearchOption | null>(null);
   const [staffFilter, setStaffFilter] = useState<SearchOption | null>(null);
   const [from, setFrom] = useState('');
@@ -192,6 +198,8 @@ function TripManager() {
   useEffect(() => { setPage(0); }, [search]);
 
   const calendar = useAccountCalendar();
+  const resetToFirstPage = useCallback(() => setPage(0), []);
+  const sort = useServerSort(resetToFirstPage);
   const filters = useMemo<TripListFilters>(
     () => ({
       statuses: status === ALL ? null : [status],
@@ -201,10 +209,12 @@ function TripManager() {
       staffId: staffFilter?.value ?? null,
       search: search.trim() || null,
       exception: exception === ALL ? null : exception,
-      skip: page * PAGE_SIZE,
-      take: PAGE_SIZE,
+      skip: page * pageSize,
+      take: pageSize,
+      sortBy: sort.by,
+      sortDescending: sort.descending,
     }),
-    [calendar, status, from, to, transporterFilter, staffFilter, search, page, exception]
+    [calendar, status, from, to, transporterFilter, staffFilter, search, page, pageSize, exception, sort.by, sort.descending]
   );
 
   const accountQuery = useAccountByUser();
@@ -345,10 +355,11 @@ function TripManager() {
   };
 
   const saveTrip = async () => {
-    if (!validateTrip(['code', 'transporterId', 'originName', 'plannedStartAt'])) {
+    // A new trip may leave the code empty; the server then assigns the next one.
+    const creating = !tripValues.tripId;
+    if (!validateTrip([...(creating ? [] : ['code']), 'transporterId', 'originName', 'plannedStartAt'])) {
       return;
     }
-    const creating = !tripValues.tripId;
     const tripType = tripValues.tripType ?? 'single';
     // Places, not fields: the origin must have been PICKED (geofence or POI),
     // and a new trip is a route — it needs at least one destination. Extra stop
@@ -374,7 +385,7 @@ function TripManager() {
       return;
     }
     const payload: TripDtoInput = {
-      code: tripValues.code as string,
+      code: (tripValues.code ?? '').trim(),
       transporterId: tripValues.transporterId as string,
       staffId: tripValues.staffId || null,
       serviceOrderId: tripValues.serviceOrderId || null,
@@ -798,16 +809,17 @@ function TripManager() {
   // The board spans the full width, so it can afford the columns a dispatcher
   // scans by: who is carrying it and who is driving.
   const columns = [
-    { name: 'code', title: t('trips.code'), align: 'left' as const },
-    { name: 'customer', title: t('trips.customerName'), align: 'left' as const },
+    { name: 'code', title: t('trips.code'), align: 'left' as const, sortKey: 'code' },
+    { name: 'customer', title: t('trips.customerName'), align: 'left' as const, sortKey: 'customer' },
     { name: 'transporter', title: t('trips.transporter'), align: 'left' as const },
     { name: 'staff', title: t('trips.staff'), align: 'left' as const },
-    { name: 'plannedStart', title: t('trips.plannedStart'), align: 'left' as const },
+    { name: 'plannedStart', title: t('trips.plannedStart'), align: 'left' as const, sortKey: 'plannedStart' },
     { name: 'stops', title: t('trips.stops'), align: 'center' as const },
     { name: 'phase', title: t('trips.phase'), align: 'left' as const },
-    { name: 'status', title: t('trips.status'), align: 'center' as const },
+    { name: 'status', title: t('trips.status'), align: 'center' as const, sortKey: 'status' },
     { name: 'id' },
   ];
+  const columnChoice = useColumnChoice('trips', columns);
 
   const rows = trips.map((trip) => ({
     code: <Name name={trip.code} />,
@@ -827,7 +839,7 @@ function TripManager() {
         description={staff.find((staff) => staff.staffId === trip.staffId)?.name ?? '-'}
       />
     ),
-    plannedStart: <Description description={formatDateTime(trip.plannedStartAt)} />,
+    plannedStart: <Description description={formatDateTimeToMinute(trip.plannedStartAt)} />,
     stops: <Name name={trip.stopCount} />,
     phase: (
       <ArgonBadge
@@ -865,14 +877,11 @@ function TripManager() {
 
   // Deleting the last row of a page shrinks the total below the page start.
   useEffect(() => {
-    if (page > 0 && page * PAGE_SIZE >= rowTotal) {
-      setPage(Math.max(0, Math.ceil(rowTotal / PAGE_SIZE) - 1));
+    if (page > 0 && page * pageSize >= rowTotal) {
+      setPage(Math.max(0, Math.ceil(rowTotal / pageSize) - 1));
     }
-  }, [rowTotal, page]);
+  }, [rowTotal, page, pageSize]);
 
-  const pageStart = rowTotal === 0 ? 0 : page * PAGE_SIZE + 1;
-  const pageEnd = Math.min((page + 1) * PAGE_SIZE, rowTotal);
-  const hasNext = pageEnd < rowTotal;
 
   const editable = !!detail && EDITABLE_STATUSES.has(detail.trip.status);
   const running = detail?.trip.status === 'InProgress';
@@ -993,14 +1002,16 @@ function TripManager() {
             <ArgonTypography variant="button" fontWeight="medium">
               {t('trips.board')}
             </ArgonTypography>
+            {columnChoice.chooser}
             {rows.length === 0 ? (
               <ArgonTypography variant="caption" color="secondary" display="block">
                 {t('trips.noTrips')}
               </ArgonTypography>
             ) : (
               <Table
-                columns={columns}
+                columns={columnChoice.columns}
                 rows={rows}
+                serverSort={sort}
                 compact
                 scrollable
                 /* Kept even at full width: the default `tableLayout: fixed; width: 100%` divides
@@ -1019,19 +1030,7 @@ function TripManager() {
                 }
               />
             )}
-            <ArgonBox display="flex" justifyContent="space-between" alignItems="center" mt={1}>
-              <ArgonTypography variant="caption" color="secondary">
-                {t('trips.showing', { from: pageStart, to: pageEnd, total: rowTotal })}
-              </ArgonTypography>
-              <ArgonPagination>
-                <ArgonPagination item onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0}>
-                  <Icon>keyboard_arrow_left</Icon>
-                </ArgonPagination>
-                <ArgonPagination item onClick={() => hasNext && setPage((p) => p + 1)} disabled={!hasNext}>
-                  <Icon>keyboard_arrow_right</Icon>
-                </ArgonPagination>
-              </ArgonPagination>
-            </ArgonBox>
+            <ServerPagination page={page} pageSize={PAGE_SIZE} totalCount={rowTotal} onPageChange={setPage} />
 
           </Grid>
 

@@ -23,6 +23,8 @@ import TableAccordion from 'controls/Accordions/TableAccordion';
 import ConfirmDialog from 'controls/Dialogs/ConfirmDialog';
 import useForm from 'controls/Dialogs/useForm';
 import { Name, Description } from 'controls/Tables/components/tableComponents';
+import { formatMoney } from 'utils/money';
+import { accountRegion } from 'utils/region';
 import ArgonBox from 'components/ArgonBox';
 import ArgonBadge from 'components/ArgonBadge';
 import ArgonButton from 'components/ArgonButton';
@@ -51,6 +53,7 @@ import {
   useDeleteTollTariff,
 } from 'queries/trips';
 import type { TollStation, TollTariff, TollVehicleClass } from 'api/tripManagement/trips';
+import { usePageSize } from 'controls/Tables/pageSize';
 
 const STATION_PAGE_SIZE = 100;
 
@@ -59,12 +62,13 @@ const STATION_PAGE_SIZE = 100;
  * tariffs their own routes need. The empty states say so rather than looking like a failed load.
  */
 function ManageTollCatalog() {
+  const stationPageSize = usePageSize(STATION_PAGE_SIZE);
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const [selectedStationId, setSelectedStationId] = useState<string | null>(null);
 
   const classesQuery = useTollVehicleClasses({ enabled: expanded });
-  const stationsQuery = useTollStations({ take: STATION_PAGE_SIZE }, { enabled: expanded });
+  const stationsQuery = useTollStations({ take: stationPageSize }, { enabled: expanded });
   const stationDetailQuery = useTollStationDetail(selectedStationId);
 
   const vehicleClasses = useMemo(() => classesQuery.data ?? [], [classesQuery.data]);
@@ -215,7 +219,7 @@ function ManageTollCatalog() {
             effectiveFrom: tariff.effectiveFrom,
             effectiveTo: tariff.effectiveTo,
           }
-        : { tollStationId: selectedStationId ?? undefined, currency: 'COP' }
+        : { tollStationId: selectedStationId ?? undefined, currency: accountRegion().currencyCode }
     );
     setTariffErrors({});
     setTariffOpen(true);
@@ -377,7 +381,7 @@ function ManageTollCatalog() {
         .sort((a, b) => b.effectiveFrom.localeCompare(a.effectiveFrom))
         .map((tariff) => ({
           vehicleClass: <Name name={tariff.tollVehicleClassCode} />,
-          amount: <Description description={`${tariff.amount} ${tariff.currency}`} />,
+          amount: <Description description={formatMoney(tariff.amount, tariff.currency)} />,
           effectiveFrom: <Description description={tariff.effectiveFrom} />,
           effectiveTo: (
             <Description description={tariff.effectiveTo ?? t('tolls.catalog.openEnded')} />

@@ -23,4 +23,7 @@ public readonly record struct AccountContextVm(
     AccountBrandingVm Branding,
     IReadOnlyCollection<AccountFeatureVm> Features,
     string TimeZoneId
-    );
+    )
+{
+    public Common.Domain.Regional.AccountRegion Region { get; init; } = Common.Domain.Regional.AccountRegion.Default;
+}

@@ -16,6 +16,7 @@
 
 import type { ChangeEventHandler, MouseEvent } from "react";
 import { Box } from "@mui/material";
+import { useTranslation } from "react-i18next";
 import TablePaginationStyle from "controls/Tables/styles/TablePagination";
 
 export interface TablePaginationProps {
@@ -38,6 +39,7 @@ const TablePagination = ({
   // `component` is forwarded at runtime but dropped from the styled() wrapper's
   // prop types, so pass it through a spread to keep the div root element.
   const rootProps = { component: "div" };
+  const { t } = useTranslation();
   return (
     <Box sx={{ width: "fit-content", margin: "auto", py: compact ? 0.5 : 1 }}>
       <TablePaginationStyle
@@ -47,6 +49,9 @@ const TablePagination = ({
         onPageChange={handleChangePage}
         rowsPerPage={rowsPerPage}
         onRowsPerPageChange={handleChangeRowsPerPage}
+        // Translated labels (MUI ships English ones)
+        labelRowsPerPage={t('table.rowsPerPage')}
+        labelDisplayedRows={({ from, to, count: total }) => t('table.displayedRows', { from, to, total: total === -1 ? `>${to}` : total })}
         sx={{
           "& .MuiTablePagination-toolbar": {
             minHeight: compact ? "40px" : "52px",

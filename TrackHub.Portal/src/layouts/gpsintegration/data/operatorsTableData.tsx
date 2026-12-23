@@ -14,7 +14,7 @@
 *  limitations under the License.
 */
 
-import { useEffect, useState, useContext } from "react";
+import { useEffect, useState, useContext, useRef } from "react";
 import type { ReactNode } from "react";
 import { useTranslation } from 'react-i18next';
 import { NameDetail, Description } from "controls/Tables/components/tableComponents";
@@ -26,7 +26,7 @@ import { getCredentialByOperator, createCredential, updateCredential } from "api
 import { getAccountByUser } from "api/manager/accounts";
 import { getOperatorSyncRuns } from "api/telemetry/operatorHealth";
 import type { Credential, CredentialFormInput } from "api/manager/credential";
-import { notifyApiError } from "api/core/errors";
+import { ApiError, ERROR_CODE_I18N, notifyApiError } from "api/core/errors";
 import { pingOperator } from "api/router/router";
 import {
   useOperatorsByCurrentAccount,
@@ -130,11 +130,14 @@ function useOperatorTableData(
 
   // Silent op: connectivity failures surface in the test dialog, not the
   // global toast, so call the api function directly and swallow the error.
+  const pingFailureKey = useRef<string | undefined>(undefined); // a coded refusal says why the test failed
   const testConnectivity = async (operatorId: string): Promise<boolean> => {
     try {
       return await pingOperator(operatorId);
     } catch (error) {
-      if (process.env.NODE_ENV !== 'production') console.error(error);
+      pingFailureKey.current = error instanceof ApiError && error.code ? ERROR_CODE_I18N[error.code] : undefined;
+      // NOT_FOUND is the expected state of an operator without a credential
+      if (process.env.NODE_ENV !== 'production' && (error as { code?: string }).code !== 'NOT_FOUND') console.error(error);
       return false;
     }
   };
@@ -206,7 +209,8 @@ function useOperatorTableData(
     try {
       credential = await getCredentialByOperator(operatorId);
     } catch (error) {
-      if (process.env.NODE_ENV !== 'production') console.error(error);
+      // NOT_FOUND is the expected state of an operator without a credential
+      if (process.env.NODE_ENV !== 'production' && (error as { code?: string }).code !== 'NOT_FOUND') console.error(error);
     }
     handleEditCredentialClick({ ...(credential ?? { operatorId }), protocolTypeId });
     setOpenCredential(true);
@@ -219,12 +223,13 @@ function useOperatorTableData(
 
   const onTestCredential = async (operatorId: string) => {
     setLoading(true);
+    pingFailureKey.current = undefined;
     try {
       let result = await handleTestCredential(
         operatorId,
         testConnectivity);
       setTestTitle(t('credential.connectivityTest'));
-      setTestMessage(result ? t('credential.testSuccess') : t('credential.testError'));
+      setTestMessage(result ? t('credential.testSuccess') : t((pingFailureKey.current ?? 'credential.testError') as 'credential.testError'));
       setTestOpen(true);
     } finally {
       setLoading(false);
@@ -272,6 +277,11 @@ function useOperatorTableData(
         for (let attempt = 0; attempt < SYNC_RUN_POLL_ATTEMPTS; attempt += 1) {
           const [run] = await getOperatorSyncRuns(account.accountId, operatorId, 1);
           if (run && run.operatorSyncRunId !== baselineRunId) {
+            // A failed run is reported as such, not as an empty provider account
+            if (run.result === 'FAILED') {
+              const reason = run.errorCode ? ERROR_CODE_I18N[run.errorCode] : undefined;
+              return t((reason ?? 'gpsIntegration.actions.syncNotCompleted') as 'gpsIntegration.actions.syncNotCompleted');
+            }
             return (run.devicesSeen ?? 0) === 0
               ? t('gpsIntegration.actions.syncCompletedNoDevices')
               : t('gpsIntegration.actions.syncCompletedCounts', {

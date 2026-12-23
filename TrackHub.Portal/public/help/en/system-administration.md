@@ -85,7 +85,7 @@ The services used to turn coordinates into street addresses; only one provider i
 
 Row actions let you **Edit** a provider, **Delete** it, or **Activate** one that is not currently active (which deactivates the previous one).
 
-Only one provider is active platform-wide, and it is used for **reverse** geocoding — turning a coordinate into a street address. TrackHub does not do forward geocoding (address to coordinate) anywhere, which is why there is no address search box when placing a trip stop. **OpenRouteService** requires an API key; Nominatim does not. Route planning for [Trips](topic:trip-management) uses its own separate routing credentials and is unaffected by which provider you activate here.
+Only one provider is active platform-wide, and it is used both ways: turning a coordinate into a street address, and finding a place from a typed address. That search (**Find by address**) appears when creating a point of interest or a trip stop, and looks in the account's country first. With the local provider, or with no active provider, the search says it is not available and the point is picked on the map. **OpenRouteService** requires an API key; Nominatim does not. Route planning for [Trips](topic:trip-management) uses its own separate routing credentials and is unaffected by which provider you activate here.
 
 ## Toll Catalog
 

@@ -23,13 +23,13 @@ namespace TrackHub.Manager.Infrastructure.Migrations
                     autovacuum_vacuum_scale_factor = 0.02,
                     autovacuum_vacuum_threshold = 50,
                     autovacuum_analyze_scale_factor = 0.05,
-                    autovacuum_vacuum_cost_delay = 0)
+                    autovacuum_vacuum_cost_delay = 0);
                 """);
 
             // fillfactor only governs pages written from here on, so the already-bloated heap has to
             // be rewritten once for it to mean anything. One row per vehicle: the exclusive lock is
             // sub-second, and the next sync cycle refreshes the projection regardless.
-            migrationBuilder.Sql("VACUUM (FULL, ANALYZE) telemetry.transporter_position", suppressTransaction: true);
+            migrationBuilder.Sql("VACUUM (FULL, ANALYZE) telemetry.transporter_position;", suppressTransaction: true);
         }
 
         /// <inheritdoc />
@@ -41,7 +41,7 @@ namespace TrackHub.Manager.Infrastructure.Migrations
                     autovacuum_vacuum_scale_factor,
                     autovacuum_vacuum_threshold,
                     autovacuum_analyze_scale_factor,
-                    autovacuum_vacuum_cost_delay)
+                    autovacuum_vacuum_cost_delay);
                 """);
     }
 }

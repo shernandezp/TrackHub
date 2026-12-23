@@ -50,6 +50,10 @@ public readonly record struct TripAccountConfigVm(
     int OverdueGraceMinutes,
     bool AutoLifecycle)
 {
+    // The prefix of the codes the system assigns to trips saved without one.
+    public const string DefaultCodePrefix = "VJ";
+    public string CodePrefix { get; init; } = DefaultCodePrefix;
+
     public const int DefaultDelayThresholdMinutes = 15;
     public const int DefaultScheduleLeadMinutes = 60;
     public const double DefaultTollMatchToleranceMeters = 100d;

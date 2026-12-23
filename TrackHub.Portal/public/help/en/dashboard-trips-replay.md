@@ -31,7 +31,7 @@ A unit, a start date, and an end date are all required. TrackHub then loads that
 
 If your account has the position-history feature enabled, a **History source** toggle appears with two options:
 
-- **GPS provider** — history read directly from the GPS operator/provider (the default).
+- **GPS provider** — history read directly from the GPS connection/provider (the default).
 - **TrackHub** — history stored by TrackHub itself.
 
 ![Positions tab with the date range, unit and History source toggle](assets/en/dashboard-position-history.png)

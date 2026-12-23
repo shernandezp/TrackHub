@@ -27,6 +27,7 @@ import { formatDateTime } from "utils/dateUtils";
 import { LoadingContext } from 'LoadingContext';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from "AuthContext";
+import { regionOf } from "utils/region";
 
 export interface AccountFormValues {
   accountId?: string;
@@ -38,6 +39,9 @@ export interface AccountFormValues {
   lastModified?: string;
   timeZoneId?: string | null;
   version?: number;
+  countryCode?: string;
+  currencyCode?: string;
+  volumeUnit?: string;
 }
 
 export interface AccountTableColumn { name: string; title?: string; align?: "left" | "right" | "center"; }
@@ -68,6 +72,7 @@ function useAccountTableData(fetchData: boolean, handleEditClick: (account: Acco
         typeId: account.typeId,
         active: account.active,
         timeZoneId: account.timeZoneId,
+        region: regionOf(account),
         expectedVersion: account.version ?? null,
       } as { accountId: string } & Omit<UpdateAccountDtoInput, 'accountId'>);
       setOpen(false);
@@ -79,7 +84,7 @@ function useAccountTableData(fetchData: boolean, handleEditClick: (account: Acco
   }
 
   const handleOpen = (account: Account) => {
-    handleEditClick(account);
+    handleEditClick({ ...account, ...account.region }); // region fields are flat in the form
     setOpen(true);
   };
 

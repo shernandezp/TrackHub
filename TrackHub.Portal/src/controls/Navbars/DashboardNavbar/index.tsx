@@ -189,7 +189,7 @@ function DashboardNavbar({
                       : t("notificationBell.title")}
                   </ArgonTypography>
                   <ArgonTypography variant="caption" color={severityColor(item.severity)}>
-                    {item.severity || "-"} &middot; {formatDateTime(item.createdAt)}
+                    {item.severity ? t(`alertEvents.severities.${item.severity}` as "alertEvents.severities.Info", { defaultValue: item.severity }) : "-"} &middot; {formatDateTime(item.createdAt)}
                   </ArgonTypography>
                 </ArgonBox>
               </MenuItem>

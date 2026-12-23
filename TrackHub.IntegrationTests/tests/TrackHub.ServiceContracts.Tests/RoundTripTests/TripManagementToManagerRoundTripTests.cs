@@ -201,7 +201,7 @@ public class TripManagementToManagerRoundTripTests
             .ReturnsAsync(new AlertEventVm(
                 Guid.NewGuid(), AccountId, TripEventTypes.TripAssigned, ManagerAlertSeverities.Info,
                 TripSharing.SourceModule, TripSharing.ResourceType, TripId.ToString(), "Open",
-                OccurredAt, OccurredAt, null, "dedup", OccurredAt));
+                OccurredAt, OccurredAt, OccurredAt, null, "dedup", OccurredAt));
         return received;
     }
 

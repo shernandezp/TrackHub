@@ -323,6 +323,18 @@ test.describe('shell', () => {
     await expect(page).toHaveURL(/\/dashboard$/);
   });
 
+  test('a deep link to a feature-gated screen is the one the sign-in returns to', async ({ anonPage }) => {
+    // A 204 answer to the identity provider keeps the page, so the remembered path can be read.
+    const isAuthorize = (url: URL) => url.searchParams.has('code_challenge');
+    await anonPage.route(isAuthorize, route => route.fulfill({ status: 204 }));
+    const leaving = anonPage.waitForRequest(request => isAuthorize(new URL(request.url())), { timeout: 60_000 });
+
+    await anonPage.goto('/geofenceManager');
+    await leaving;
+
+    await expect.poll(() => anonPage.evaluate(() => sessionStorage.getItem('auth_return_path'))).toBe('/geofenceManager');
+  });
+
   test('the auth error page renders its message and its way back', async ({ anonPage, t }) => {
     // The page reads the reason the callback stored; without one it bounces to
     // the dashboard, so the state is seeded the way the callback would.

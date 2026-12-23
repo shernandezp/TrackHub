@@ -89,16 +89,18 @@ public sealed class GeofenceEventWriter(IApplicationDbContext context) : IGeofen
             .Where(c => transporterIds.Contains(c.TransporterId))
             .ToDictionaryAsync(c => c.TransporterId, cancellationToken);
 
+        var now = DateTimeOffset.UtcNow;
         foreach (var (transporterId, lastFixAt) in lastFixByTransporter)
         {
             if (!cursors.TryGetValue(transporterId, out var cursor))
             {
-                await context.TransporterDetectionCursors.AddAsync(new TransporterDetectionCursor(transporterId, accountId, lastFixAt), cancellationToken);
+                await context.TransporterDetectionCursors.AddAsync(new TransporterDetectionCursor(transporterId, accountId, lastFixAt, now), cancellationToken);
             }
             else if (lastFixAt > cursor.LastFixAt)
             {
                 cursor.AccountId = accountId;
                 cursor.LastFixAt = lastFixAt;
+                cursor.LastFixProcessedAt = now;
             }
         }
 

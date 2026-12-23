@@ -195,7 +195,8 @@ public sealed class AlertEvaluationJob(
                 }
 
                 var escalateAfterMinutes = NotificationRuleContracts.ParseConfiguration(rule.ConfigurationJson).EscalateAfterMinutes;
-                if (escalateAfterMinutes is null || alertEvent.FirstSeenAt > now.AddMinutes(-escalateAfterMinutes.Value))
+                // Unacknowledged since it was recorded, not since its (possibly backdated) event
+                if (escalateAfterMinutes is null || alertEvent.RecordedAt > now.AddMinutes(-escalateAfterMinutes.Value))
                 {
                     continue;
                 }

@@ -16,10 +16,8 @@
 
 import { useState, useEffect, useContext, useMemo, useRef } from 'react';
 import Grid from "@mui/material/Grid";
-import Icon from "@mui/material/Icon";
 import ArgonBox from "components/ArgonBox";
-import ArgonTypography from "components/ArgonTypography";
-import ArgonPagination from "components/ArgonPagination";
+import ServerPagination from "controls/Tables/ServerPagination";
 import DashboardLayout from "controls/LayoutContainers/DashboardLayout";
 import DashboardNavbar from "controls/Navbars/DashboardNavbar";
 import GeofenceEditor from 'layouts/geofencemanager/components/GeofenceEditor';
@@ -46,6 +44,7 @@ import { notifyApiError } from 'api/core/errors';
 import { LoadingContext } from 'LoadingContext';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from "AuthContext";
+import { usePageSize } from 'controls/Tables/pageSize';
 
 interface GeofenceMapSettings {
   maps: string;
@@ -57,6 +56,7 @@ const PAGE_SIZE = 10;
 const ALL = 'all';
 
 function GeofenceManager() {
+  const pageSize = usePageSize(PAGE_SIZE);
   const { t } = useTranslation();
   const { isAuthenticated } = useAuth();
   const { setLoading } = useContext(LoadingContext);
@@ -68,12 +68,12 @@ function GeofenceManager() {
   const [page, setPage] = useState(0);
 
   const listParams = useMemo<GeofenceListParams>(() => ({
-    skip: page * PAGE_SIZE,
-    take: PAGE_SIZE,
+    skip: page * pageSize,
+    take: pageSize,
     type: filters.type === ALL ? null : Number(filters.type),
     active: filters.active === ALL ? null : filters.active === 'active',
     search: filters.search.trim() === '' ? null : filters.search.trim(),
-  }), [page, filters]);
+  }), [page, pageSize, filters]);
 
   const handleEditClick = (rowData: GeofenceFormValues) => {
     setValues(rowData);
@@ -196,6 +196,11 @@ function GeofenceManager() {
     }
   };
 
+  // The dialog shows the drawn circle's center and radius before it is saved
+  const handleCircleDrawn = (center: { lat: number; lng: number }, radiusMeters: number) => {
+    setValues(previous => ({ ...previous, circleCenter: { latitude: center.lat, longitude: center.lng }, circleRadiusMeters: Math.round(radiusMeters) }));
+  };
+
   const handleCancel = () => {
     if (cancelRef.current) {
       cancelRef.current();
@@ -263,14 +268,11 @@ function GeofenceManager() {
   // Deleting the last row of a non-first page shrinks totalCount below the
   // current page's start; clamp back to the last page that still has rows.
   useEffect(() => {
-    if (page > 0 && page * PAGE_SIZE >= totalCount) {
-      setPage(Math.max(0, Math.ceil(totalCount / PAGE_SIZE) - 1));
+    if (page > 0 && page * pageSize >= totalCount) {
+      setPage(Math.max(0, Math.ceil(totalCount / pageSize) - 1));
     }
-  }, [totalCount, page]);
+  }, [totalCount, page, pageSize]);
 
-  const pageStart = totalCount === 0 ? 0 : page * PAGE_SIZE + 1;
-  const pageEnd = Math.min((page + 1) * PAGE_SIZE, totalCount);
-  const hasNext = pageEnd < totalCount;
 
   return (
     <DashboardLayout>
@@ -313,6 +315,7 @@ function GeofenceManager() {
                selectedGeofence={selectedGeofence}
                handleSelected={setSelectedGeofence}
                setOpen={setOpen}
+               onCircleDrawn={handleCircleDrawn}
                addRef={addRef}
                addCircleRef={addCircleRef}
                saveRef={saveRef}
@@ -335,19 +338,7 @@ function GeofenceManager() {
               scrollable={true}
               maxHeight="calc(100vh - 276px)"
               compact={true} />
-            <ArgonBox display="flex" justifyContent="space-between" alignItems="center" mt={1}>
-              <ArgonTypography variant="caption" color="secondary">
-                {t('geofence.showing', { from: pageStart, to: pageEnd, total: totalCount })}
-              </ArgonTypography>
-              <ArgonPagination>
-                <ArgonPagination item onClick={() => setPage(p => Math.max(0, p - 1))} disabled={page === 0}>
-                  <Icon>keyboard_arrow_left</Icon>
-                </ArgonPagination>
-                <ArgonPagination item onClick={() => hasNext && setPage(p => p + 1)} disabled={!hasNext}>
-                  <Icon>keyboard_arrow_right</Icon>
-                </ArgonPagination>
-              </ArgonPagination>
-            </ArgonBox>
+            <ServerPagination page={page} pageSize={PAGE_SIZE} totalCount={totalCount} onPageChange={setPage} />
           </Grid>
         </Grid>
       </ArgonBox>

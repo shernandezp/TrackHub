@@ -14,7 +14,7 @@
 *  limitations under the License.
 */
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import { useTranslation } from 'react-i18next';
 import Icon from '@mui/material/Icon';
@@ -28,7 +28,7 @@ import ArgonButton from 'components/ArgonButton';
 import ArgonTypography from 'components/ArgonTypography';
 import { publicTripUrl } from 'api/tripManagement/publicTrips';
 import { useShareTrip, useRevokeTripShare } from 'queries/trips';
-import { formatDateTime } from 'utils/dateUtils';
+import { formatDateTime, toDateTimeLocalInput } from 'utils/dateUtils';
 import type { TripDetail } from 'api/tripManagement/trips';
 
 interface ShareDialogProps {
@@ -81,15 +81,26 @@ function ShareDialog({ open, setOpen, detail }: ShareDialogProps) {
   const shareTrip = useShareTrip();
   const revokeShare = useRevokeTripShare();
 
+  // A link normally outlives its trip by a day, so that is what the field starts with.
+  const defaultExpiry = () => {
+    const tripEnd = new Date(detail.trip.plannedEndAt ?? detail.trip.plannedStartAt).getTime();
+    return toDateTimeLocalInput(new Date(Math.max(tripEnd, Date.now()) + 24 * 60 * 60 * 1000));
+  };
+
   const [purpose, setPurpose] = useState('');
-  const [expiresAt, setExpiresAt] = useState('');
+  const [expiresAt, setExpiresAt] = useState(defaultExpiry);
   const [flags, setFlags] = useState<Record<FieldFlagName, boolean>>(DEFAULT_FLAGS);
   const [createdUrl, setCreatedUrl] = useState<string | null>(null);
   const [toRevoke, setToRevoke] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (open) setExpiresAt(defaultExpiry());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, detail.trip.tripId]);
+
   const reset = () => {
     setPurpose('');
-    setExpiresAt('');
+    setExpiresAt(defaultExpiry());
     setCreatedUrl(null);
     // Flags fail closed on every new share too — a previous, more generous
     // selection must never carry over silently into the next link.
@@ -164,6 +175,26 @@ function ShareDialog({ open, setOpen, detail }: ShareDialogProps) {
                 slotProps={{ htmlInput: { readOnly: true } }}
                 onChange={() => undefined}
               />
+            </ArgonBox>
+            {/* Hand the link over without leaving the screen */}
+            <ArgonBox display="flex" gap={1} flexWrap="wrap" data-testid="share-send">
+              <ArgonButton size="small" variant="outlined" color="info" onClick={() => void navigator.clipboard.writeText(createdUrl)}>
+                <Icon>content_copy</Icon>&nbsp;{t('tripShare.copy')}
+              </ArgonButton>
+              <ArgonButton
+                size="small" variant="outlined" color="success"
+                onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent(t('tripShare.message', { code: detail.trip.code, url: createdUrl }))}`, '_blank', 'noopener,noreferrer')}
+              >
+                <Icon>chat</Icon>&nbsp;{t('tripShare.whatsapp')}
+              </ArgonButton>
+              <ArgonButton
+                size="small" variant="outlined" color="secondary"
+                onClick={() => {
+                  window.location.href = `mailto:?subject=${encodeURIComponent(t('tripShare.subject', { code: detail.trip.code }))}&body=${encodeURIComponent(t('tripShare.message', { code: detail.trip.code, url: createdUrl }))}`;
+                }}
+              >
+                <Icon>mail</Icon>&nbsp;{t('tripShare.email')}
+              </ArgonButton>
             </ArgonBox>
           </ArgonBox>
         ) : (

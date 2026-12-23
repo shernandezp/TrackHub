@@ -24,5 +24,6 @@ public readonly record struct AccountDto(
     string EmailAddress,
     string FirstName,
     string LastName,
-    string? TimeZoneId = null
+    string? TimeZoneId = null,
+    Common.Domain.Regional.AccountRegion? Region = null
     );

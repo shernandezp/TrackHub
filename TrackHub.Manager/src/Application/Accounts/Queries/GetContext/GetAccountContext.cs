@@ -41,7 +41,10 @@ public class GetAccountContextQueryHandler(
         var features = await featureReader.GetAccountFeaturesAsync(accountId, cancellationToken);
         var timeZoneId = await accountReader.GetTimeZoneAsync(accountId, cancellationToken);
 
-        return new AccountContextVm(status, (short)status, branding, features, timeZoneId);
+        return new AccountContextVm(status, (short)status, branding, features, timeZoneId)
+        {
+            Region = await accountReader.GetRegionAsync(accountId, cancellationToken),
+        };
     }
 
     private async Task<Guid> ResolveAccountIdAsync(CancellationToken cancellationToken)

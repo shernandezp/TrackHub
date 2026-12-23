@@ -14,6 +14,7 @@
 //
 
 using Common.Application.Attributes;
+using Common.Domain.Http;
 using Ardalis.GuardClauses;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
@@ -130,7 +131,7 @@ public class SyncOperatorDevicesCommandHandler(
         catch (Exception ex)
         {
             result = "FAILED";
-            errorCode = ex.GetType().Name;
+            errorCode = NonRoutableHostException.Caused(ex) ? RouterErrorCodes.ProviderHostNotAllowed : ex.GetType().Name;
             errorMessage = ex.Message;
             logger.LogError(ex, "Device sync failed for operator {OperatorId} (account {AccountId}).",
                 request.Operator.OperatorId, request.Operator.AccountId);

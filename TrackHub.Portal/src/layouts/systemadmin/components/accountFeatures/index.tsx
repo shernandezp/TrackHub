@@ -41,7 +41,7 @@ import { LoadingContext } from 'LoadingContext';
  * `configurationJson`. `kind` drives the control the dialog renders — storage/cost features carry a
  * numeric value, policy opt-ins (e.g. workforce's `blockAssignmentOnExpiredLicense`) carry a boolean.
  */
-export interface ConfigFieldDef { name: string; labelKey: string; kind: 'number' | 'boolean'; default: number | boolean }
+export interface ConfigFieldDef { name: string; labelKey: string; kind: 'number' | 'boolean' | 'text'; default: number | boolean | string }
 
 /**
  * The form key a config field is edited under. Values are held as `config.<name>` rather than in a
@@ -103,6 +103,7 @@ const configFields: Record<string, ConfigFieldDef[]> = {
     { name: 'backfillLookbackHours', labelKey: 'accountFeatures.config.backfillLookbackHours', kind: 'number', default: 24 },
     { name: 'delayThresholdMinutes', labelKey: 'accountFeatures.config.delayThresholdMinutes', kind: 'number', default: 15 },
     { name: 'scheduleLeadMinutes', labelKey: 'accountFeatures.config.scheduleLeadMinutes', kind: 'number', default: 60 },
+    { name: 'tripCodePrefix', labelKey: 'accountFeatures.config.tripCodePrefix', kind: 'text', default: 'VJ' },
   ],
 };
 
@@ -162,12 +163,12 @@ function SystemAccountFeatures() {
   const handleDialogAccountChange = (account: SearchOption | null) =>
     setValues(current => ({ ...current, accountId: account?.value ?? '', accountName: account?.label }));
 
-  const seedConfigValues = (featureKey: string, configurationJson?: string | null): Record<string, number | boolean> => {
+  const seedConfigValues = (featureKey: string, configurationJson?: string | null): Record<string, number | boolean | string> => {
     const stored = parseJson<Record<string, unknown>>(configurationJson);
     return Object.fromEntries(
       (configFields[featureKey] ?? []).map(field => [
         configFieldKey(field),
-        (stored[field.name] as number | boolean | undefined) ?? field.default,
+        (stored[field.name] as number | boolean | string | undefined) ?? field.default,
       ])
     );
   };
@@ -209,6 +210,7 @@ function SystemAccountFeatures() {
         ? values.existingConfigurationJson
         : JSON.stringify(Object.fromEntries(fields.map(field => {
           const raw = values[configFieldKey(field)] ?? field.default;
+          if (field.kind === 'text') return [field.name, String(raw).trim() || field.default];
           return [field.name, field.kind === 'boolean' ? Boolean(raw) : parseInt(String(raw), 10) || 0];
         })));
       await setAccountFeatureMaster({

@@ -33,7 +33,8 @@ public class DeleteUserCommandHandler(IUserWriter writer, IUser user, IPublisher
     {
         if (request.Id == UserId)
         {
-            throw new UnauthorizedAccessException("You cannot delete yourself");
+            // A refusal, not a missing session — the portal signs a user out on UNAUTHORIZED.
+            throw new Common.Application.Exceptions.ForbiddenAccessException("You cannot delete yourself");
         }
         await writer.DeleteUserAsync(request.Id, cancellationToken);
         await publisher.Publish(new UserDeleted.Notification(request.Id), cancellationToken);

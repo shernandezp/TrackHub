@@ -15,6 +15,7 @@
 
 using Common.Infrastructure;
 using Common.Domain.Time;
+using Common.Domain.Regional;
 using Common.Application.Interfaces;
 using Common.Domain.Enums;
 using TrackHub.Manager.Infrastructure.Interfaces;
@@ -42,7 +43,10 @@ public sealed class AccountReader(IApplicationDbContext context, ICurrentPrincip
                 a.Status,
                 a.Active,
                 a.TimeZoneId,
-                a.LastModified, a.Version))
+                a.LastModified, a.Version)
+                {
+                    Region = a.Region == null ? AccountRegion.Default : new AccountRegion(a.Region.CountryCode, a.Region.CurrencyCode, a.Region.VolumeUnit),
+                })
             .FirstOrDefaultAsync(cancellationToken);
         ReaderResults.EnsureFound(found, nameof(Entities.Account), id.ToString());
         return found;
@@ -74,7 +78,10 @@ public sealed class AccountReader(IApplicationDbContext context, ICurrentPrincip
                 a.Status,
                 a.Active,
                 a.TimeZoneId,
-                a.LastModified, a.Version))
+                a.LastModified, a.Version)
+                {
+                    Region = a.Region == null ? AccountRegion.Default : new AccountRegion(a.Region.CountryCode, a.Region.CurrencyCode, a.Region.VolumeUnit),
+                })
             .ToListAsync(cancellationToken);
 
         return new AccountsPageVm(items, totalCount);
@@ -87,5 +94,12 @@ public sealed class AccountReader(IApplicationDbContext context, ICurrentPrincip
             .Where(a => a.AccountId == scopedAccountId)
             .Select(a => a.TimeZoneId)
             .FirstOrDefaultAsync(cancellationToken) ?? AccountTimeZone.DefaultId;
+    }
+
+    public async Task<AccountRegion> GetRegionAsync(Guid accountId, CancellationToken cancellationToken)
+    {
+        var scopedAccountId = RequireAccountAccess(accountId);
+        var row = await Context.AccountRegions.FirstOrDefaultAsync(r => r.AccountId == scopedAccountId, cancellationToken);
+        return row?.ToRegion() ?? AccountRegion.Default;
     }
 }

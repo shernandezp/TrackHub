@@ -23,7 +23,7 @@ import ArgonButton from 'components/ArgonButton';
 import ArgonTypography from 'components/ArgonTypography';
 import SearchSelect from 'edition/SearchSelect';
 import { useUserTransporterOptions } from 'edition/pickerOptions';
-import { useStaffSearchOptions } from 'queries/staff';
+import { useAssignableStaffPicker } from 'queries/staff'; // only staff the unit accepts
 import { formatDateTime } from 'utils/dateUtils';
 import UnitOnlineDot, { unitOptionLabel } from 'controls/UnitOnlineDot';
 import type { StaffLookup } from 'api/manager/staff';
@@ -56,6 +56,7 @@ function AssignmentPanel({
     assignment?.transporterId ?? detail.trip.transporterId
   );
   const [pickedTransporterName, setPickedTransporterName] = useState<string | null>(null);
+  const { staff: unitStaff, useOptions: useUnitStaffOptions } = useAssignableStaffPicker(transporterId || null);
 
   const staffName = (id?: string | null) =>
     staff.find((staff) => staff.staffId === id)?.name ?? t('trips.unassigned');
@@ -114,6 +115,22 @@ function AssignmentPanel({
         <ArgonBox display="flex" gap={1} alignItems="flex-end" flexWrap="wrap">
           <ArgonBox width="240px">
             <SearchSelect
+              id="assignTransporterId"
+              label={t('trips.assignment.transporter')}
+              value={transporterId || null}
+              valueLabel={pickedTransporterName ?? (transporterId ? transporterName(transporterId) : null)}
+              onChange={(option) => {
+                setTransporterId(option?.value ?? '');
+                setPickedTransporterName(option?.label ?? null);
+                setStaffId('');
+                setPickedStaffName(null);
+              }}
+              useOptions={useUserTransporterOptions}
+              renderOptionLabel={unitOptionLabel}
+            />
+          </ArgonBox>
+          <ArgonBox width="240px">
+            <SearchSelect
               id="assignStaffId"
               label={t('trips.assignment.staff')}
               value={staffId || null}
@@ -122,22 +139,8 @@ function AssignmentPanel({
                 setStaffId(option?.value ?? '');
                 setPickedStaffName(option?.label ?? null);
               }}
-              useOptions={useStaffSearchOptions}
-              placeholder={t('trips.assignment.selectStaff')}
-            />
-          </ArgonBox>
-          <ArgonBox width="240px">
-            <SearchSelect
-              id="assignTransporterId"
-              label={t('trips.assignment.transporter')}
-              value={transporterId || null}
-              valueLabel={pickedTransporterName ?? (transporterId ? transporterName(transporterId) : null)}
-              onChange={(option) => {
-                setTransporterId(option?.value ?? '');
-                setPickedTransporterName(option?.label ?? null);
-              }}
-              useOptions={useUserTransporterOptions}
-              renderOptionLabel={unitOptionLabel}
+              useOptions={useUnitStaffOptions}
+              placeholder={t(unitStaff && unitStaff.length === 0 ? 'trips.staffNoneForUnit' : 'trips.assignment.selectStaff')}
             />
           </ArgonBox>
           <ArgonButton

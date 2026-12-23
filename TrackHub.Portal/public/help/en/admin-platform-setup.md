@@ -56,6 +56,7 @@ An **account** is a customer — its own users, units, devices, and data, sealed
 1. Open the **Account** section and press **Add**.
 2. Fill in the **Account Details** dialog:
    - **Name** (required), **Description**, and **Time zone** — every date TrackHub works out for the account (today, daily totals, report ranges) is read in this zone.
+   - **Country**, **Currency** and **Fuel unit** — picking the country proposes the currency, the unit and the time zone; all three can be changed. The currency is proposed on every new record and written the way the country writes it (in Colombia, `$ 1,250,000`); fuel is shown and typed in litres or gallons.
    - **Email Address**, **Password**, **First Name**, **Last Name** — these are the account's **first user**, and they only appear when you are creating a new account.
    - **Type** (required) — **Personal**, **Business**, or **Associate**.
    - **Active** — leave it ticked.

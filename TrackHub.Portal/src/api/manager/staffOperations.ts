@@ -99,6 +99,7 @@ export const StaffTransporterAssignmentItemFragment = graphql(`
     status
     createdByPrincipal
     lastModified
+    createdByName
   }
 `);
 
@@ -251,6 +252,18 @@ export const GetStaffOptionsDocument = graphql(`
 export const GetStaffLookupDocument = graphql(`
   query GetStaffLookup($search: String, $staffIds: [UUID!]) {
     staffLookup(query: { search: $search, staffIds: $staffIds }) {
+      staffId
+      name
+      active
+      employeeCode
+    }
+  }
+`);
+
+// The staff a unit's trip may be given to.
+export const GetAssignableStaffDocument = graphql(`
+  query GetAssignableStaff($transporterId: UUID!) {
+    assignableStaff(query: { transporterId: $transporterId }) {
       staffId
       name
       active

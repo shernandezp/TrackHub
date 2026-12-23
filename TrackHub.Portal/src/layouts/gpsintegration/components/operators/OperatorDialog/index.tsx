@@ -126,6 +126,8 @@ function OperatorFormDialog({ open, setOpen, handleSubmit, values, handleChange,
             fullWidth
             value={values.syncIntervalMinutes ?? 30}
             onChange={handleChange}
+            slotProps={{ htmlInput: { min: 15, max: 1440 } }}
+            errorMsg={errors.syncIntervalMinutes}
           />
 
           <CustomSelect

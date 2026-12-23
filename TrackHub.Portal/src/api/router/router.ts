@@ -34,6 +34,7 @@ import {
   GetDevicePositionsByUserDocument,
   GetTripsByTransporterDocument,
   ReverseGeocodeDocument,
+  SearchAddressDocument,
   GetProviderCapabilitiesDocument,
 } from './routerOperations';
 
@@ -83,6 +84,18 @@ export async function getTripsByTransporter(
     source,
   }, options);
   return data.tripsByTransporter;
+}
+
+export interface AddressMatch {
+  label: string;
+  latitude: number;
+  longitude: number;
+}
+
+/** Called outside the query cache: the field itself says so when no provider can search. */
+export async function searchAddress(text: string, countryCode: string | null): Promise<AddressMatch[]> {
+  const data = await executeGraphQL('router', SearchAddressDocument, { text, countryCode });
+  return data.searchAddress;
 }
 
 /**

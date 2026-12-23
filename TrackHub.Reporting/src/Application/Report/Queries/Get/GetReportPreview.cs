@@ -62,7 +62,7 @@ public class GetReportPreviewQueryHandler(
         var culture = ReportCulture.Resolve(request.Filters.Language);
 
         var columns = dataset.Columns
-            .Select(c => new ReportPreviewColumn(c.PropertyName, ReportHeaderResolver.Resolve(c.PropertyName, culture)))
+            .Select(c => new ReportPreviewColumn(c.PropertyName, ReportHeaderResolver.Resolve(c.PropertyName, culture), ReportNumbers.IsDecimal(c.PropertyType)))
             .ToArray();
 
         // The preview runs the same report as the export, so it must answer to the same governed

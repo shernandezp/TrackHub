@@ -21,6 +21,8 @@ Abra **Reportes** desde el menú de la izquierda. La pantalla tiene el catálogo
 
 El catálogo agrupa los reportes en categorías plegables — **Operaciones**, **GPS**, **Documentos**, **Personal**, **Viajes** y **Administración**. La primera categoría aparece expandida; haga clic en el encabezado de una categoría para expandirla o contraerla.
 
+Arriba del catálogo, el buscador encuentra un reporte por su nombre o descripción. La estrella de cada reporte lo fija en **Favoritos**, que queda al comienzo de la lista; debajo aparecen los **Usados recientemente**. Al abrir un reporte, sus filtros vuelven con lo que usted usó la última vez, salvo las fechas.
+
 ![Catálogo de reportes con la categoría Viajes abierta y el panel de filtros](assets/es/report-filters.png)
 
 Cada reporte es una tarjeta que muestra su nombre, una descripción de una línea y distintivos de formato: todos los reportes ofrecen **XLSX** (Excel), y los reportes que además admiten PDF muestran un distintivo **PDF**. Haga clic en la tarjeta de un reporte para seleccionarlo; su panel de filtros se abre a la derecha. Nada queda seleccionado hasta que hace clic en un reporte.
@@ -86,7 +88,7 @@ Toda la categoría **Viajes** requiere la funcionalidad de gestión de viajes; s
 El panel de filtros solo muestra los campos que un reporte realmente necesita; un reporte que no necesita nada muestra solo los botones de acción. Los campos posibles son:
 
 - **Unidad** – restringe el reporte a una sola unidad. Escriba para buscar; déjelo en **Todos** para todas las unidades.
-- **Operador** – restringe el reporte a un operador GPS, o **Todos**.
+- **Conexión GPS** – restringe el reporte a una conexión GPS, o **Todas**.
 - **Geocerca** – restringe el reporte a una geocerca, o **Todos** (lo usa Eventos de Geocerca).
 - **ID de Dispositivo** – un identificador de dispositivo, ingresado como texto libre.
 - **Estado** – un estado de ciclo de vida de cuenta (usado por el reporte Cuentas por Estado).

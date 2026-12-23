@@ -26,6 +26,7 @@ Una **lista de secciones** a la izquierda nombra cada sección bajo su grupo; la
 ![Administración de Cuentas con la lista de secciones y la sección Unidades abierta](assets/es/units-list.png)
 
 - Cuando una sección permite crear registros, aparece un botón **Agregar** arriba a la derecha de la sección.
+- **Importar** — en **Unidades**, **Personal** y **Puntos de Interés** carga muchos registros de una vez. Descargue la plantilla, llene una fila por registro y elija el archivo o pegue las filas copiadas de su hoja de cálculo. Antes de guardar verá cuáles filas están listas y cuáles tienen un problema y por qué; las listas se importan aunque otras fallen, y las que no entraron se descargan con el motivo en la última columna para corregirlas y cargarlas de nuevo. Los títulos de las columnas se reconocen aunque cambien mayúsculas o tildes, y puede indicar a mano qué columna corresponde a cada dato.
 - Las filas tienen sus propias acciones — normalmente **Editar** y **Eliminar**, más **Asignar** cuando una sección relaciona registros entre sí. Las eliminaciones piden confirmación.
 
 ## Los seis grupos

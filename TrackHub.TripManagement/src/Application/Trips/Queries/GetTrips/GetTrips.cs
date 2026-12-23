@@ -35,7 +35,9 @@ public readonly record struct GetTripsQuery(
     string? Search,
     int? Skip,
     int? Take,
-    string? Exception = null) : IRequest<TripsPageVm>;
+    string? Exception = null,
+    string? SortBy = null,
+    bool? SortDescending = null) : IRequest<TripsPageVm>;
 
 public sealed class GetTripsQueryHandler(
     ITripReader reader,
@@ -62,7 +64,9 @@ public sealed class GetTripsQueryHandler(
             request.Exception,
             skip,
             take,
-            cancellationToken);
+            cancellationToken,
+            request.SortBy,
+            request.SortDescending ?? false);
     }
 }
 
@@ -73,6 +77,8 @@ public sealed class GetTripsValidator : AbstractValidator<GetTripsQuery>
     public GetTripsValidator()
     {
         RuleFor(v => v.Skip).GreaterThanOrEqualTo(0).When(v => v.Skip.HasValue);
+        RuleFor(v => v.SortBy).Must(TripSortKeys.IsKnown).When(v => v.SortBy is not null)
+            .WithMessage("SortBy must be plannedStart, code, status or customer.");
         RuleFor(v => v.Take).InclusiveBetween(1, PageRequest.MaxPageSize).When(v => v.Take.HasValue);
         RuleFor(v => v)
             .Must(v => v.From!.Value <= v.To!.Value)

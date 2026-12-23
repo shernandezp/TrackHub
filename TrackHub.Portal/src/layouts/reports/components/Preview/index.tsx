@@ -36,10 +36,10 @@ function ReportPreviewPanel({ preview }: ReportPreviewPanelProps) {
       columns: mapped.columns,
       rows: mapped.rows.map((row) => {
         const display: Record<string, unknown> = { id: row.id };
-        for (const column of mapped.columns) {
+        for (const [index, column] of mapped.columns.entries()) {
           display[column.name] = (
             <ArgonTypography variant="caption" color="secondary" fontWeight="medium">
-              {formatPreviewCell(row[column.name] as never)}
+              {formatPreviewCell(row[column.name] as never, preview.columns[index])}
             </ArgonTypography>
           );
         }

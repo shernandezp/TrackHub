@@ -14,6 +14,7 @@
 //
 
 using Common.Domain.Time;
+using Common.Domain.Regional;
 using Common.Domain.Enums;
 using TrackHub.Manager.Infrastructure.Entities;
 using TrackHub.Manager.Infrastructure.Interfaces;
@@ -32,6 +33,9 @@ public sealed class AccountWriter(IApplicationDbContext context, ICurrentPrincip
             accountDto.Active);
 
         account.TimeZoneId = AccountTimeZone.Normalize(accountDto.TimeZoneId);
+        // The region is stored even when defaulted, so a later change of default never moves an account.
+        var region = accountDto.Region is { } requested ? AccountRegion.Normalize(requested) : AccountRegion.Default;
+        account.Region = new AccountRegionRow(account.AccountId, region.CountryCode, region.CurrencyCode, region.VolumeUnit);
         await context.Accounts.AddAsync(account, cancellationToken);
         AddAuditEvent(account.AccountId, "CreateAccount", $"{account.AccountId}", null, Describe(account));
         await context.SaveChangesAsync(cancellationToken);
@@ -46,15 +50,15 @@ public sealed class AccountWriter(IApplicationDbContext context, ICurrentPrincip
             account.Status,
             account.Active,
             account.TimeZoneId,
-            account.LastModified, account.Version);
+            account.LastModified, account.Version)
+        { Region = region };
     }
 
     public async Task UpdateAccountAsync(UpdateAccountDto accountDto, CancellationToken cancellationToken)
     {
-        var account = await context.Accounts.FindAsync(accountDto.AccountId, cancellationToken)
+        var account = await context.Accounts.AsTracking().Include(a => a.Region).FirstOrDefaultAsync(a => a.AccountId == accountDto.AccountId, cancellationToken)
             ?? throw new NotFoundException(nameof(Account), $"{accountDto.AccountId}");
 
-        context.Accounts.Attach(account);
         RowVersion.Expect(context.Accounts, account, accountDto.ExpectedVersion);
 
         var previous = Describe(account);
@@ -63,6 +67,12 @@ public sealed class AccountWriter(IApplicationDbContext context, ICurrentPrincip
         account.Type = accountDto.TypeId;
         // A blank zone keeps the current one: the field is optional on the wire.
         account.TimeZoneId = AccountTimeZone.Normalize(accountDto.TimeZoneId, account.TimeZoneId);
+        if (accountDto.Region is { } requested)
+        {
+            var region = AccountRegion.Normalize(requested);
+            account.Region ??= new AccountRegionRow(account.AccountId, region.CountryCode, region.CurrencyCode, region.VolumeUnit);
+            (account.Region.CountryCode, account.Region.CurrencyCode, account.Region.VolumeUnit) = (region.CountryCode, region.CurrencyCode, region.VolumeUnit);
+        }
 
         // The legacy `active` flag cannot change lifecycle state; that requires ChangeAccountStatus.
         // Active stays the derived read of the unchanged Status so updateAccount can never move an
@@ -77,5 +87,5 @@ public sealed class AccountWriter(IApplicationDbContext context, ICurrentPrincip
         => context.AuditEvents.Add(AuditTrail.Create(principal, accountId, action, "Account", resourceId, oldValuesJson, newValuesJson));
 
     private static string Describe(Account account)
-        => $$"""{"name":{{AuditJson.Quote(account.Name)}},"type":{{account.Type}},"status":{{account.Status}},"timeZoneId":{{AuditJson.Quote(account.TimeZoneId)}}}""";
+        => $$"""{"name":{{AuditJson.Quote(account.Name)}},"type":{{account.Type}},"status":{{account.Status}},"timeZoneId":{{AuditJson.Quote(account.TimeZoneId)}},"region":{{AuditJson.Quote(account.Region is { } r ? $"{r.CountryCode} {r.CurrencyCode} {r.VolumeUnit}" : null)}}}""";
 }

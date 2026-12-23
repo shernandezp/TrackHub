@@ -25,4 +25,7 @@ public readonly record struct AccountVm(
     bool Active,
     string TimeZoneId,
     DateTimeOffset LastModified,
-    uint Version);
+    uint Version)
+{
+    public Common.Domain.Regional.AccountRegion Region { get; init; } = Common.Domain.Regional.AccountRegion.Default;
+}

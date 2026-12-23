@@ -21,4 +21,6 @@ public interface IAccountReader
 
     /// <summary>The IANA zone the account keeps its calendar in.</summary>
     Task<string> GetTimeZoneAsync(Guid accountId, CancellationToken cancellationToken);
+
+    Task<Common.Domain.Regional.AccountRegion> GetRegionAsync(Guid accountId, CancellationToken cancellationToken);
 }

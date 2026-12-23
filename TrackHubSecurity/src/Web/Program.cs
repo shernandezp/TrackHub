@@ -76,6 +76,7 @@ builder.Services.AddHsts(options =>
 
 // Drains the cross-service outbox (the user mirror and audit forwarding Security owes Manager).
 builder.Services.AddScheduledJob<OutboxDispatchJob>();
+builder.Services.AddSingleton<TrackHub.Security.Domain.Interfaces.IOutboxSignal, OutboxSignal>(); // a change reaches Manager at once
 
 var app = builder.Build();
 

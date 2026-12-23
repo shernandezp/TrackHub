@@ -16,6 +16,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { SEARCH_DEBOUNCE_MS } from 'utils/useDebouncedValue';
+import { usePageSize } from 'controls/Tables/pageSize';
 
 
 
@@ -33,7 +34,8 @@ export interface UseServerListResult {
  * both from here: the draft is debounced into `params.search`, jumping back to the first page.
  * Call {@link useClampPage} with the server total afterwards.
  */
-export function useServerList(pageSize: number): UseServerListResult {
+export function useServerList(defaultPageSize: number): UseServerListResult {
+  const pageSize = usePageSize(defaultPageSize);
   const [page, setPage] = useState(0);
   const [searchDraft, setSearchDraft] = useState('');
   const [search, setSearch] = useState('');
@@ -66,10 +68,11 @@ export function useServerList(pageSize: number): UseServerListResult {
 /** Deleting the last row of a non-first page otherwise leaves the user on an empty page. */
 export function useClampPage(
   page: number,
-  pageSize: number,
+  defaultPageSize: number,
   totalCount: number,
   setPage: (page: number) => void
 ): void {
+  const pageSize = usePageSize(defaultPageSize);
   useEffect(() => {
     if (page > 0 && page * pageSize >= totalCount) {
       setPage(Math.max(0, Math.ceil(totalCount / pageSize) - 1));

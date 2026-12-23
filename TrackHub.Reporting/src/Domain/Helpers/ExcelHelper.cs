@@ -29,7 +29,6 @@ namespace TrackHub.Reporting.Domain.Helpers;
 /// </summary>
 public sealed class ExcelHelper(ReportingLimitsOptions limits) : IExcelHelper
 {
-    private static readonly string[] CoordinatesFields = ["Latitude", "Longitude"];
 
     public byte[] Export(ReportDataset dataset, CultureInfo culture)
     {
@@ -148,9 +147,8 @@ public sealed class ExcelHelper(ReportingLimitsOptions limits) : IExcelHelper
             case Type t when t == typeof(DateOnly) || t == typeof(DateOnly?):
                 worksheet.Column(colNumber).Style.DateFormat.Format = "yyyy-MM-dd";
                 break;
-            case Type t when t == typeof(double) || t == typeof(decimal):
-                worksheet.Column(colNumber).Style.NumberFormat.Format
-                    = CoordinatesFields.Contains(propertyName) ? "0.00000" : "0.00";
+            case Type t when ReportNumbers.IsDecimal(t): // nullable columns too, grouped thousands
+                worksheet.Column(colNumber).Style.NumberFormat.Format = ReportNumbers.Format(propertyName);
                 break;
             case Type t when t == typeof(int):
                 worksheet.Column(colNumber).Style.NumberFormat.Format = "#";

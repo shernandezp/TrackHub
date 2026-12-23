@@ -13,6 +13,7 @@
 //  limitations under the License.
 //
 
+using Common.Domain.Helpers;
 using Common.Application.Exceptions;
 using Common.Application.Interfaces;
 using TrackHub.TripManagement.Infrastructure.TripDB.Events;
@@ -40,7 +41,35 @@ public sealed class TripWriter(IApplicationDbContext context, IUser user) : ITri
     {
         await GuardUniqueCodeAsync(accountId, trip.Code, null, cancellationToken);
         await GuardUniqueExternalReferenceAsync(accountId, trip.ExternalReference, null, cancellationToken);
+        return await InsertTripAsync(trip, accountId, cancellationToken);
+    }
 
+    // The next number under the head is read and then inserted; the unique index settles a race.
+    public async Task<TripVm> CreateTripWithAssignedCodeAsync(TripDto trip, Guid accountId, string codeHead, CancellationToken cancellationToken)
+    {
+        await GuardUniqueExternalReferenceAsync(accountId, trip.ExternalReference, null, cancellationToken);
+
+        var issued = await context.Trips
+            .Where(t => t.AccountId == accountId && EF.Functions.Like(t.Code, codeHead + "%"))
+            .Select(t => t.Code)
+            .ToListAsync(cancellationToken);
+        var next = CodeSequence.NextNumber(issued, codeHead);
+
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                return await InsertTripAsync(trip with { Code = CodeSequence.Format(codeHead, next + attempt, 3) }, accountId, cancellationToken);
+            }
+            catch (DbUpdateException exception) when (attempt < 4 && UniqueViolation.Matches(exception, "ux_trips_accountid_code"))
+            {
+                UniqueViolation.Detach(context.ChangeTracker);
+            }
+        }
+    }
+
+    private async Task<TripVm> InsertTripAsync(TripDto trip, Guid accountId, CancellationToken cancellationToken)
+    {
         var entity = new Trip
         {
             AccountId = accountId,

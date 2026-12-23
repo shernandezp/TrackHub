@@ -240,4 +240,28 @@ public sealed class StaffMemberReader(IApplicationDbContext context, ICurrentPri
             .Select(x => new StaffLookupVm(x.StaffId, x.Name, x.Active, x.EmployeeCode))
             .ToListAsync(cancellationToken);
     }
+
+    // Keep in step with ValidateStaffAssignmentAsync — a picker must offer exactly what the write accepts.
+    public async Task<IReadOnlyCollection<StaffLookupVm>> GetAssignableStaffAsync(Guid accountId, Guid transporterId, int fetchSize, CancellationToken cancellationToken)
+    {
+        var scopedAccountId = RequireAccountAccess(accountId);
+        var now = DateTimeOffset.UtcNow;
+        var assigned = Context.StaffTransporterAssignments.Where(a =>
+            a.TransporterId == transporterId
+            && a.AccountId == scopedAccountId
+            && a.Status == StaffAssignmentStatuses.Active
+            && a.StartsAt <= now
+            && (a.EndsAt == null || a.EndsAt > now));
+
+        return await Context.StaffMembers
+            .Where(x => x.AccountId == scopedAccountId
+                && x.Active
+                && Context.Transporters.Any(t => t.TransporterId == transporterId && t.AccountId == scopedAccountId)
+                && (x.DefaultTransporterId == transporterId || assigned.Any(a => a.StaffId == x.StaffId)))
+            .OrderByDescending(x => assigned.Any(a => a.StaffId == x.StaffId))
+            .ThenBy(x => x.Name).ThenBy(x => x.StaffId)
+            .Take(fetchSize)
+            .Select(x => new StaffLookupVm(x.StaffId, x.Name, x.Active, x.EmployeeCode))
+            .ToListAsync(cancellationToken);
+    }
 }

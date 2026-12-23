@@ -76,6 +76,7 @@ import SuspensionScreen from "components/SuspensionScreen";
 import PrincipalTypes from "constants/principalTypes";
 import HelpProvider from "context/help";
 import { CurrentAccountContext } from "context/account";
+import { UNREAD_REGION, setAccountRegion, toRegion } from "utils/region";
 import { FeaturesContext, isFeatureActive } from "context/features";
 import { PermissionsContext, buildPermissionIndex } from "context/permissions";
 import { getAuthorizedActions } from "api/security/permissions";
@@ -111,6 +112,12 @@ export default function App() {
   const [accountFeatures, setAccountFeatures] = useState<AccountContext['features']>([]);
   const [featuresLoaded, setFeaturesLoaded] = useState(false);
   const [accountTimeZoneId, setAccountTimeZoneId] = useState<string | null>(null);
+  const [region, setRegion] = useState(UNREAD_REGION);
+  const applyRegion = useCallback((value: Parameters<typeof toRegion>[0]) => {
+    const next = toRegion(value);
+    setAccountRegion(next);
+    setRegion(next);
+  }, []);
   const [authorizedActions, setAuthorizedActions] = useState<AuthorizedAction[]>([]);
   const [permissionsLoaded, setPermissionsLoaded] = useState(false);
   const [accountStatus, setAccountStatus] = useState<AccountStatus | null>(null);
@@ -191,6 +198,7 @@ export default function App() {
         setAccountFeatures(context.features || []);
         setFeaturesLoaded(true);
         setAccountTimeZoneId(context.timeZoneId ?? null);
+        applyRegion(context.region);
       }
     };
 
@@ -335,14 +343,15 @@ export default function App() {
       setBranding(context.branding);
       setAccountFeatures(context.features || []);
       setAccountTimeZoneId(context.timeZoneId ?? null);
+      applyRegion(context.region);
     }
   }, []);
   const featuresValue = useMemo(
     () => ({ features: accountFeatures, isFeatureEnabled: featureEnabled, reload: reloadAccountContext }),
     [accountFeatures, featureEnabled, reloadAccountContext]);
   const accountValue = useMemo(
-    () => ({ timeZoneId: accountTimeZoneId, isManager: userIsManager }),
-    [accountTimeZoneId, userIsManager]);
+    () => ({ timeZoneId: accountTimeZoneId, isManager: userIsManager, region }),
+    [accountTimeZoneId, userIsManager, region]);
   const permissionsValue = useMemo(
     () => ({ actions: authorizedActions, can, loaded: permissionsLoaded }),
     [authorizedActions, can, permissionsLoaded]);
@@ -388,10 +397,11 @@ export default function App() {
             {getRoutes(enabledRoutes)}
             {/* Feature-gated routes are absent until the account context loads; deciding the
                 catch-all before that bounces every reload or deep link of such a screen to the
-                dashboard. Signed-out visitors have no context to wait for. */}
+                dashboard. A signed-out visitor is about to be sent to sign in, and redirecting
+                first would make the sign-in remember the dashboard instead. */}
             <Route
               path="*"
-              element={isAuthenticated && !featuresLoaded ? null : <Navigate to="/dashboard" replace />}
+              element={(isAuthenticated && !featuresLoaded) || (!isAuthenticated && !authError) ? null : <Navigate to="/dashboard" replace />}
             />
           </Routes>
         </Suspense>

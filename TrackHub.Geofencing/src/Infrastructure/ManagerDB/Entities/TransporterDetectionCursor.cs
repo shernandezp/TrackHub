@@ -15,9 +15,11 @@
 
 namespace TrackHub.Geofencing.Infrastructure.Entities;
 
-public sealed class TransporterDetectionCursor(Guid transporterId, Guid accountId, DateTimeOffset lastFixAt)
+public sealed class TransporterDetectionCursor(Guid transporterId, Guid accountId, DateTimeOffset lastFixAt, DateTimeOffset lastFixProcessedAt)
 {
     public Guid TransporterId { get; set; } = transporterId;
     public Guid AccountId { get; set; } = accountId;
     public DateTimeOffset LastFixAt { get; set; } = lastFixAt;
+    // With LastFixAt, how far the vehicle's own timeline lags the wall clock
+    public DateTimeOffset LastFixProcessedAt { get; set; } = lastFixProcessedAt;
 }

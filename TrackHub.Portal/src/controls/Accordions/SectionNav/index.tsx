@@ -17,10 +17,12 @@
 import { createContext, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import Card from '@mui/material/Card';
+import TextField from '@mui/material/TextField';
 import { useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import ArgonBox from 'components/ArgonBox';
 import ArgonTypography from 'components/ArgonTypography';
+import { foldText } from 'utils/textSearch';
 
 interface SectionEntry {
   key: string;
@@ -50,6 +52,8 @@ export function SectionGroup({ label, order, children }: { label: string; order:
   return <SectionGroupContext.Provider value={value}>{children}</SectionGroupContext.Provider>;
 }
 
+const SEARCHABLE_FROM = 12;
+
 const readRemembered = (storageKey: string): string | null => {
   try {
     return window.sessionStorage.getItem(storageKey);
@@ -62,11 +66,14 @@ export function SectionNavLayout({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const [entries, setEntries] = useState<SectionEntry[]>([]);
   const [active, setActive] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
   // Until the user picks (or closes) a section, the one they last had open on this screen is
   // shown, or the first one listed.
   const chosenRef = useRef(false);
-  const storageKey = `trackhub.section.${useLocation().pathname}`;
-  const rememberedRef = useRef(readRemembered(storageKey));
+  const location = useLocation();
+  const storageKey = `trackhub.section.${location.pathname}`;
+  // A link can name the section to open (`?view=`)
+  const rememberedRef = useRef(new URLSearchParams(location.search).get('view') ?? readRemembered(storageKey));
 
   const register = useCallback((entry: SectionEntry) => {
     setEntries((current) =>
@@ -96,14 +103,16 @@ export function SectionNavLayout({ children }: { children: ReactNode }) {
   // still listed as one block, at its own place on the screen.
   const groups = useMemo(() => {
     const byGroup = new Map<string, SectionEntry[]>();
-    [...entries]
+    const needle = foldText(search.trim());
+    entries
+      .filter((entry) => !needle || foldText(`${entry.title} ${entry.group ?? ''}`).includes(needle))
       .sort((a, b) => (a.groupOrder ?? 0) - (b.groupOrder ?? 0))
       .forEach((entry) => {
         const label = entry.group ?? '';
         byGroup.set(label, [...(byGroup.get(label) ?? []), entry]);
       });
     return [...byGroup.entries()];
-  }, [entries]);
+  }, [entries, search]);
 
   const select = (key: string) => {
     chosenRef.current = true;
@@ -133,6 +142,24 @@ export function SectionNavLayout({ children }: { children: ReactNode }) {
             },
           })}
         >
+          {entries.length >= SEARCHABLE_FROM && (
+            <ArgonBox px={0.5} pt={0.5} pb={1}>
+              <TextField
+                fullWidth
+                size="small"
+                type="search"
+                placeholder={t('generic.searchSections')}
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                slotProps={{ htmlInput: { 'aria-label': t('generic.searchSections'), 'data-testid': 'section-search' } }}
+              />
+            </ArgonBox>
+          )}
+          {groups.length === 0 && (
+            <ArgonTypography variant="caption" color="secondary" display="block" sx={{ px: 1.25, pb: 1 }}>
+              {t('generic.noSectionMatches')}
+            </ArgonTypography>
+          )}
           {groups.map(([label, items]) => (
             <ArgonBox key={label} mb={1}>
               {label && (

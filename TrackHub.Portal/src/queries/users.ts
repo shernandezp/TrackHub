@@ -22,6 +22,9 @@ import type {
   UpdateCurrentUserDtoInput,
 } from 'api/security/users';
 import type { ListParams } from 'api/core/paging';
+import { ApiError } from 'api/core/errors';
+import { createUserRole } from 'api/security/roles';
+import { createUserGroup } from 'api/manager/groups';
 
 export const userKeys = {
   all: ['users'] as const,
@@ -122,5 +125,39 @@ export function useUnlockUser() {
   return useMutation({
     mutationFn: (userId: string) => api.unlockUser(userId),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: userKeys.all }),
+  });
+}
+
+// A user is created with its role and groups. Manager learns of a new user a moment
+// after Security creates it, so the group step waits for that instead of failing.
+const REPLICA_WAIT_MS = 500;
+const REPLICA_WAIT_TRIES = 30;
+
+async function addToGroupOnceKnown(userId: string, groupId: number): Promise<void> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      await createUserGroup(userId, groupId);
+      return;
+    } catch (error) {
+      if (!(error instanceof ApiError) || error.code !== 'NOT_FOUND' || attempt >= REPLICA_WAIT_TRIES) throw error;
+      await new Promise((resolve) => setTimeout(resolve, REPLICA_WAIT_MS));
+    }
+  }
+}
+
+export function useCreateUserWithAccess() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ user, roleId, groupIds }: { user: CreateUserDtoInput; roleId: number | null; groupIds: number[] }) => {
+      const created = await api.createUser(user);
+      if (roleId) await createUserRole(created.userId, roleId);
+      for (const groupId of groupIds) await addToGroupOnceKnown(created.userId, groupId);
+      return created;
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: userKeys.all });
+      queryClient.invalidateQueries({ queryKey: ['roles'] });
+      queryClient.invalidateQueries({ queryKey: ['groups'] });
+    },
   });
 }

@@ -53,6 +53,7 @@ export const ERROR_CODE_I18N: Record<string, string> = {
   OPERATOR_DISABLED: 'errors.operatorDisabled',
   PROVIDER_CAPABILITY_NOT_SUPPORTED: 'errors.providerCapabilityNotSupported',
   GEOCODER_UNAVAILABLE: 'errors.geocoderUnavailable',
+  PROVIDER_HOST_NOT_ALLOWED: 'errors.providerHostNotAllowed',
   POSITION_HISTORY_LIMIT_EXCEEDED: 'errors.positionHistoryLimitExceeded',
   // TrackHub.TripManagement Domain/Constants/TripConstants.cs → TripErrorCodes
   TRIP_NOT_FOUND: 'errors.tripNotFound',

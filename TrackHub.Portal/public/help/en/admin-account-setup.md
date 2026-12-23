@@ -1,11 +1,11 @@
 ---
 id: admin-account-setup
 title: Setting up your account
-description: For a Manager setting up a new account — the order to do things in, what to know before creating users and GPS operators, and the two mistakes everyone makes.
+description: For a Manager setting up a new account — the order to do things in, what to know before creating users and GPS connections, and the two mistakes everyone makes.
 category: getting-started
 screens: []
 related: [admin-platform-setup, feature-catalog, users-roles-groups, gps-integration, management-overview, staff-workforce]
-tags: [setup, onboarding, manager, users, groups, operators, order]
+tags: [setup, onboarding, manager, users, groups, connections, order]
 order: 40
 ---
 
@@ -51,13 +51,13 @@ Open **Account Management → Users & Access → Users** and press **Add**. The 
 
 Before you start, three things to know.
 
-**Creating a user does not give them a role.** This is the single most common mistake. The **User Details** dialog has no role field. A newly created user can sign in and will land on a bare portal. You must then go to the **Roles** section — a *separate* section on the same screen — click **Assign** on the role you want, and pick the user from the dropdown. Until you do, they have no role.
+**The role and the groups are chosen when the user is created.** The **User Details** dialog asks for a **Role** (required) and lets you tick the user's **Groups**, so once saved they can sign in and see their units. To change the role of an existing user, use the **Roles** section: click **Assign** on the role and pick the user.
 
 **Choose the role deliberately.** There are three, and the gap between them is large:
 
 | Role | What they get | Give it to |
 |---|---|---|
-| **Manager** | The whole account: units, devices, users, groups, GPS operators, documents, alerts, branding. Sees **every** unit in the account regardless of groups. | The people who administer the account |
+| **Manager** | The whole account: units, devices, users, groups, GPS connections, documents, alerts, branding. Sees **every** unit in the account regardless of groups. | The people who administer the account |
 | **User** | The day-to-day screens — dashboard, reports, geofences, their own profile. **Sees only the units in the groups they belong to.** | Everyday operators |
 | **Administrator** | Platform-wide, across all accounts. | Nobody in a customer account |
 
@@ -84,28 +84,28 @@ Steps 3 and 4 have to wait until your units and staff exist (step 7), so expect 
 
 **Points of Interest** behave differently and are worth knowing about: a point of interest with no group is visible to *everyone* in the account, while one assigned to a group is limited to that group's members.
 
-## 6. Connect your GPS operators
+## 6. Connect your GPS connections
 
-Open **GPS Integration** from the left menu. An **operator** is a configured connection to one GPS provider — the server, account, and credentials TrackHub uses to pull your devices and their positions.
+Open **GPS Integration** from the left menu. A **GPS connection** is a configured connection to one GPS provider — the server, account, and credentials TrackHub uses to pull your devices and their positions.
 
 **Have your provider credentials to hand before you start.** TrackHub does not obtain them for you; they come from your GPS provider.
 
-1. Expand **GPS Operators** and click the **+** icon. Fill in **Name** (required), the optional contact details, **Sync Interval (min)** (defaults to **30**), and **Protocol** (required).
-2. Pick the **Protocol** carefully — it is your GPS provider (Geotab, Samsara, Wialon, Traccar, and so on; the full list is in [GPS integration](topic:gps-integration#adding-an-operator)). The wrong protocol produces errors that look like bad credentials.
-3. Press **Save**, then on the operator's row click **Credential**. The dialog asks only for what your provider needs, named the way the provider names it, and fills in the provider's usual **URL** where there is one. Press **Save**. Credentials are stored encrypted.
-4. **Test the connection before you enable anything.** Click the **check** action in the **Test Credential** column. You want *"The credential was successfully tested"*. TrackHub does not stop you enabling or syncing an untested operator — the buttons all stay clickable — so this discipline is yours to keep. An untested operator that fails at 3am is a much worse way to find out.
-5. Only once the test passes, use **Enable** on the operator's row. A disabled operator never syncs automatically; its health shows as **Disabled**.
+1. Expand **GPS Connections** and click the **+** icon. Fill in **Name** (required), the optional contact details, **Sync Interval (min)** (defaults to **30**), and **Protocol** (required).
+2. Pick the **Protocol** carefully — it is your GPS provider (Geotab, Samsara, Wialon, Traccar, and so on; the full list is in [GPS integration](topic:gps-integration#adding-an-connection)). The wrong protocol produces errors that look like bad credentials.
+3. Press **Save**, then on the connection's row click **Credential**. The dialog asks only for what your provider needs, named the way the provider names it, and fills in the provider's usual **URL** where there is one. Press **Save**. Credentials are stored encrypted.
+4. **Test the connection before you enable anything.** Click the **check** action in the **Test Credential** column. You want *"The credential was successfully tested"*. TrackHub does not stop you enabling or syncing an untested connection — the buttons all stay clickable — so this discipline is yours to keep. An untested connection that fails at 3am is a much worse way to find out.
+5. Only once the test passes, use **Enable** on the connection's row. A disabled connection never syncs automatically; its health shows as **Disabled**.
 6. Click **Trigger Sync** to pull the device list immediately, rather than waiting for the interval. The devices then appear under **Synchronized Devices**.
 
 **Sync Interval (min)** is how often TrackHub polls the provider automatically. Shorter is fresher and heavier on the provider; 30 minutes is a sensible starting point for device-list changes.
 
-**Watch the health afterwards.** The dashboard at the top of the page summarises operators, devices, and synchronisation, and each operator carries a health badge: **Healthy**, **Degraded**, **Offline**, **Disabled**, or **Unknown**. **Recent Sync Runs** shows what each synchronisation actually did. Full detail is in [GPS integration](topic:gps-integration).
+**Watch the health afterwards.** The dashboard at the top of the page summarises connections, devices, and synchronisation, and each connection carries a health badge: **Healthy**, **Degraded**, **Offline**, **Disabled**, or **Unknown**. **Recent Sync Runs** shows what each synchronisation actually did. Full detail is in [GPS integration](topic:gps-integration).
 
 **One action to be careful with: Reset Sync.** It re-runs device detection from scratch: devices the provider no longer lists are retired and their unit links ended. Your units keep their identity and history. It asks you to confirm. Use it to repair a broken device list, never as a routine refresh.
 
 ## 7. Create your units, then assign devices
 
-A **device** is the tracker hardware; a **unit** is the vehicle or asset you actually care about. Devices arrive automatically from the operator sync — you do not create them by hand — and are then linked to units.
+A **device** is the tracker hardware; a **unit** is the vehicle or asset you actually care about. Devices arrive automatically from the connection sync — you do not create them by hand — and are then linked to units.
 
 1. **Units** (**Account Management → Fleet & Tracking → Units**) — press **Add**, give the unit a **Name** and a **Type**, and **Save**. The **Type** determines the movement thresholds used to decide when the unit counts as stopped.
 2. **Assign the device** — on the **GPS Integration** screen, under **Device Assignments**, choose the unit and an unassigned device and press **Assign Device**. Only devices not currently assigned to a unit are offered.
@@ -129,7 +129,7 @@ Only the features enabled for your account will be there. One line each:
 
 Do not declare it done until you have checked it from the other side:
 
-1. **As yourself**, open the **Dashboard**. Your units should appear on the map and be moving. If they do not, check **GPS Integration → Recent Sync Runs** and the operator's health badge.
+1. **As yourself**, open the **Dashboard**. Your units should appear on the map and be moving. If they do not, check **GPS Integration → Recent Sync Runs** and the connection's health badge.
 2. **Sign in as a test User** — a plain User who belongs to one group. They should see exactly that group's units and nothing else. If their map is empty, they are in no group, or the group has no units: go back to step 5.
 3. **Run a report** as that user and confirm rows come back. A user with no groups still sees the *list* of reports; the reports just return nothing. An empty report is therefore a visibility symptom, not a reporting fault.
 
@@ -138,8 +138,8 @@ Do not declare it done until you have checked it from the other side:
 - [ ] Password changed, language set.
 - [ ] Branding **Display Name** set.
 - [ ] Account features checked, gaps raised with the platform administrator.
-- [ ] Users created **and** roles assigned on the Roles section.
+- [ ] Users created with their role and groups.
 - [ ] Groups created, with both users and units assigned.
-- [ ] GPS operator created, credentials tested, enabled, first sync run.
+- [ ] GPS connection created, credentials tested, enabled, first sync run.
 - [ ] Units created and devices assigned.
 - [ ] Verified as a plain User that the map is not empty.

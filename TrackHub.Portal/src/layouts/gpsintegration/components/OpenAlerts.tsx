@@ -27,6 +27,7 @@ import { getAccountByUser } from 'api/manager/accounts';
 import { getAlertEvents } from 'api/manager/alertEvents';
 import type { AlertEvent } from 'api/manager/alertEvents';
 import { formatDateTime } from 'utils/dateUtils';
+import { usePageSize } from 'controls/Tables/pageSize';
 
 function TextCell({ children }: { children?: ReactNode }) {
   return (
@@ -62,6 +63,7 @@ const GPS_ALERT_EVENT_TYPES = [
 ];
 
 function OpenAlerts() {
+  const pageSize = usePageSize(PAGE_SIZE);
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const [alerts, setAlerts] = useState<AlertEvent[]>([]);
@@ -80,8 +82,8 @@ function OpenAlerts() {
       const result = await getAlertEvents(
         account.accountId,
         { status: 'Open', eventTypes: GPS_ALERT_EVENT_TYPES },
-        targetPage * PAGE_SIZE,
-        PAGE_SIZE
+        targetPage * pageSize,
+        pageSize
       );
       setAlerts(result.items);
       setTotalCount(result.totalCount);
@@ -92,7 +94,7 @@ function OpenAlerts() {
     } finally {
       setLoaded(true);
     }
-  }, [t]);
+  }, [t, pageSize]);
 
   useEffect(() => {
     if (expanded && !loaded) {
@@ -131,8 +133,8 @@ function OpenAlerts() {
               serverPaged
             />
       }
-      {totalCount > PAGE_SIZE && (
-        <ServerPagination page={page} pageSize={PAGE_SIZE} totalCount={totalCount} pageLength={alerts.length} onPageChange={(next) => void load(next)} />
+      {totalCount > pageSize && (
+        <ServerPagination page={page} pageSize={pageSize} totalCount={totalCount} pageLength={alerts.length} onPageChange={(next) => void load(next)} />
       )}
     </TableAccordion>
   );

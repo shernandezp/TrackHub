@@ -45,6 +45,9 @@ public sealed class StaffAssignmentReader(IApplicationDbContext context, ICurren
     }
 
 
+    private static readonly string UserPrincipalPrefix = $"{PrincipalType.User}:";
+    private static readonly string StaffPrincipalPrefix = $"{PrincipalType.Staff}:";
+
     /// <summary>
     /// Staff and transporter names are denormalized into the projection so the history table renders
     /// without per-row lookups.
@@ -73,5 +76,8 @@ public sealed class StaffAssignmentReader(IApplicationDbContext context, ICurren
                assignment.AssignmentType,
                assignment.Status,
                assignment.CreatedByPrincipal,
-               assignment.LastModified);
+               assignment.LastModified,
+               // The creator's display name, so the table never shows a raw principal key
+               Context.Users.Where(u => u.AccountId == assignment.AccountId && UserPrincipalPrefix + u.UserId.ToString() == assignment.CreatedByPrincipal).Select(u => u.Username).FirstOrDefault()
+                   ?? Context.StaffMembers.Where(s => s.AccountId == assignment.AccountId && StaffPrincipalPrefix + s.StaffId.ToString() == assignment.CreatedByPrincipal).Select(s => s.Name).FirstOrDefault());
 }

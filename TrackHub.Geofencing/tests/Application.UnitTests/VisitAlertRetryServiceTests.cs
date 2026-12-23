@@ -50,7 +50,7 @@ public class VisitAlertRetryServiceTests
         var emitted = await CreateService().RetryPendingAlertsAsync(CancellationToken.None);
 
         Assert.That(emitted, Is.EqualTo(1));
-        _emitter.Verify(e => e.EmitGeofenceEnteredAsync(It.Is<GeofenceAlertDto>(a => a.GeofenceEventId == visit.GeofenceEventId), It.IsAny<CancellationToken>()), Times.Once);
+        _emitter.Verify(e => e.EmitGeofenceEnteredAsync(It.Is<GeofenceAlertDto>(a => a.GeofenceEventId == visit.GeofenceEventId && a.OccurredAt == visit.EventDateTime), It.IsAny<CancellationToken>()), Times.Once);
         _writer.Verify(w => w.StampEntryAlertedAsync(visit.GeofenceEventId, It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()), Times.Once);
         _emitter.Verify(e => e.EmitGeofenceExitedAsync(It.IsAny<GeofenceAlertDto>(), It.IsAny<CancellationToken>()), Times.Never);
     }
@@ -64,7 +64,7 @@ public class VisitAlertRetryServiceTests
         var emitted = await CreateService().RetryPendingAlertsAsync(CancellationToken.None);
 
         Assert.That(emitted, Is.EqualTo(1));
-        _emitter.Verify(e => e.EmitGeofenceExitedAsync(It.Is<GeofenceAlertDto>(a => a.GeofenceEventId == visit.GeofenceEventId && a.DwellSeconds == 1800), It.IsAny<CancellationToken>()), Times.Once);
+        _emitter.Verify(e => e.EmitGeofenceExitedAsync(It.Is<GeofenceAlertDto>(a => a.GeofenceEventId == visit.GeofenceEventId && a.DwellSeconds == 1800 && a.OccurredAt == visit.DepartureTimestamp), It.IsAny<CancellationToken>()), Times.Once);
         _writer.Verify(w => w.StampExitAlertedAsync(visit.GeofenceEventId, It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 

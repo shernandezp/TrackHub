@@ -22,6 +22,7 @@ import Icon from '@mui/material/Icon';
 import ArgonButton from 'components/ArgonButton';
 import FormDialog from 'controls/Dialogs/FormDialog';
 import CustomTextField from 'controls/Dialogs/CustomTextField';
+import AddressSearchField from 'controls/Dialogs/AddressSearchField';
 import CustomSelect from 'controls/Dialogs/CustomSelect';
 import CustomCheckbox from 'controls/Dialogs/CustomCheckbox';
 import SearchSelect from 'edition/SearchSelect';
@@ -213,11 +214,18 @@ function StopDialog({
             />
           </Grid>
           <Grid size={{ xs: 12 }}>
+            <AddressSearchField id="stopAddress" onPick={(match) => {
+                applyPoint(match.latitude, match.longitude);
+                handleChange({ target: { name: 'address', value: match.label } });
+              }}
+            />
+          </Grid>
+          <Grid size={{ xs: 12 }}>
             <ArgonTypography variant="caption" color={hasPoint ? 'success' : 'secondary'}>
               {hasPoint
                 ? t('tripStops.placement.chosen', {
                     lat: latitude.toFixed(5),
-                    lng: longitude.toFixed(5),
+                    lon: longitude.toFixed(5), // `lng` is an i18next option and switches the language
                   })
                 : t('tripStops.placement.none')}
             </ArgonTypography>

@@ -28,7 +28,9 @@ export async function planTrip(
   page: Page,
   t: Translator,
   code: string,
-  transporterName?: string
+  transporterName?: string,
+  // The dialog proposes the unit's driver; a test that assigns one itself plans without.
+  withoutStaff = false
 ): Promise<void> {
   await page.getByRole('button', { name: t('trips.newTrip') }).click();
   const form = new FormDialog(page, t);
@@ -44,6 +46,10 @@ export async function planTrip(
     await page.getByRole('option', { name: transporterName, exact: true }).click();
   } else {
     await form.selectFirst('transporterId');
+  }
+  if (withoutStaff) {
+    await expect(form.field('staffId')).not.toHaveValue('', { timeout: 30_000 });
+    await form.field('staffId').fill('');
   }
   await form
     .field('plannedStartAt')

@@ -226,7 +226,7 @@ function ManageStaffAssignments() {
           : assignmentTypeLabel(t, row.assignmentType)}
       </TextCell>
     ),
-    createdBy: <TextCell>{row.createdByPrincipal}</TextCell>,
+    createdBy: <TextCell>{row.createdBy}</TextCell>,
     action: !row.assignmentId ? (
       <TextCell>{t('workforce.assignments.defaultTransporterHint')}</TextCell>
     ) : canEnd ? (
@@ -272,7 +272,7 @@ function ManageStaffAssignments() {
         container
       />
     ),
-    createdBy: <TextCell>{assignment.createdByPrincipal}</TextCell>,
+    createdBy: <TextCell>{assignment.createdByName ?? assignment.createdByPrincipal}</TextCell>,
     id: assignment.staffTransporterAssignmentId,
   });
 

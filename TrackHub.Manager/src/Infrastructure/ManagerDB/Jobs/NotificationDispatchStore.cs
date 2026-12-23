@@ -99,7 +99,7 @@ public sealed class NotificationDispatchStore(IApplicationDbContext context) : I
             .Where(e => e.AlertEventId == alertEventId)
             .Select(e => (AlertEventVm?)new AlertEventVm(
                 e.AlertEventId, e.AccountId, e.EventType, e.Severity, e.SourceModule, e.ResourceType,
-                e.ResourceId, e.Status, e.FirstSeenAt, e.LastSeenAt, e.PayloadJson, e.DeduplicationKey, e.LastModified, null))
+                e.ResourceId, e.Status, e.FirstSeenAt, e.LastSeenAt, e.Created, e.PayloadJson, e.DeduplicationKey, e.LastModified, null))
             .FirstOrDefaultAsync(cancellationToken);
 
     public async Task ApplyOutcomeAsync(DeliveryOutcome outcome, CancellationToken cancellationToken)

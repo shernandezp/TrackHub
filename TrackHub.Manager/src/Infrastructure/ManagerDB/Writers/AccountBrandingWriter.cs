@@ -30,7 +30,9 @@ public sealed class AccountBrandingWriter(IApplicationDbContext context, ICurren
 
         if (branding.LogoDocumentId is { } logoId
             && !await Context.Documents.AnyAsync(d => d.DocumentId == logoId && d.AccountId == accountId
-                && (d.Status == DocumentStatuses.Active || d.Status == DocumentStatuses.Expired), cancellationToken))
+                && (d.Status == DocumentStatuses.Active || d.Status == DocumentStatuses.Expired
+                    // A logo still awaiting its scan is saved; it is served once the scan clears it
+                    || d.Status == DocumentStatuses.Uploaded && (d.ScanStatus == DocumentScanStatuses.Pending || d.ScanStatus == DocumentScanStatuses.Quarantined)), cancellationToken))
         {
             throw new NotFoundException(nameof(Document), logoId.ToString());
         }

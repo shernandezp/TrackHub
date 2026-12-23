@@ -90,6 +90,26 @@ public class AccountBrandingWriterTests
         return doc;
     }
 
+    [TestCase(DocumentScanStatuses.Quarantined, true)]
+    [TestCase(DocumentScanStatuses.Infected, false)]
+    public async Task UpsertBrandingAsync_AcceptsALogoAwaitingItsScan_NotARejectedOne(string scanStatus, bool accepted)
+    {
+        await using var context = NewContext($"{nameof(UpsertBrandingAsync_AcceptsALogoAwaitingItsScan_NotARejectedOne)}_{scanStatus}");
+        var accountId = await SeedAccountAsync(context);
+        var logo = new Document(accountId, AccountBrandingReader.BrandingDocumentOwnerType, accountId.ToString(),
+            "User", "u", "local", "key", "image/png", 10, "hash", "internal", DocumentStatuses.Uploaded, null, "account", scanStatus);
+        await context.Documents.AddAsync(logo);
+        await context.SaveChangesAsync(CancellationToken.None);
+
+        var save = () => new AccountBrandingWriter(context, Principal(accountId)).UpsertBrandingAsync(
+            new AccountBrandingDto(accountId, "Acme", logo.DocumentId, "#1A73E8", null), CancellationToken.None);
+
+        if (accepted)
+            Assert.That((await save()).LogoDocumentId, Is.EqualTo(logo.DocumentId));
+        else
+            await Assert.ThrowsAsync<Ardalis.GuardClauses.NotFoundException>(() => save());
+    }
+
     [Test]
     public async Task UpsertBrandingAsync_RetiresTheReplacedLogoAndAbandonedUploads_KeepsAFreshOne()
     {

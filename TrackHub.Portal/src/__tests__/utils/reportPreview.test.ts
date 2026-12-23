@@ -81,3 +81,17 @@ describe('formatPreviewCell', () => {
     expect(formatPreviewCell('2026-07-16')).toBe(formatDateOnly('2026-07-16'));
   });
 });
+
+describe('formatPreviewCell for quantities', () => {
+  test('groups thousands and keeps two decimals on a quantity column', () => {
+    expect(formatPreviewCell(1653000.4567, { name: 'TotalCost', decimal: true })).toMatch(/^1[.,]653[.,]000[.,]46$/);
+  });
+
+  test('keeps five decimals on a coordinate', () => {
+    expect(formatPreviewCell(4.648612, { name: 'Latitude', decimal: true })).toMatch(/^4[.,]64861$/);
+  });
+
+  test('leaves a count or an identifier as sent', () => {
+    expect(formatPreviewCell(2026, { name: 'Year' })).toBe('2026');
+  });
+});

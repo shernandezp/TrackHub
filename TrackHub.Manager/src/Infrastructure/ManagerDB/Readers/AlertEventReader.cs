@@ -36,7 +36,7 @@ public sealed class AlertEventReader(IApplicationDbContext context, ICurrentPrin
         var items = await query
             .OrderByDescending(x => x.FirstSeenAt).ThenBy(x => x.AlertEventId)
             .Skip(Offset(skip)).Take(PageSize(take))
-            .Select(x => new AlertEventVm(x.AlertEventId, x.AccountId, x.EventType, x.Severity, x.SourceModule, x.ResourceType, x.ResourceId, x.Status, x.FirstSeenAt, x.LastSeenAt, x.PayloadJson, x.DeduplicationKey, x.LastModified, null))
+            .Select(x => new AlertEventVm(x.AlertEventId, x.AccountId, x.EventType, x.Severity, x.SourceModule, x.ResourceType, x.ResourceId, x.Status, x.FirstSeenAt, x.LastSeenAt, x.Created, x.PayloadJson, x.DeduplicationKey, x.LastModified, null))
             .ToListAsync(cancellationToken);
         return new AlertEventsPageVm(await WithResourceNamesAsync(items, cancellationToken), totalCount);
     }

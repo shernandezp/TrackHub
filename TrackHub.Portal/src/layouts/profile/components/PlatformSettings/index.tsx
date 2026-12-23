@@ -79,7 +79,8 @@ function PlatformSettings() {
       try {
         const userSettings = await getUserSettings();
         setStyle(isDarkStyle(userSettings.style));
-        setUserSettings(userSettings);
+        // A user who never chose a language saves the one they are reading
+        setUserSettings({ ...userSettings, language: userSettings.language || i18n.resolvedLanguage || 'en' });
       } catch (error) {
         notifyApiError(error);
       } finally {

@@ -38,7 +38,7 @@ public class GeofenceEvent(
     public double Latitude { get; set; } = latitude;
     public double Longitude { get; set; } = longitude;
     /// <summary>
-    /// One-time dwell alert emission stamp for this visit (null = not alerted).
+    /// Set once the visit's dwell is settled: alerted, or closed without crossing (null = pending).
     /// </summary>
     public DateTimeOffset? DwellAlertedAt { get; set; }
     // First instant this visit was observed OUTSIDE the geofence. The exit debounce measures from

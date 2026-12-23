@@ -34,7 +34,7 @@ export interface ActiveAssignmentRow {
   startsAt: string | null;
   endsAt: string | null;
   assignmentType: string | null;
-  createdByPrincipal: string | null;
+  createdBy: string | null;
   isDefault: boolean;
 }
 
@@ -80,7 +80,7 @@ export function buildActiveAssignmentRows(
       startsAt: assignment.startsAt ?? null,
       endsAt: assignment.endsAt ?? null,
       assignmentType: assignment.assignmentType ?? null,
-      createdByPrincipal: row?.createdByPrincipal ?? null,
+      createdBy: row?.createdByName ?? row?.createdByPrincipal ?? null,
       // No underlying row and no start instant: the synthesized
       // default-transporter entry, not an assignment record.
       isDefault: !row && !assignment.startsAt,

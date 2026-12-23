@@ -20,7 +20,7 @@ public sealed class TripDtoValidator : AbstractValidator<TripDto>
 {
     public TripDtoValidator()
     {
-        RuleFor(v => v.Code).NotEmpty().MaximumLength(40);
+        RuleFor(v => v.Code).MaximumLength(40); // empty on create asks the system to assign one
         RuleFor(v => v.TransporterId).NotEmpty();
         RuleFor(v => v.ExternalReference).MaximumLength(80);
         RuleFor(v => v.CustomerName).MaximumLength(200);

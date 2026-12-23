@@ -73,7 +73,7 @@ export interface GeofenceColumn { name: string; title?: string; align?: "left" |
  * adjacent columns in the narrow side panel; the full name shows via the native title tooltip.
  * Exposes `name` so the `Table` still reads the value for click-to-select.
  */
-function GeofenceNameCell({ name }: { name: string }) {
+function GeofenceNameCell({ name, color, colorName }: { name: string; color: string; colorName: string }) {
   return (
     <ArgonTypography
       variant="button"
@@ -88,6 +88,11 @@ function GeofenceNameCell({ name }: { name: string }) {
         whiteSpace: "nowrap",
       }}
     >
+      {/* The color is a dot, which leaves its column to the name */}
+      <span
+        title={colorName}
+        style={{ display: "inline-block", width: 10, height: 10, marginRight: 6, borderRadius: "50%", background: color, border: "1px solid rgba(0, 0, 0, 0.25)" }}
+      />
       {name}
     </ArgonTypography>
   );
@@ -105,7 +110,6 @@ export interface GeofenceRow {
   [key: string]: unknown;
   name: ReactNode;
   type: ReactNode;
-  color: ReactNode;
   action: ReactNode;
   id: string;
 }
@@ -259,16 +263,20 @@ function useGeofencesTableData(
       // even split leaves the name unreadable. The action share has to fit the delete button
       // (see below) at the narrowest lg layout, or the button overflows and the scroll
       // container (overflowX: hidden) clips it.
-      { name: "name", title:t('geofence.name'), align: "left", width: "31%" },
-      { name: "type", title:t('geofence.type'), align: "left", width: "25%" },
-      { name: "color", title:t('geofence.color'), align: "left", width: "28%" },
+      { name: "name", title:t('geofence.name'), align: "left", width: "56%" },
+      { name: "type", title:t('geofence.type'), align: "left", width: "28%" },
       { name: "action", title:t('generic.action'), align: "center", width: "16%", hideTitle: true },
       { name: "id" }
     ],
     rows: rowSource.map(geofence => ({
-      name: <GeofenceNameCell name={geofence.name} />,
+      name: (
+        <GeofenceNameCell
+          name={geofence.name}
+          color={getColor(geofence.color).toLowerCase()}
+          colorName={t(`colors.${getColor(geofence.color).toLowerCase()}` as 'colors.red')}
+        />
+      ),
       type: <GeofenceTextCell>{t(`geofenceTypes.${toCamelCase(getGeofenceType(geofence.type))}` as 'geofenceTypes.office')}</GeofenceTextCell>,
-      color: <GeofenceTextCell>{t(`colors.${getColor(geofence.color).toLowerCase()}` as 'colors.red')}</GeofenceTextCell>,
       action: (
         // `iconOnly` drops MUI's 64px button min-width down to a square that fits the
         // side panel's action column; a default text button is wider than the column.

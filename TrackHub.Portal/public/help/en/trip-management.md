@@ -73,9 +73,9 @@ A trip can only move along the paths above — you will not be offered a button 
 
 Click **New trip** and fill in the dialog:
 
-- **Trip code** (required) — your own reference. It must be unique within the account; reusing a code is rejected.
+- **Trip code** — leave it empty and TrackHub assigns the next one of the day (for example `VJ-261222-001`; the prefix is an account setting). If you type your own, it must be unique within the account.
 - **Customer** — shown to the customer on the tracking page.
-- **Unit** (required) and **Staff** — the vehicle doing the work, and who is driving it.
+- **Unit** (required) and **Staff** — the vehicle doing the work, and who is driving it. Choose the unit first: **Staff** offers only the people assigned to it and starts with whoever has it now.
 - **Planned start** (required) and **Planned end**.
 
 ![New trip dialog with the Route section](assets/en/trip-create.png)
@@ -278,7 +278,7 @@ Press **Share** to create a read-only link your customer can open without an acc
 
 Every box starts **unticked unless it is deliberately safe**, and the **planned route** in particular starts off. Leaving it off is not a mistake — the customer simply gets the stop timeline and, if you shared it, the live marker, with no route line drawn. Tick it when you actually want the customer to see the intended path. The dialog tells you which of the two the link will produce before you save.
 
-Copy it immediately — the token inside the link is shown at creation and can never be retrieved again. If you lose it, revoke the link and create a new one.
+Hand it over right there with **Copy link**, **Send by WhatsApp** or **Send by e-mail** — the token inside the link is shown at creation and can never be retrieved again. If you lose it, revoke the link and create a new one.
 
 Anything you did not tick is never sent to the customer at all. Costs, tolls, internal notes, staff contact details, document files and raw position history are **never** shared, whatever you tick. Live position is only ever visible while the trip is actually in progress.
 

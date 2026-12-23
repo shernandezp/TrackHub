@@ -85,7 +85,7 @@ Los servicios usados para convertir coordenadas en direcciones; solo un proveedo
 
 Las acciones de fila le permiten **Editar** un proveedor, **Eliminarlo** o **Activar** uno que no esté activo actualmente (lo que desactiva el anterior).
 
-Solo hay un proveedor activo en toda la plataforma y se usa para geocodificación **inversa**: convertir una coordenada en una dirección. TrackHub no hace geocodificación directa (de dirección a coordenada) en ninguna parte, y por eso no existe un buscador de direcciones al ubicar una parada de viaje. **OpenRouteService** requiere una clave API; Nominatim no. La planificación de rutas de [Viajes](topic:trip-management) usa sus propias credenciales de ruteo y no se ve afectada por el proveedor que active aquí.
+Solo hay un proveedor activo en toda la plataforma y se usa en los dos sentidos: convertir una coordenada en una dirección, y encontrar un lugar a partir de una dirección escrita. Ese buscador (**Buscar por dirección**) aparece al crear un punto de interés o una parada de viaje, y busca primero en el país de la cuenta. Con el proveedor local o sin proveedor activo el buscador avisa que no está disponible y el punto se elige en el mapa. **OpenRouteService** requiere una clave API; Nominatim no. La planificación de rutas de [Viajes](topic:trip-management) usa sus propias credenciales de ruteo y no se ve afectada por el proveedor que active aquí.
 
 ## Catálogo de Peajes
 

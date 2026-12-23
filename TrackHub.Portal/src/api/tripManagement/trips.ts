@@ -146,6 +146,9 @@ export interface TripListFilters {
   skip?: number | null;
   take?: number | null;
   exception?: string | null;
+  // `plannedStart`, `code`, `status` or `customer`.
+  sortBy?: string | null;
+  sortDescending?: boolean;
 }
 
 /** Server-side filters accepted by {@link getTollStations}. */
@@ -169,6 +172,8 @@ export async function getTrips(filters: TripListFilters = {}, options?: RequestO
     skip: filters.skip ?? null,
     take: filters.take ?? null,
     exception: filters.exception ?? null,
+    sortBy: filters.sortBy ?? null,
+    sortDescending: filters.sortDescending ?? null,
   }, options);
   return data.trips;
 }

@@ -46,6 +46,8 @@ Una alerta que ha reconocido aún puede resolverse después. Una vez que una ale
 
 Las reglas de notificación deciden **a quién se le avisa, y cómo, cuando ocurre un evento** — de modo que usted no tenga que vigilar la lista de alertas por su cuenta. Elija **Reglas de Notificación** en el mismo grupo.
 
+**Paquetes de reglas listos.** Para no crear las reglas una por una, **Paquetes de reglas listos** ofrece un interruptor por módulo (Viajes, Conexiones GPS, Documentos, Habilitaciones del personal). Elija **a quién se avisa** y **por dónde**, y active los módulos que le interesan: cada paquete crea sus reglas con la misma alerta máximo una vez por hora. Desactivar un paquete deshabilita sus reglas; cualquiera se puede ajustar después en la lista.
+
 ![Diálogo Crear regla de notificación](assets/es/notification-rule-create.png)
 
 Cada fila de regla muestra su **Clave**, su **Tipo** (siempre **Notifications**), si está habilitada (**Estado**) y cuándo se **Modificó** por última vez, con las acciones **Editar** y **Deshabilitar**. **Deshabilitar** desactiva una regla habilitada sin eliminarla.
@@ -72,7 +74,7 @@ La lista **Evento Disparador** cubre los eventos que la plataforma puede generar
 | **Permanencia Excedida en Geocerca** | Una unidad permanece demasiado tiempo dentro de una geocerca. |
 | **Pérdida de Comunicación** | Un dispositivo deja de reportar. |
 | **Credencial GPS por Expirar** | Una credencial de integración GPS está por expirar. |
-| **Fallo de Sincronización del Operador GPS** | Una sincronización del operador GPS no se completó. |
+| **Fallo de Sincronización de la Conexión GPS** | Una sincronización de la conexión GPS no se completó. |
 | **Documento por Vencer** / **Documento Vencido** | Un documento controlado se acerca o pasa su vencimiento. |
 | **Habilitación del Personal por Vencer** / **Habilitación del Personal Vencida** | Una licencia, examen médico, capacitación, verificación de antecedentes o permiso de materiales peligrosos de un miembro del personal se acerca o pasa su vencimiento. |
 | **Fallo de Entrega de Notificación** | Una notificación no pudo entregarse. |

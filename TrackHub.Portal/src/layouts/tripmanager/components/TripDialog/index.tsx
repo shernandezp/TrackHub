@@ -14,7 +14,7 @@
 *  limitations under the License.
 */
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import { useTranslation } from 'react-i18next';
 import Divider from '@mui/material/Divider';
@@ -30,7 +30,7 @@ import SearchSelect from 'edition/SearchSelect';
 import type { SearchOption } from 'edition/SearchSelect';
 import { usePointOfInterestOptions, useUserTransporterOptions } from 'edition/pickerOptions';
 import { unitOptionLabel } from 'controls/UnitOnlineDot';
-import { useStaffSearchOptions } from 'queries/staff';
+import { useAssignableStaffPicker } from 'queries/staff';
 import type { FormChangeHandler } from 'controls/Dialogs/useForm';
 import type { TransporterLookup } from 'api/manager/transporters';
 import type { StaffLookup } from 'api/manager/staff';
@@ -156,7 +156,26 @@ function TripDialog({
   const transporterLabel =
     transporters.find((transporter) => transporter.transporterId === values.transporterId)?.name ?? null;
   const originPoiLabel = pois.find((poi) => poi.pointOfInterestId === values.originPoiId)?.name ?? null;
-  const staffLabel = staff.find((staff) => staff.staffId === values.staffId)?.name ?? null;
+  // Only the staff the server accepts for this unit, with the one on it pre-selected.
+  const { staff: unitStaff, useOptions: useUnitStaffOptions } = useAssignableStaffPicker(open ? values.transporterId : null);
+  // Proposed once per unit: a dispatcher who clears the driver is planning the trip without one,
+  // and a trip opened for editing keeps the driver it has.
+  const proposedForUnit = useRef<string | null>(null);
+  useEffect(() => {
+    if (!open) proposedForUnit.current = null;
+    if (!open || !unitStaff) return;
+    const unit = values.transporterId ?? '';
+    if (proposedForUnit.current === unit) return;
+    const unitChanged = proposedForUnit.current !== null;
+    proposedForUnit.current = unit;
+    const stillValid = unitStaff.some((option) => option.staffId === values.staffId);
+    if (!stillValid && (unitChanged || !values.staffId)) {
+      handleChange({ target: { name: 'staffId', value: unitStaff[0]?.staffId ?? '' } });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, unitStaff, values.transporterId]);
+  const staffLabel =
+    [...(unitStaff ?? []), ...staff].find((option) => option.staffId === values.staffId)?.name ?? null;
   // Only active classes are offerable; an inactive class stays on historical
   // trips but must not be picked for a new one.
   const classOptions = vehicleClasses
@@ -276,7 +295,8 @@ function TripDialog({
               value={values.code || ''}
               onChange={handleChange}
               errorMsg={errors.code}
-              required
+              required={!creating}
+              placeholder={creating ? t('trips.codeAssigned') : undefined}
             />
           </Grid>
           <Grid size={{ xs: 12, sm: 6 }}>
@@ -310,8 +330,15 @@ function TripDialog({
               value={values.staffId || null}
               valueLabel={staffLabel}
               onChange={(option) => handleChange({ target: { name: 'staffId', value: option?.value ?? '' } })}
-              useOptions={useStaffSearchOptions}
-              placeholder={t('trips.assignment.selectStaff')}
+              useOptions={useUnitStaffOptions}
+              disabled={!values.transporterId}
+              placeholder={t(
+                !values.transporterId
+                  ? 'trips.staffNeedsUnit'
+                  : unitStaff && unitStaff.length === 0
+                    ? 'trips.staffNoneForUnit'
+                    : 'trips.assignment.selectStaff'
+              )}
             />
           </Grid>
           <Grid size={{ xs: 12, sm: 6 }}>
@@ -414,7 +441,7 @@ function TripDialog({
                 {hasOrigin
                   ? t('trips.origin.chosen', {
                       lat: originLatitude.toFixed(5),
-                      lng: originLongitude.toFixed(5),
+                      lon: originLongitude.toFixed(5), // `lng` is an i18next option and switches the language
                     })
                   : t('trips.origin.none')}
               </ArgonTypography>

@@ -44,8 +44,17 @@ public class DwellEvaluationServiceTests
         _jobRunRecorderMock.Object,
         Mock.Of<ILogger<DwellEvaluationService>>());
 
-    private static DwellAlertCandidateVm Candidate(DateTimeOffset eventDateTime, int thresholdMinutes)
-        => new(
+    // An on-time vehicle by default: its last fix was processed the instant it was taken.
+    private static DwellAlertCandidateVm Candidate(
+        DateTimeOffset eventDateTime,
+        int? thresholdMinutes,
+        DateTimeOffset? departure = null,
+        DateTimeOffset? outsideSince = null,
+        DateTimeOffset? lastFixAt = null,
+        DateTimeOffset? lastFixProcessedAt = null)
+    {
+        var fix = lastFixAt ?? eventDateTime;
+        return new(
             GeofenceEventId: Guid.NewGuid(),
             AccountId: Guid.NewGuid(),
             TransporterId: Guid.NewGuid(),
@@ -53,9 +62,93 @@ public class DwellEvaluationServiceTests
             GeofenceName: "Zone",
             GeofenceType: 1,
             EventDateTime: eventDateTime,
+            DepartureTimestamp: departure,
+            OutsideSinceAt: outsideSince,
             Latitude: 10.0,
             Longitude: 20.0,
-            DwellThresholdMinutes: thresholdMinutes);
+            DwellThresholdMinutes: thresholdMinutes,
+            LastFixAt: fix,
+            LastFixProcessedAt: lastFixProcessedAt ?? fix);
+    }
+
+    private void Returns(params DwellAlertCandidateVm[] candidates)
+        => _geofenceEventReaderMock.Setup(r => r.GetDwellAlertCandidatesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(candidates);
+
+    [Test]
+    public async Task EvaluateDwellAsync_LateDataBehindTheThreshold_DoesNotEmit()
+    {
+        // Entered 31 days ago by fix time, processed now: the vehicle's own clock has not moved.
+        var entered = DateTimeOffset.UtcNow.AddDays(-31);
+        var candidate = Candidate(entered, 60, lastFixAt: entered, lastFixProcessedAt: DateTimeOffset.UtcNow);
+        Returns(candidate);
+
+        var alerted = await CreateService().EvaluateDwellAsync(CancellationToken.None);
+
+        Assert.That(alerted, Is.Zero);
+        _geofenceEventWriterMock.Verify(w => w.StampDwellAlertedAsync(It.IsAny<Guid>(), It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Test]
+    public async Task EvaluateDwellAsync_LateDataPastTheThreshold_EmitsAtTheCrossingOnTheVehicleTimeline()
+    {
+        var entered = DateTimeOffset.UtcNow.AddDays(-31);
+        var candidate = Candidate(entered, 60, lastFixAt: entered.AddHours(2), lastFixProcessedAt: DateTimeOffset.UtcNow);
+        Returns(candidate);
+
+        var alerted = await CreateService().EvaluateDwellAsync(CancellationToken.None);
+
+        Assert.That(alerted, Is.EqualTo(1));
+        _alertEmitterMock.Verify(e => e.EmitGeofenceDwellExceededAsync(
+            It.Is<GeofenceAlertDto>(a => a.OccurredAt == entered.AddMinutes(60)
+                && a.DwellSeconds >= 7200 && a.DwellSeconds < 7260),
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Test]
+    public async Task EvaluateDwellAsync_SeenOutsideBeforeTheThreshold_DoesNotEmit()
+    {
+        var entered = DateTimeOffset.UtcNow.AddHours(-3);
+        Returns(Candidate(entered, 60, outsideSince: entered.AddMinutes(30), lastFixAt: entered.AddMinutes(30)));
+
+        var alerted = await CreateService().EvaluateDwellAsync(CancellationToken.None);
+
+        Assert.That(alerted, Is.Zero);
+        _geofenceEventWriterMock.Verify(w => w.StampDwellAlertedAsync(It.IsAny<Guid>(), It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Test]
+    public async Task EvaluateDwellAsync_ClosedVisitPastTheThreshold_EmitsWithItsExitAndStamps()
+    {
+        var entered = DateTimeOffset.UtcNow.AddDays(-31);
+        var departure = entered.AddHours(5);
+        var candidate = Candidate(entered, 60, departure: departure, lastFixAt: departure, lastFixProcessedAt: DateTimeOffset.UtcNow);
+        Returns(candidate);
+
+        var alerted = await CreateService().EvaluateDwellAsync(CancellationToken.None);
+
+        Assert.That(alerted, Is.EqualTo(1));
+        _alertEmitterMock.Verify(e => e.EmitGeofenceDwellExceededAsync(
+            It.Is<GeofenceAlertDto>(a => a.OccurredAt == entered.AddMinutes(60) && a.ExitedAt == departure && a.DwellSeconds == 5 * 3600),
+            It.IsAny<CancellationToken>()), Times.Once);
+        _geofenceEventWriterMock.Verify(w => w.StampDwellAlertedAsync(candidate.GeofenceEventId, It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Test]
+    public async Task EvaluateDwellAsync_ClosedVisitShortOfTheThresholdOrWithoutOne_StampsWithoutEmitting()
+    {
+        var entered = DateTimeOffset.UtcNow.AddHours(-3);
+        var shortVisit = Candidate(entered, 60, departure: entered.AddMinutes(59));
+        var noThreshold = Candidate(entered, null, departure: entered.AddHours(2));
+        Returns(shortVisit, noThreshold);
+
+        var alerted = await CreateService().EvaluateDwellAsync(CancellationToken.None);
+
+        Assert.That(alerted, Is.Zero);
+        _alertEmitterMock.Verify(e => e.EmitGeofenceDwellExceededAsync(It.IsAny<GeofenceAlertDto>(), It.IsAny<CancellationToken>()), Times.Never);
+        _geofenceEventWriterMock.Verify(w => w.StampDwellAlertedAsync(shortVisit.GeofenceEventId, It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()), Times.Once);
+        _geofenceEventWriterMock.Verify(w => w.StampDwellAlertedAsync(noThreshold.GeofenceEventId, It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
 
     [Test]
     public async Task EvaluateDwellAsync_CandidatePastThreshold_EmitsStampsAndRecordsRun()
@@ -73,7 +166,8 @@ public class DwellEvaluationServiceTests
         // Assert
         Assert.That(alerted, Is.EqualTo(1));
         _alertEmitterMock.Verify(e => e.EmitGeofenceDwellExceededAsync(
-            It.Is<GeofenceAlertDto>(a => a.GeofenceEventId == candidate.GeofenceEventId), It.IsAny<CancellationToken>()), Times.Once);
+            It.Is<GeofenceAlertDto>(a => a.GeofenceEventId == candidate.GeofenceEventId
+                && a.OccurredAt == candidate.EventDateTime.AddMinutes(60)), It.IsAny<CancellationToken>()), Times.Once);
         _geofenceEventWriterMock.Verify(w => w.StampDwellAlertedAsync(candidate.GeofenceEventId, It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()), Times.Once);
         _jobRunRecorderMock.Verify(r => r.RecordAsync(
             DwellEvaluationService.JobKey, It.IsAny<string?>(), It.IsAny<string>(), It.IsAny<string>(),

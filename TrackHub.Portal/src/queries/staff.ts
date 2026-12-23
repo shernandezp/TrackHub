@@ -281,3 +281,23 @@ export const useStaffSearchOptions: SearchOptionsHook = (search) => {
     loading: isFetching,
   };
 };
+
+// The staff picker of a unit's trip.
+export function useAssignableStaff(transporterId: string | null | undefined) {
+  return useQuery({
+    queryKey: [...staffKeys.all, 'assignable', transporterId] as const,
+    queryFn: ({ signal }) => api.getAssignableStaff(transporterId!, { signal }),
+    enabled: !!transporterId,
+  });
+}
+
+export function useAssignableStaffPicker(transporterId: string | null | undefined) {
+  const { data: staff, isFetching } = useAssignableStaff(transporterId);
+  const useOptions: SearchOptionsHook = (search) => ({
+    options: (staff ?? [])
+      .filter((option) => option.name.toLowerCase().includes(search.trim().toLowerCase()))
+      .map((option) => ({ value: option.staffId, label: option.name, detail: option.employeeCode ?? undefined })),
+    loading: isFetching,
+  });
+  return { staff, useOptions };
+}

@@ -56,6 +56,7 @@ Una **cuenta** es un cliente — sus propios usuarios, unidades, dispositivos y 
 1. Abra la sección **Cuenta** y presione **Agregar**.
 2. Complete el diálogo **Detalle de la Cuenta**:
    - **Nombre** (obligatorio), **Descripción** y **Zona horaria** — toda fecha que TrackHub calcula para la cuenta (hoy, totales diarios, rangos de reportes) se interpreta en esta zona.
+   - **País**, **Moneda** y **Unidad de combustible** — al elegir el país se proponen la moneda, la unidad y la zona horaria; los tres se pueden cambiar. La moneda se propone en cada registro nuevo y se escribe como en el país (en Colombia, `$ 1.250.000`); el combustible se muestra y se digita en litros o galones.
    - **Correo Electrónico**, **Contraseña**, **Nombre**, **Apellido** — estos son el **primer usuario** de la cuenta, y solo aparecen al crear una cuenta nueva.
    - **Tipo** (obligatorio) — **Personal**, **Empresarial** o **Asociado**.
    - **Activo** — déjelo marcado.

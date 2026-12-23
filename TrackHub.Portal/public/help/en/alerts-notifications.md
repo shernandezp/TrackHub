@@ -46,6 +46,8 @@ An alert you have acknowledged can still be resolved afterwards. Once an alert i
 
 Notification rules decide **who gets told, and how, when an event happens** — so you do not have to watch the alert list yourself. Pick **Notification Rules** in the same group.
 
+**Ready-made rule packs.** So that rules need not be created one by one, **Ready-made rule packs** offers one switch per module (Trips, GPS connections, Documents, Staff qualifications). Choose **who is told** and **by which channel**, and switch on the modules you care about: each pack creates its rules with the same alert at most once an hour. Switching a pack off disables its rules; any of them can be adjusted afterwards in the list.
+
 ![Create Notification Rule dialog](assets/en/notification-rule-create.png)
 
 Each rule row shows its **Key**, **Type** (always **Notifications**), whether it is enabled (**Status**), and when it was last **Modified**, with **Edit** and **Disable** actions. **Disable** switches an enabled rule off without deleting it.
@@ -72,7 +74,7 @@ The **Trigger Event** list covers the events the platform can raise:
 | **Geofence Dwell Exceeded** | A unit stays inside a geofence too long. |
 | **Communication Loss** | A device stops reporting. |
 | **GPS Credential Expiring** | A GPS integration credential is about to expire. |
-| **GPS Operator Sync Failed** | A GPS operator sync did not complete. |
+| **GPS Connection Sync Failed** | A GPS connection sync did not complete. |
 | **Document Expiring** / **Document Expired** | A tracked document nears or passes its expiry. |
 | **Staff Qualification Expiring** / **Staff Qualification Expired** | A staff member licence, medical exam, training, background check or HAZMAT permit nears or passes its expiry. |
 | **Notification Delivery Failed** | A notification could not be delivered. |

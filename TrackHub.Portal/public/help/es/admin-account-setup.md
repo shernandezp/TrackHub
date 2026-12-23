@@ -1,11 +1,11 @@
 ---
 id: admin-account-setup
 title: Configuración de su cuenta
-description: Para un Gestor que configura una cuenta nueva — el orden en que hacer las cosas, qué saber antes de crear usuarios y operadores GPS, y los dos errores que todos cometen.
+description: Para un Gestor que configura una cuenta nueva — el orden en que hacer las cosas, qué saber antes de crear usuarios y conexiones GPS, y los dos errores que todos cometen.
 category: getting-started
 screens: []
 related: [admin-platform-setup, feature-catalog, users-roles-groups, gps-integration, management-overview, staff-workforce]
-tags: [configuración, puesta en marcha, gestor, usuarios, grupos, operadores, orden]
+tags: [configuración, puesta en marcha, gestor, usuarios, grupos, conexiones gps, orden]
 order: 40
 ---
 
@@ -51,13 +51,13 @@ Abra **Administración de Cuentas → Usuarios y Accesos → Usuarios** y presio
 
 Antes de empezar, tres cosas que debe saber.
 
-**Crear un usuario no le da un rol.** Este es el error más común de todos. El diálogo **Detalle del Usuario** no tiene campo de rol. Un usuario recién creado puede iniciar sesión y aterrizará en un portal desnudo. Después debe ir a la sección **Roles** —una sección *distinta* en la misma pantalla—, hacer clic en **Asignar** en el rol que quiera y elegir al usuario del menú desplegable. Hasta que lo haga, no tiene ningún rol.
+**El rol y los grupos se eligen al crear el usuario.** El diálogo **Detalle del Usuario** pide un **Rol** (obligatorio) y deja marcar los **Grupos** del usuario, así que al guardar ya puede iniciar sesión y ver sus unidades. Para cambiar el rol de un usuario que ya existe use la sección **Roles**: haga clic en **Asignar** en el rol y elija al usuario.
 
 **Elija el rol deliberadamente.** Hay tres, y la diferencia entre ellos es grande:
 
 | Rol | Qué obtiene | Désela a |
 |---|---|---|
-| **Gestor** | Toda la cuenta: unidades, dispositivos, usuarios, grupos, operadores GPS, documentos, alertas, personalización. Ve **todas** las unidades de la cuenta sin importar los grupos. | Las personas que administran la cuenta |
+| **Gestor** | Toda la cuenta: unidades, dispositivos, usuarios, grupos, conexiones GPS, documentos, alertas, personalización. Ve **todas** las unidades de la cuenta sin importar los grupos. | Las personas que administran la cuenta |
 | **Usuario** | Las pantallas del día a día — tablero, reportes, geocercas, su propio perfil. **Ve solo las unidades de los grupos a los que pertenece.** | Operadores cotidianos |
 | **Administrador** | Toda la plataforma, en todas las cuentas. | Nadie dentro de una cuenta de cliente |
 
@@ -84,28 +84,28 @@ Los pasos 3 y 4 deben esperar a que existan sus unidades y su personal (paso 7),
 
 **Los Puntos de Interés se comportan distinto** y conviene saberlo: un punto de interés sin grupo es visible para *todos* en la cuenta, mientras que uno asignado a un grupo queda limitado a los miembros de ese grupo.
 
-## 6. Conecte sus operadores GPS
+## 6. Conecte sus proveedores GPS
 
-Abra **Integración GPS** desde el menú lateral izquierdo. Un **operador** es una conexión configurada a un proveedor GPS — el servidor, la cuenta y las credenciales que TrackHub usa para traer sus dispositivos y sus posiciones.
+Abra **Integración GPS** desde el menú lateral izquierdo. Una **conexión GPS** es el acceso configurado a un proveedor GPS — el servidor, la cuenta y las credenciales que TrackHub usa para traer sus dispositivos y sus posiciones.
 
 **Tenga a mano las credenciales de su proveedor antes de empezar.** TrackHub no las obtiene por usted; provienen de su proveedor GPS.
 
-1. Expanda **Operadores GPS** y haga clic en el ícono **+**. Complete **Nombre** (obligatorio), los datos de contacto opcionales, **Intervalo de Sincronización (min)** (predeterminado **30**) y **Protocolo** (obligatorio).
-2. Elija el **Protocolo** con cuidado — es su proveedor GPS (Geotab, Samsara, Wialon, Traccar, etc.; la lista completa está en [Integración GPS](topic:gps-integration#agregar-un-operador)). Un protocolo equivocado produce errores que parecen credenciales incorrectas.
-3. Presione **Guardar** y luego, en la fila del operador, haga clic en **Credencial**. El cuadro solo pide lo que su proveedor necesita, con los nombres que usa el proveedor, y completa la **URL** habitual del proveedor cuando existe una. Presione **Guardar**. Las credenciales se almacenan cifradas.
-4. **Pruebe la conexión antes de habilitar nada.** Haga clic en la acción de verificación en la columna **Probar Credencial**. Busca obtener *"La credencial fue probada con éxito"*. TrackHub no le impide habilitar ni sincronizar un operador sin probar —los botones siguen todos disponibles—, así que esta disciplina depende de usted. Un operador sin probar que falla a las 3 de la madrugada es una forma mucho peor de enterarse.
-5. Solo cuando la prueba pase, use **Habilitar** en la fila del operador. Un operador deshabilitado nunca sincroniza automáticamente; su estado se muestra como **Deshabilitado**.
+1. Expanda **Conexiones GPS** y haga clic en el ícono **+**. Complete **Nombre** (obligatorio), los datos de contacto opcionales, **Intervalo de Sincronización (min)** (predeterminado **30**) y **Protocolo** (obligatorio).
+2. Elija el **Protocolo** con cuidado — es su proveedor GPS (Geotab, Samsara, Wialon, Traccar, etc.; la lista completa está en [Integración GPS](topic:gps-integration#agregar-una-conexión-gps)). Un protocolo equivocado produce errores que parecen credenciales incorrectas.
+3. Presione **Guardar** y luego, en la fila de la conexión, haga clic en **Credencial**. El cuadro solo pide lo que su proveedor necesita, con los nombres que usa el proveedor, y completa la **URL** habitual del proveedor cuando existe una. Presione **Guardar**. Las credenciales se almacenan cifradas.
+4. **Pruebe la conexión antes de habilitar nada.** Haga clic en la acción de verificación en la columna **Probar Credencial**. Busca obtener *"La credencial fue probada con éxito"*. TrackHub no le impide habilitar ni sincronizar una conexión sin probar —los botones siguen todos disponibles—, así que esta disciplina depende de usted. Un operador sin probar que falla a las 3 de la madrugada es una forma mucho peor de enterarse.
+5. Solo cuando la prueba pase, use **Habilitar** en la fila de la conexión. Una conexión deshabilitada nunca sincroniza automáticamente; su estado se muestra como **Deshabilitado**.
 6. Haga clic en **Sincronizar** para traer la lista de dispositivos de inmediato, en lugar de esperar al intervalo. Los dispositivos aparecen entonces en **Dispositivos Sincronizados**.
 
 **Intervalo de Sincronización (min)** es cada cuánto TrackHub consulta al proveedor automáticamente. Más corto es más fresco y más pesado para el proveedor; 30 minutos es un punto de partida sensato para los cambios en la lista de dispositivos.
 
-**Vigile el estado después.** El panel en la parte superior de la página resume operadores, dispositivos y sincronización, y cada operador lleva un distintivo de estado: **Saludable**, **Degradado**, **Fuera de línea**, **Deshabilitado** o **Desconocido**. **Sincronizaciones Recientes** muestra qué hizo realmente cada sincronización. El detalle completo está en [Integración GPS](topic:gps-integration).
+**Vigile el estado después.** El panel en la parte superior de la página resume conexiones, dispositivos y sincronización, y cada conexión lleva un distintivo de estado: **Saludable**, **Degradado**, **Fuera de línea**, **Deshabilitado** o **Desconocido**. **Sincronizaciones Recientes** muestra qué hizo realmente cada sincronización. El detalle completo está en [Integración GPS](topic:gps-integration).
 
 **Una acción con la que hay que tener cuidado: Reiniciar Sincronización.** Vuelve a ejecutar desde cero la detección de dispositivos: los dispositivos que el proveedor ya no lista se retiran y sus vínculos con unidades terminan. Sus unidades conservan su identidad e historial. Le pide confirmación. Úsela para reparar una lista de dispositivos rota, nunca como una actualización de rutina.
 
 ## 7. Cree sus unidades y luego asigne los dispositivos
 
-Un **dispositivo** es el equipo rastreador; una **unidad** es el vehículo o bien que realmente le importa. Los dispositivos llegan automáticamente desde la sincronización del operador —usted no los crea a mano— y luego se vinculan a las unidades.
+Un **dispositivo** es el equipo rastreador; una **unidad** es el vehículo o bien que realmente le importa. Los dispositivos llegan automáticamente desde la sincronización de la conexión —usted no los crea a mano— y luego se vinculan a las unidades.
 
 1. **Unidades** (**Administración de Cuentas → Flota y Rastreo → Unidades**) — presione **Agregar**, dele a la unidad un **Nombre** y un **Tipo**, y **Guarde**. El **Tipo** determina los umbrales de movimiento usados para decidir cuándo la unidad cuenta como detenida.
 2. **Asigne el dispositivo** — en la pantalla **Integración GPS**, bajo **Asignaciones de Dispositivos**, elija la unidad y un dispositivo sin asignar y presione **Asignar Dispositivo**. Solo se ofrecen los dispositivos que no están asignados actualmente a una unidad.
@@ -138,8 +138,8 @@ No lo dé por terminado hasta haberlo comprobado desde el otro lado:
 - [ ] Contraseña cambiada, idioma configurado.
 - [ ] **Nombre para Mostrar** de la personalización configurado.
 - [ ] Funcionalidades de la cuenta revisadas, y las faltantes consultadas con el administrador de la plataforma.
-- [ ] Usuarios creados **y** roles asignados en la sección Roles.
+- [ ] Usuarios creados con su rol y sus grupos.
 - [ ] Grupos creados, con usuarios y unidades asignados.
-- [ ] Operador GPS creado, credenciales probadas, habilitado, primera sincronización ejecutada.
+- [ ] Conexión GPS creada, credenciales probadas, habilitada, primera sincronización ejecutada.
 - [ ] Unidades creadas y dispositivos asignados.
 - [ ] Verificado, como Usuario sencillo, que el mapa no está vacío.

@@ -79,7 +79,9 @@ public sealed class TripReader(IApplicationDbContext context, IAccountFeatureRea
         string? exception,
         int skip,
         int take,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? sortBy = null,
+        bool sortDescending = false)
     {
         var query = Visible(accountId, userId);
 
@@ -128,7 +130,7 @@ public sealed class TripReader(IApplicationDbContext context, IAccountFeatureRea
             query = WithException(query, exception, DateTimeOffset.UtcNow.AddMinutes(-config.OverdueGraceMinutes));
         }
 
-        return await PageAsync(query, skip, take, cancellationToken);
+        return await PageAsync(query, skip, take, cancellationToken, sortBy, sortDescending);
     }
 
     // Mirrors TripPhaseResolver in SQL, so the filter pages over every matching trip instead of a window.
@@ -816,12 +818,22 @@ public sealed class TripReader(IApplicationDbContext context, IAccountFeatureRea
             .ThenByDescending(p => p.Created)
             .FirstOrDefaultAsync(cancellationToken);
 
-    private async Task<TripsPageVm> PageAsync(IQueryable<Trip> query, int skip, int take, CancellationToken cancellationToken)
+    private async Task<TripsPageVm> PageAsync(
+        IQueryable<Trip> query, int skip, int take, CancellationToken cancellationToken, string? sortBy = null, bool sortDescending = false)
     {
         var totalCount = await query.CountAsync(cancellationToken);
 
-        var trips = await query
-            .OrderByDescending(t => t.PlannedStartAt)
+        // A column the board asked for; the code breaks ties so pages never overlap.
+        var ordered = sortBy switch
+        {
+            TripSortKeys.Code => sortDescending ? query.OrderByDescending(t => t.Code) : query.OrderBy(t => t.Code),
+            TripSortKeys.Status => sortDescending ? query.OrderByDescending(t => t.Status) : query.OrderBy(t => t.Status),
+            TripSortKeys.Customer => sortDescending ? query.OrderByDescending(t => t.CustomerName) : query.OrderBy(t => t.CustomerName),
+            TripSortKeys.PlannedStart when !sortDescending => query.OrderBy(t => t.PlannedStartAt),
+            _ => query.OrderByDescending(t => t.PlannedStartAt),
+        };
+
+        var trips = await ordered
             .ThenBy(t => t.Code)
             .Skip(skip)
             .Take(take)
