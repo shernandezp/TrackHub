@@ -36,8 +36,10 @@ for historical reasons; it holds this service's own context.
   It needs `Alerts/Write` and `BackgroundJobs/Write` in `security.service_client_permissions`, or
   every emission returns `FORBIDDEN`.
 - **Emission is best-effort.** A failure is logged and never fails position processing.
-- **The dwell evaluator stamps `DwellAlertedAt` only after a successful emission.** An old
-  `BackgroundJobRun` timestamp for it is the healthy steady state: it records only when it has work.
+- **`DwellAlertedAt` means the visit's dwell is settled**: alerted (stamped only after a successful
+  emission), or closed without reaching the threshold. Dwell runs on the vehicle's own timeline, so
+  late fixes do not raise false alerts. An old `BackgroundJobRun` timestamp for the evaluator is the
+  healthy steady state: it records only when it has work.
 - **Geometry is validated, not approximated.** Circle centres beyond ±85° latitude, rings crossing
   the ±180° meridian, self-intersecting polygons and out-of-range coordinates are rejected by
   `GeofenceDtoValidator`.

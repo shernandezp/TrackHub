@@ -56,6 +56,46 @@ public class AlertRecorderTests
     }
 
     [Test]
+    public async Task OccurredAt_DatesTheAlertByItsEvent()
+    {
+        await using var context = NewContext(nameof(OccurredAt_DatesTheAlertByItsEvent));
+        var (recorder, _) = Recorder(context);
+        var occurredAt = DateTimeOffset.UtcNow.AddDays(-31);
+
+        var result = await recorder.RecordAsync(Dto("k1") with { OccurredAt = occurredAt }, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Event.FirstSeenAt, Is.EqualTo(occurredAt));
+            Assert.That(result.Event.LastSeenAt, Is.EqualTo(occurredAt));
+        });
+    }
+
+    [Test]
+    public async Task OccurredAt_InTheFuture_IsDatedNow()
+    {
+        await using var context = NewContext(nameof(OccurredAt_InTheFuture_IsDatedNow));
+        var (recorder, _) = Recorder(context);
+
+        var result = await recorder.RecordAsync(Dto("k1") with { OccurredAt = DateTimeOffset.UtcNow.AddHours(1) }, CancellationToken.None);
+
+        Assert.That(result.Event.FirstSeenAt, Is.LessThanOrEqualTo(DateTimeOffset.UtcNow));
+    }
+
+    [Test]
+    public async Task RepeatWithAnOlderOccurredAt_DoesNotMoveLastSeenAtBack()
+    {
+        await using var context = NewContext(nameof(RepeatWithAnOlderOccurredAt_DoesNotMoveLastSeenAtBack));
+        var (recorder, _) = Recorder(context);
+        var occurredAt = DateTimeOffset.UtcNow.AddHours(-1);
+        await recorder.RecordAsync(Dto("k1") with { OccurredAt = occurredAt }, CancellationToken.None);
+
+        var repeat = await recorder.RecordAsync(Dto("k1") with { OccurredAt = occurredAt.AddHours(-1) }, CancellationToken.None);
+
+        Assert.That(repeat.Event.LastSeenAt, Is.EqualTo(occurredAt));
+    }
+
+    [Test]
     public async Task ResolvedEmission_ClosesTheOpenRow_WithoutRunningTheRules()
     {
         await using var context = NewContext(nameof(ResolvedEmission_ClosesTheOpenRow_WithoutRunningTheRules));

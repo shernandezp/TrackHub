@@ -29,7 +29,7 @@ import { usePublicTrip } from 'queries/trips';
 import { parsePublicTripLink } from 'api/tripManagement/publicTrips';
 import type { PublicTripErrorCode } from 'api/tripManagement/publicTrips';
 import { ApiError } from 'api/core/errors';
-import { formatDateTime } from 'utils/dateUtils';
+import { formatDateTimeToMinute as formatDateTime, formatTimeWindow } from 'utils/dateUtils';
 
 /** A single labelled fact. Rendered ONLY when the server actually sent the value. */
 const Fact = ({ label, value }: { label: string; value: string }) => (
@@ -131,6 +131,7 @@ function TripTracking() {
   // "this is where my delivery is", so a fabricated pin is worse than none. The stop timeline
   // conveys sequence, ETA and status from values the server actually sent.
   const showMap = plannedRoute.length > 1 || hasLivePosition;
+  const nextStop = stops.find((stop) => stop.status === 'Pending' || stop.status === 'Arrived');
 
   return (
     <ArgonBox px={{ xs: 2, md: 4 }} py={4} maxWidth="1100px" mx="auto">
@@ -167,6 +168,14 @@ function TripTracking() {
           <Icon>refresh</Icon>&nbsp;{t('tripTracking.refresh')}
         </ArgonButton>
       </ArgonBox>
+
+      {/* The answer the visitor came for, before the detail */}
+      {trip.status === 'InProgress' && nextStop && (
+        <ArgonTypography variant="button" fontWeight="medium" color="info" display="block" mt={1.5} data-testid="tracking-next-stop">
+          {t('tripTracking.nextStop', { name: nextStop.name })}
+          {nextStop.etaAt ? ` · ${t('tripTracking.eta')}: ${formatDateTime(nextStop.etaAt)}` : ''}
+        </ArgonTypography>
+      )}
 
       <ArgonBox display="flex" flexWrap="wrap" mt={2}>
         {/* No customer name: on a multi-drop trip the consignee is not the same party as
@@ -235,9 +244,7 @@ function TripTracking() {
                 )}
                 {(stop.plannedArrivalFrom || stop.plannedArrivalTo) && (
                   <ArgonTypography variant="caption" color="secondary" display="block">
-                    {t('tripTracking.plannedWindow')}:{' '}
-                    {stop.plannedArrivalFrom ? formatDateTime(stop.plannedArrivalFrom) : ''}
-                    {stop.plannedArrivalTo ? ` – ${formatDateTime(stop.plannedArrivalTo)}` : ''}
+                    {t('tripTracking.plannedWindow')}: {formatTimeWindow(stop.plannedArrivalFrom, stop.plannedArrivalTo)}
                   </ArgonTypography>
                 )}
                 {stop.actualArrivalAt ? (
@@ -257,13 +264,16 @@ function TripTracking() {
                   </ArgonTypography>
                 )}
               </ArgonBox>
-              <ArgonBadge
-                variant="gradient"
-                color={stop.status === 'Departed' ? 'success' : stop.status === 'Arrived' ? 'info' : 'secondary'}
-                size="xs"
-                container
-                badgeContent={t(`tripStops.statuses.${stop.status}` as 'tripStops.statuses.Pending')}
-              />
+              {/* The badge keeps its own height and speaks to the customer, not the dispatcher */}
+              <ArgonBox flexShrink={0} alignSelf="flex-start">
+                <ArgonBadge
+                  variant="gradient"
+                  color={stop.status === 'Departed' ? 'success' : stop.status === 'Arrived' ? 'info' : 'secondary'}
+                  size="xs"
+                  container
+                  badgeContent={t(`tripTracking.stopStatuses.${stop.status}` as 'tripTracking.stopStatuses.Pending')}
+                />
+              </ArgonBox>
             </ArgonBox>
           ))}
         </Grid>

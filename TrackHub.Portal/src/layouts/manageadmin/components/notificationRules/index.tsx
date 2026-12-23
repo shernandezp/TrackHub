@@ -22,6 +22,7 @@ import Table from "controls/Tables/Table";
 import ServerPagination from "controls/Tables/ServerPagination";
 import { useClampPage, useServerList } from "controls/Tables/useServerList";
 import TableAccordion from "controls/Accordions/TableAccordion";
+import ArgonBox from "components/ArgonBox";
 import ArgonButton from "components/ArgonButton";
 import ArgonTypography from "components/ArgonTypography";
 import useForm from "controls/Dialogs/useForm";
@@ -30,6 +31,7 @@ import NotificationRuleDialog, {
   formValuesToRuleInput,
 } from "layouts/manageadmin/components/notificationRules/NotificationRuleDialog";
 import type { NotificationRuleFormValues } from "layouts/manageadmin/components/notificationRules/NotificationRuleDialog";
+import RulePacksDialog from "layouts/manageadmin/components/notificationRules/RulePacksDialog";
 import { getAccountByUser } from "api/manager/accounts";
 import type { Account } from "api/manager/accounts";
 import { useFeatures } from "context/features";
@@ -70,6 +72,7 @@ function ManageNotificationRules() {
   const emailEnabled = isFeatureEnabled(NOTIFICATIONS_EMAIL_FEATURE_KEY);
   const whatsAppEnabled = isFeatureEnabled(NOTIFICATIONS_WHATSAPP_FEATURE_KEY);
   const [open, setOpen] = useState(false);
+  const [packsOpen, setPacksOpen] = useState(false);
   const [values, handleChange, setValues, setErrors, validate, errors] = useForm<NotificationRuleFormValues>({ enabled: true });
   const [totalCount, setTotalCount] = useState(0);
   const [pageLength, setPageLength] = useState(0);
@@ -159,6 +162,21 @@ function ManageNotificationRules() {
         setOpen={setOpen}
         handleAddClick={handleAddClick}
         setExpanded={setExpanded}>
+        {notificationsEnabled && account?.accountId && (
+          <ArgonBox px={2} pb={1}>
+            <ArgonButton variant="outlined" color="info" size="small" data-testid="rule-packs-open" onClick={() => setPacksOpen(true)}>
+              {t('rulePacks.open')}
+            </ArgonButton>
+            {packsOpen && (
+              <RulePacksDialog
+                accountId={account.accountId}
+                emailEnabled={emailEnabled}
+                whatsAppEnabled={whatsAppEnabled}
+                onClose={() => { setPacksOpen(false); void loadRules(); }}
+              />
+            )}
+          </ArgonBox>
+        )}
         <Table
           columns={[
             { name: 'key', title: t('notificationRules.key'), align: 'left' },

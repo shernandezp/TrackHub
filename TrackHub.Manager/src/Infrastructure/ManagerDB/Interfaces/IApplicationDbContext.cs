@@ -63,6 +63,7 @@ public interface IApplicationDbContext
     DbSet<User> Users { get; set; }
     DbSet<UserGroup> UsersGroup { get; set; }
     DbSet<UserSettings> UserSettings { get; set; }
+    DbSet<AccountRegionRow> AccountRegions { get; set; }
 
     /// <summary>Lets a per-item job write start from a clean slate, so a failed item cannot be flushed under the next one.</summary>
     ChangeTracker ChangeTracker { get; }

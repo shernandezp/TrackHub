@@ -33,7 +33,7 @@ public class AlertSubscriptionVisibilityTests
 
     private static AlertEventVm Event(Guid accountId, Guid transporterId)
         => new(Guid.NewGuid(), accountId, "TripStarted", "Info", "Trips", "Transporter", transporterId.ToString(),
-            "Open", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, $"test:{Guid.NewGuid():N}", DateTimeOffset.UtcNow);
+            "Open", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, $"test:{Guid.NewGuid():N}", DateTimeOffset.UtcNow);
 
     private static async Task<(Guid AccountId, Transporter Transporter)> SeedAccountAsync(ApplicationDbContext context)
     {

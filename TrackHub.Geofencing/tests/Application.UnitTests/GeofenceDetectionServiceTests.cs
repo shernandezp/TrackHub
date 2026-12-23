@@ -250,7 +250,7 @@ public class GeofenceDetectionServiceTests
 
         // Assert
         _alertEmitterMock.Verify(e => e.EmitGeofenceEnteredAsync(
-            It.Is<GeofenceAlertDto>(a => a.GeofenceEventId == createdEventId && a.GeofenceId == geofenceId), It.IsAny<CancellationToken>()), Times.Once);
+            It.Is<GeofenceAlertDto>(a => a.GeofenceEventId == createdEventId && a.GeofenceId == geofenceId && a.OccurredAt == t0), It.IsAny<CancellationToken>()), Times.Once);
         _geofenceEventWriterMock.Verify(w => w.StampEntryAlertedAsync(createdEventId, It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()), Times.Once);
         _alertEmitterMock.Verify(e => e.EmitGeofenceExitedAsync(It.IsAny<GeofenceAlertDto>(), It.IsAny<CancellationToken>()), Times.Never);
     }
@@ -332,7 +332,7 @@ public class GeofenceDetectionServiceTests
 
         // Assert
         _alertEmitterMock.Verify(e => e.EmitGeofenceExitedAsync(
-            It.Is<GeofenceAlertDto>(a => a.GeofenceEventId == createdEventId && a.DwellSeconds == 60L), It.IsAny<CancellationToken>()), Times.Once);
+            It.Is<GeofenceAlertDto>(a => a.GeofenceEventId == createdEventId && a.DwellSeconds == 60L && a.OccurredAt == t1), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Test]

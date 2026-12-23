@@ -30,7 +30,6 @@ public sealed class PdfReportBuilder : IPdfReportBuilder
 {
     private const int LandscapeFromColumns = 7;
     private const string TimestampFormat = "yyyy-MM-dd HH:mm";
-    private static readonly string[] CoordinatesFields = ["Latitude", "Longitude"];
 
     public byte[] Build(ReportDataset dataset, CultureInfo culture)
     {
@@ -108,5 +107,5 @@ public sealed class PdfReportBuilder : IPdfReportBuilder
         };
 
     private static string NumberFormat(ReportColumn column)
-        => CoordinatesFields.Contains(column.PropertyName) ? "0.00000" : "0.00";
+        => ReportNumbers.Format(column.PropertyName);
 }

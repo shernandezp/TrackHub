@@ -24,6 +24,7 @@ import TablePagination from "./TablePagination";
 import { useTranslation } from "react-i18next";
 import ArgonBox from "components/ArgonBox";
 import ArgonTypography from "components/ArgonTypography";
+import type { ServerSort } from "controls/Tables/useServerSort";
 
 export interface TableColumn {
   name: string;
@@ -37,6 +38,8 @@ export interface TableColumn {
    * the text inside them: speeds order 100 < 12 < 9 and dates by their formatted MM/DD/YYYY string.
    */
   sortValue?: (row: TableRowData) => number | string | Date | null | undefined;
+  /** The key a server-paged list sends to order by this column. */
+  sortKey?: string;
 }
 
 export interface TableRowData {
@@ -96,6 +99,8 @@ export interface TableProps {
    * sort, which would silently operate within the page only. Pair with `ServerPagination`.
    */
   serverPaged?: boolean;
+  /** Column sort done by the server; only columns with a `sortKey` offer it. */
+  serverSort?: ServerSort;
 }
 
 function Table({
@@ -112,6 +117,7 @@ function Table({
   maxScrollableRows = 100,
   defaultRowsPerPage = 10,
   serverPaged = false,
+  serverSort,
 }: TableProps) {
   const { t } = useTranslation();
   const [page, setPage] = useState(0);
@@ -131,7 +137,9 @@ function Table({
 
   const handleRowSelection = (rowKey: string | number) => {
     const selectedRow = rows.find((row) => row.id === rowKey);
-    const selectedValue = extractValue(selectedRow![selectedField]);
+    // Rows without an id (keyed row-N) are not selectable
+    if (!selectedRow) return;
+    const selectedValue = extractValue(selectedRow[selectedField]);
     if (selected === selectedValue) {
       handleSelected(null);
     } else {
@@ -226,6 +234,7 @@ function Table({
           order={order}
           handleSort={handleSort}
           sortable={!serverPaged}
+          serverSort={serverSort}
           compact={compact}
         />
         <TableBody

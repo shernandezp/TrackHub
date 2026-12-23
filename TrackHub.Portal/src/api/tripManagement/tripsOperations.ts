@@ -281,6 +281,8 @@ export const GetTripsDocument = graphql(`
     $skip: Int
     $take: Int
     $exception: String
+    $sortBy: String
+    $sortDescending: Boolean
   ) {
     trips(
       query: {
@@ -294,6 +296,8 @@ export const GetTripsDocument = graphql(`
         skip: $skip
         take: $take
         exception: $exception
+        sortBy: $sortBy
+        sortDescending: $sortDescending
       }
     ) {
       items {

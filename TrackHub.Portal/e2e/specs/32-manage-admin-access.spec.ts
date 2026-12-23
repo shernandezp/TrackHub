@@ -38,6 +38,7 @@ test.describe('account management — users & access', () => {
           firstName: 'E2E',
           lastName: 'Member',
         },
+        selects: { roleId: t('roles.user') },
       },
       email,
       'emailAddress'
@@ -103,6 +104,7 @@ test.describe('account management — users & access', () => {
           firstName: 'E2E',
           lastName: 'Password',
         },
+        selects: { roleId: t('roles.user') },
       },
       email,
       'emailAddress'
@@ -148,6 +150,7 @@ test.describe('account management — users & access', () => {
           firstName: 'E2E',
           lastName: 'Role',
         },
+        selects: { roleId: t('roles.user') },
       },
       email,
       'emailAddress'
@@ -158,6 +161,10 @@ test.describe('account management — users & access', () => {
     await roleRow.getByRole('button', { name: t('generic.assign') }).click();
     await allocator.waitOpen();
 
+    // The user dialog already granted the role: revoke it, then grant it back.
+    await expect(allocator.row(username)).toBeVisible({ timeout: 30_000 });
+    await allocator.remove(username);
+    await expect(allocator.row(username)).toHaveCount(0, { timeout: 30_000 });
     await allocator.add(username);
     await expect(allocator.row(username)).toBeVisible({ timeout: 30_000 });
     await allocator.close();
@@ -166,8 +173,6 @@ test.describe('account management — users & access', () => {
     await roleRow.getByRole('button', { name: t('generic.assign') }).click();
     await allocator.waitOpen();
     await expect(allocator.row(username)).toBeVisible({ timeout: 30_000 });
-    await allocator.remove(username);
-    await expect(allocator.row(username)).toHaveCount(0, { timeout: 30_000 });
     await allocator.close();
 
     await users.open();
@@ -198,6 +203,7 @@ test.describe('account management — users & access', () => {
           firstName: 'E2E',
           lastName: 'Policy',
         },
+        selects: { roleId: t('roles.user') },
       },
       email,
       'emailAddress'
@@ -252,6 +258,7 @@ test.describe('account management — users & access', () => {
           firstName: 'E2E',
           lastName: 'Lock',
         },
+        selects: { roleId: t('roles.user') },
       },
       email,
       'emailAddress'

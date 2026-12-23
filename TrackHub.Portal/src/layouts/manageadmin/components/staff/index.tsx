@@ -21,6 +21,7 @@ import Tooltip from '@mui/material/Tooltip';
 import Table from 'controls/Tables/Table';
 import ServerPagination from 'controls/Tables/ServerPagination';
 import ServerSearch from 'controls/Tables/ServerSearch';
+import { StaffImport } from 'controls/Import/definitions';
 import CustomSelect from 'controls/Dialogs/CustomSelect';
 import { useClampPage, useServerList } from 'controls/Tables/useServerList';
 import TableAccordion from 'controls/Accordions/TableAccordion';
@@ -168,6 +169,7 @@ function ManageStaff() {
         setExpanded={setExpanded}>
         <ArgonBox display="flex" alignItems="center" gap={2} flexWrap="wrap">
           <ArgonBox flexGrow={1} minWidth={240}>
+            {expanded && <StaffImport />}
             <ServerSearch value={searchDraft} onChange={setSearchDraft} placeholder={t('staff.search')} />
           </ArgonBox>
           <CustomSelect

@@ -23,6 +23,7 @@ import type { AccountFormValues } from 'layouts/manageadmin/data/accountTableDat
 import CustomSelect from 'controls/Dialogs/CustomSelect';
 import ArgonTypography from 'components/ArgonTypography';
 import { DEFAULT_TIME_ZONE, timeZoneOptions } from 'utils/timeZones';
+import RegionFields from 'controls/Dialogs/RegionFields';
 
 interface AccountFormDialogProps {
   open: boolean;
@@ -82,6 +83,7 @@ function AccountFormDialog({ open, setOpen, handleSubmit, values, handleChange, 
           <ArgonTypography variant="caption" color="secondary">
             {t('account.timeZoneHint')}
           </ArgonTypography>
+          <RegionFields values={values} handleChange={handleChange} />
         </form>
       </FormDialog>
   );

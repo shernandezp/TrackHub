@@ -121,6 +121,19 @@ public class TripQueryTranslationTests
             null, null, null, "search", null, 0, 50, CancellationToken.None));
     }
 
+    [TestCase("plannedStart")]
+    [TestCase("code")]
+    [TestCase("status")]
+    [TestCase("customer")]
+    public async Task GetTripsPage_SortedByAColumn_TranslatesToSql(string sortBy)
+    {
+        using var context = NewNpgsqlContext();
+        var reader = new TripReader(context, new AccountFeatureReader(context));
+
+        await AssertTranslatesAsync(() => reader.GetTripsPageAsync(
+            AccountId, UserId, null, null, null, null, null, null, null, null, 0, 50, CancellationToken.None, sortBy, sortDescending: false));
+    }
+
     [Test]
     public async Task GetTripsPage_AccountWide_TranslatesToSql()
     {

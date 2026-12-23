@@ -14,7 +14,10 @@
  *  limitations under the License.
  */
 
-import { formatDate, formatDateTime, formatShortDateTime, toISOStringWithTimezone, formatDurationString } from 'utils/dateUtils';
+import i18next from 'i18next';
+import {
+  formatDate, formatDateOnly, formatDateTime, formatDateTimeToMinute, formatShortDateTime, formatTimeWindow, toISOStringWithTimezone, formatDurationString,
+} from 'utils/dateUtils';
 
 describe('formatDate', () => {
   test('pads single-digit month and day', () => {
@@ -47,6 +50,27 @@ describe('formatShortDateTime', () => {
   });
 });
 
+describe('formatDateTimeToMinute', () => {
+  test('drops the seconds', () => {
+    expect(formatDateTimeToMinute(new Date(2025, 8, 16, 19, 55, 30))).toBe('09/16/2025 19:55');
+  });
+});
+
+describe('formatTimeWindow', () => {
+  test('does not repeat the date when both ends fall on the same day', () => {
+    expect(formatTimeWindow(new Date(2025, 8, 16, 7, 30), new Date(2025, 8, 16, 8, 30))).toBe('09/16/2025 07:30 – 08:30');
+  });
+
+  test('keeps both dates across days', () => {
+    expect(formatTimeWindow(new Date(2025, 8, 16, 7, 0), new Date(2025, 8, 20, 18, 0))).toBe('09/16/2025 07:00 – 09/20/2025 18:00');
+  });
+
+  test('shows the one end it has', () => {
+    expect(formatTimeWindow(new Date(2025, 8, 16, 7, 0), null)).toBe('09/16/2025 07:00');
+    expect(formatTimeWindow(null, null)).toBe('');
+  });
+});
+
 describe('formatDateTime', () => {
   test('formats date and time correctly', () => {
     const result = formatDateTime(new Date(2025, 0, 15, 14, 30, 45));
@@ -64,6 +88,19 @@ describe('formatDateTime', () => {
 
   test('returns empty string for null', () => {
     expect(formatDateTime(null)).toBe('');
+  });
+});
+
+describe('outside English', () => {
+  beforeAll(() => i18next.init({ lng: 'es', resources: { es: { translation: {} } } }));
+  afterAll(() => i18next.changeLanguage('en'));
+
+  test('dates are day-first', () => {
+    const date = new Date(2025, 8, 16, 19, 55, 0);
+    expect(formatDate(date)).toBe('16/09/2025');
+    expect(formatDateTime(date)).toBe('16/09/2025 19:55:00');
+    expect(formatShortDateTime(date)).toBe('16/09 19:55:00');
+    expect(formatDateOnly('2025-09-16')).toBe('16/09/2025');
   });
 });
 

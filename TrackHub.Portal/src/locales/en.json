@@ -51,6 +51,14 @@
     "description": "Description",
     "timeZone": "Time zone",
     "timeZoneHint": "Every date the platform computes for this account (today, daily totals, report ranges) is read in this zone.",
+    "country": "Country",
+    "currency": "Currency",
+    "volumeUnit": "Fuel unit",
+    "volumeUnits": {
+      "Liters": "Liters",
+      "Gallons": "Gallons"
+    },
+    "regionHint": "Choosing a country proposes its currency, fuel unit and time zone; each can be changed. The currency is proposed on new records and written the way the country writes it; fuel is shown and typed in this unit.",
     "type": "Type",
     "active": "Active",
     "addUser": "Add User",
@@ -66,7 +74,11 @@
     "statusActive": "Active",
     "statusSuspended": "Suspended",
     "statusCancelled": "Cancelled",
-    "statusArchived": "Archived"
+    "statusArchived": "Archived",
+    "volumeUnitNames": {
+      "Liters": "liter",
+      "Gallons": "gallon"
+    }
   },
   "branding": {
     "title": "Branding",
@@ -160,12 +172,12 @@
     "positionsTitle": "Positions",
     "filterType": "Unit Type",
     "filterGroup": "Group",
-    "filterOperator": "Operator",
+    "filterOperator": "GPS connection",
     "filterStatus": "Status",
     "filterSearch": "Search units",
     "allTypes": "All types",
     "allGroups": "All groups",
-    "allOperators": "All operators",
+    "allOperators": "All GPS connections",
     "allStatuses": "All statuses",
     "statusMoving": "Moving",
     "statusStopped": "Stopped",
@@ -222,7 +234,9 @@
     "confirmDelete": "Are you sure you want to delete this item?",
     "showing": "Showing {{from}}–{{to}} of {{total}}",
     "previousPage": "Go to previous page",
-    "nextPage": "Go to next page"
+    "nextPage": "Go to next page",
+    "searchSections": "Find a section",
+    "noSectionMatches": "No section matches."
   },
   "serviceClientPermissions": {
     "title": "Service Client Permissions",
@@ -270,6 +284,7 @@
       "retentionDays": "Retention Days",
       "blockAssignmentOnExpiredLicense": "Block assignment when the staff member's license is expired",
       "autoLifecycle": "Start and complete trips automatically from the zones",
+      "tripCodePrefix": "Prefix of the codes assigned to trips saved without one",
       "activationLeadMinutes": "Start watching a trip this many minutes before its planned start",
       "overdueGraceMinutes": "Minutes past the planned start before a trip reads as overdue",
       "finalStopCompletionMinutes": "Minutes parked at the final stop before the trip closes itself",
@@ -370,9 +385,17 @@
     "geofenceDwellExceeded": "Geofence Dwell Exceeded",
     "communicationLoss": "Communication Loss",
     "gpsCredentialExpiring": "GPS Credential Expiring",
-    "gpsOperatorPositionSyncFailed": "GPS Operator Sync Failed",
+    "gpsOperatorPositionSyncFailed": "GPS Connection Sync Failed",
+    "gpsOperatorDeviceSyncFailed": "GPS device sync failed",
+    "gpsOperatorOffline": "GPS connection down",
+    "gpsOperatorRecovered": "GPS connection recovered",
+    "gpsDeviceDetected": "New GPS device detected",
+    "gpsDeviceRemoved": "GPS device removed by the provider",
+    "gpsDuplicateDeviceIdentifier": "Duplicate GPS device identifier",
+    "gpsAutoAssignGroupAmbiguous": "GPS auto-assign group is ambiguous",
     "documentExpiring": "Document Expiring",
     "documentExpired": "Document Expired",
+    "documentScanFailed": "Document scan failed",
     "notificationDeliveryFailed": "Notification Delivery Failed",
     "staffQualificationExpiring": "Staff Qualification Expiring",
     "staffQualificationExpired": "Staff Qualification Expired",
@@ -603,10 +626,11 @@
     "invalidCursor": "The list position is no longer valid. Reload the list from the start.",
     "publicLinkExpiryTooLong": "The link expires too far in the future. Choose an earlier expiration date.",
     "geofenceIdMismatch": "The geofence being saved does not match the one opened. Reload it and try again.",
-    "operatorNotFound": "The GPS operator could not be found.",
-    "operatorDisabled": "The GPS operator is disabled. Enable it before synchronizing.",
+    "operatorNotFound": "The GPS connection could not be found.",
+    "operatorDisabled": "The GPS connection is disabled. Enable it before synchronizing.",
     "providerCapabilityNotSupported": "The GPS provider for this unit does not support this operation.",
     "geocoderUnavailable": "Address lookup is temporarily unavailable; coordinates are shown instead.",
+    "providerHostNotAllowed": "The provider address points to a private or local network host, which the platform does not connect to. Use the provider's public address.",
     "positionHistoryLimitExceeded": "This history is too large to load at once. Choose a shorter period.",
     "unpagedReadLimitExceeded": "This list is too large to load in full. Narrow it with a filter or search.",
     "reportWindowInvalid": "The report period is invalid or longer than allowed. Choose a shorter range.",
@@ -635,8 +659,18 @@
     "licenseNumber": "License Number",
     "licenseExpiresAt": "License Expires At",
     "documentType": "Document Type",
+    "documentTypes": {
+      "CC": "Citizenship card (CC)",
+      "CE": "Foreigner ID (CE)",
+      "PPT": "Temporary protection permit (PPT)",
+      "PA": "Passport",
+      "DNI": "DNI",
+      "RUT": "RUT",
+      "CURP": "CURP",
+      "CPF": "CPF"
+    },
     "documentNumber": "Document Number",
-    "defaultTransporter": "Default Transporter",
+    "defaultTransporter": "Default Unit",
     "revokeDeviceRegistration": "Revoke Device Registration",
     "search": "Search by name, document or phone",
     "empty": "No staff yet. Use + to add the first one.",
@@ -797,7 +831,6 @@
     "allActive": "All",
     "onlyActive": "Active",
     "onlyInactive": "Inactive",
-    "showing": "Showing {{from}}–{{to}} of {{total}}",
     "validation": {
       "radiusRange": "Radius must be between 10 and 100000 m",
       "dwellRange": "Dwell threshold must be between 1 and 10080 min"
@@ -894,16 +927,16 @@
     "brandAlt": "TrackHub logo"
   },
   "operator": {
-    "title": "Operators",
-    "singleTitle": "Operator",
-    "details": "Operator Details",
+    "title": "GPS Connections",
+    "singleTitle": "GPS Connection",
+    "details": "GPS Connection Details",
     "name": "Name",
     "description": "Description",
     "type": "Protocol",
     "providerPositionLimit": "This provider allows one position update every {{seconds}} seconds at most. If the account's interval is shorter, the provider's limit applies.",
     "contactName": "Contact Name",
-    "deleteTitle": "Delete Operator",
-    "deleteMessage": "Are you sure you want to delete this operator?"
+    "deleteTitle": "Delete GPS Connection",
+    "deleteMessage": "Are you sure you want to delete this GPS connection?"
   },
   "policies": {
     "fullAccess": "Full Access",
@@ -955,7 +988,7 @@
     "from": "From",
     "to": "To",
     "transporter": "Unit",
-    "operator": "Operator",
+    "operator": "GPS connection",
     "geofence": "Geofence",
     "device": "Device ID",
     "all": "All",
@@ -969,7 +1002,13 @@
     "totalRows": "Total rows: {{total}}",
     "previewTruncated": "Preview limited to the first {{count}} rows. Narrow your filters or export to Excel for the full dataset.",
     "noReports": "No reports are available for your account.",
-    "noPreviewRows": "No data matches the selected filters."
+    "recent": "Recently used",
+    "searchResults_one": "{{count}} report found",
+    "searchResults_other": "{{count}} reports found",
+    "noPreviewRows": "No data matches the selected filters.",
+    "favorites": "Favorites",
+    "pin": "Add to favorites",
+    "unpin": "Remove from favorites"
   },
   "reportCategories": {
     "operations": "Operations",
@@ -985,7 +1024,7 @@
     "transportersInGeofence": "Units in Geofence",
     "geofenceEvents": "Geofence Events",
     "gpsIntegrationDashboard": "GPS Integration Dashboard",
-    "gpsOperatorHealth": "GPS Operator Health",
+    "gpsOperatorHealth": "GPS Connection Health",
     "gpsOperatorSyncHistory": "GPS Sync History",
     "gpsSynchronizedDevices": "GPS Synchronized Devices",
     "gpsProviderHealthSummary": "GPS Provider Health Summary",
@@ -1058,7 +1097,7 @@
     "geofences": "Geofences",
     "geofencing": "Geofencing",
     "groups": "Groups",
-    "operators": "Operators",
+    "operators": "GPS Connections",
     "permissions": "Permissions",
     "pointsOfInterest": "Points of Interest",
     "positions": "Positions",
@@ -1080,9 +1119,9 @@
     "gpsIntegrationDashboard": "GPS Integration Dashboard",
     "manageDevices": "Manage Devices",
     "notifications": "Notifications",
-    "operatorHealth": "Operator Health",
-    "operatorSyncRuns": "Operator Sync Runs",
-    "operatorsMaster": "Operators (Master)",
+    "operatorHealth": "GPS Connection Health",
+    "operatorSyncRuns": "GPS Connection Sync Runs",
+    "operatorsMaster": "GPS Connections (Master)",
     "positionHistory": "Position History",
     "publicLinks": "Public Links",
     "serviceClients": "Service Clients",
@@ -1300,6 +1339,9 @@
     "dob": "Date of Birth",
     "active": "Active",
     "integrationUser": "Integration User",
+    "role": "Role",
+    "groups": "Groups",
+    "groupsHint": "A user sees only the units of its groups",
     "deleteTitle": "Delete User",
     "deleteMessage": "Are you sure you want to delete this user?",
     "updatePassword": "Update Password"
@@ -1328,11 +1370,12 @@
     "selectField": "Please select a value",
     "invalidEmail": "Please enter a valid email address",
     "passwordComplexity": "Password must be at least 8 characters and include an uppercase letter, a lowercase letter and a number",
-    "fieldsMustMatch": "Fields must match"
+    "fieldsMustMatch": "Fields must match",
+    "range": "Enter a value between {{min}} and {{max}}"
   },
   "gpsIntegration": {
     "sections": {
-      "operators": "GPS Operators",
+      "operators": "GPS Connections",
       "devices": "Synchronized Devices",
       "assignments": "Device Assignments",
       "retention": "Position Retention",
@@ -1340,7 +1383,7 @@
       "openAlerts": "Open GPS Alerts"
     },
     "dashboard": {
-      "operators": "Operators",
+      "operators": "GPS connections",
       "devices": "Devices",
       "sync": "Synchronization",
       "enabledOfTotal": "Enabled / Total",
@@ -1385,7 +1428,7 @@
       "syncCompleted": "Sync completed.",
       "syncCompletedCounts": "Sync completed: {{seen}} devices seen — {{added}} added, {{updated}} updated, {{removed}} removed.",
       "syncCompletedNoDevices": "Sync completed, but the provider returned no devices. Verify the credential and the provider account.",
-      "syncStarted": "Sync started. It is still running — check the operator's sync history in a moment for the result.",
+      "syncStarted": "Sync started. It is still running — check the connection's sync history in a moment for the result.",
       "ignore": "Ignore",
       "unignore": "Unignore",
       "endAssignment": "End Assignment",
@@ -1400,7 +1443,7 @@
       "showRecentlyAddedOnly": "Show recently added only",
       "healthHistory": "View Health History",
       "resetSync": "Reset Sync",
-      "resetSyncConfirm": "This will re-run device detection for this operator: devices no longer in the provider catalog are retired and their unit assignments ended, ignored devices are detected again, and units keep their identity and history. Continue?",
+      "resetSyncConfirm": "This will re-run device detection for this GPS connection: devices no longer in the provider catalog are retired and their unit assignments ended, ignored devices are detected again, and units keep their identity and history. Continue?",
       "deleteDeviceConfirm": "Delete this synchronized device? Assignment history remains available in audit logs.",
       "assignDevice": "Assign Device",
       "deleteDevice": "Delete device"
@@ -1452,10 +1495,10 @@
     },
     "filters": {
       "statusHelp": "Filter by synchronized-device state.",
-      "operatorHelp": "Filter by GPS operator/provider."
+      "operatorHelp": "Filter by GPS connection."
     },
     "credential": {
-      "title": "Rotate Operator Credential",
+      "title": "Rotate GPS Connection Credential",
       "rotatedAt": "Rotated At",
       "uri": "Endpoint URI",
       "username": "Username",
@@ -1471,7 +1514,7 @@
     },
     "errors": {
       "dashboardLoad": "Failed to load GPS dashboard",
-      "operatorsLoad": "Failed to load operators",
+      "operatorsLoad": "Failed to load GPS connections",
       "devicesLoad": "Failed to load synchronized devices",
       "assignmentsLoad": "Failed to load device assignments",
       "syncRunsLoad": "Failed to load sync runs",
@@ -1479,7 +1522,7 @@
     },
     "empty": {
       "dashboard": "No data available.",
-      "operators": "No GPS operators configured.",
+      "operators": "No GPS connections configured.",
       "devices": "No synchronized devices.",
       "unassignedDevices": "No unassigned GPS devices are available to assign.",
       "assignments": "No device assignments.",
@@ -1660,7 +1703,7 @@
     "origin": {
       "byGeofence": "Origin geofence",
       "byPoi": "Origin point of interest",
-      "chosen": "Origin set at {{lat}}, {{lng}}",
+      "chosen": "Origin set at {{lat}}, {{lon}}",
       "none": "No origin chosen yet",
       "required": "Choose the origin from a geofence or a point of interest."
     },
@@ -1707,10 +1750,12 @@
     "filterTransporter": "Unit",
     "allTransporters": "All units",
     "filterStaff": "Staff",
+    "staffNeedsUnit": "Choose the unit first",
+    "codeAssigned": "Leave empty to have it assigned",
+    "staffNoneForUnit": "No staff is assigned to this unit",
     "allStaff": "All staff",
     "filterCustomer": "Customer",
     "clearFilters": "Clear filters",
-    "showing": "Showing {{from}}–{{to}} of {{total}}",
     "noTrips": "No trips match these filters.",
     "selectTripHint": "Select a trip to see its route, stops and history.",
     "unassigned": "Unassigned",
@@ -1936,7 +1981,7 @@
       "selectPoi": "Select a point of interest",
       "selectGeofence": "Select a geofence",
       "noSearch": "There is no address search: stops are placed from the map, a point of interest, or a geofence.",
-      "chosen": "Chosen point: {{lat}}, {{lng}}",
+      "chosen": "Chosen point: {{lat}}, {{lon}}",
       "none": "No point chosen yet."
     },
     "statuses": {
@@ -1968,6 +2013,11 @@
   "tripShare": {
     "title": "Share with the customer",
     "create": "Create link",
+    "copy": "Copy link",
+    "whatsapp": "Send by WhatsApp",
+    "email": "Send by e-mail",
+    "subject": "Tracking for trip {{code}}",
+    "message": "You can follow trip {{code}} at this link: {{url}}",
     "purpose": "Purpose",
     "expiresAt": "Link expires",
     "fields": "What the customer can see",
@@ -2151,6 +2201,13 @@
     "actualEnd": "Finished",
     "stops": "Stops",
     "eta": "Estimated arrival",
+    "nextStop": "Next stop: {{name}}",
+    "stopStatuses": {
+      "Pending": "Pending",
+      "Arrived": "On site",
+      "Departed": "Visited",
+      "Skipped": "Not visited"
+    },
     "plannedWindow": "Planned window",
     "arrivedAt": "Arrived",
     "podRecorded": "Delivery confirmed",
@@ -2168,7 +2225,10 @@
     "unavailableBody": "We could not reach the tracking service. Please try again in a few minutes."
   },
   "table": {
-    "moreRows": "{{count}} more rows not shown"
+    "moreRows": "{{count}} more rows not shown",
+    "rowsPerPage": "Rows per page",
+    "displayedRows": "{{from}}–{{to}} of {{total}}",
+    "columns": "Columns"
   },
   "accountHolidays": {
     "title": "Holiday Calendar",
@@ -2180,5 +2240,78 @@
     "none": "No holidays for this year.",
     "add": "Add",
     "invalidDate": "The date must fall inside the selected year."
+  },
+  "import": {
+    "open": "Import",
+    "intro": "Download the template, fill one row per record, then choose the file or paste the rows with their header row. Nothing is saved until you press Import.",
+    "template": "Download template",
+    "file": "Choose file",
+    "paste": "…or paste here the rows copied from your spreadsheet, header row included",
+    "columns": "Which column holds each field",
+    "noColumn": "Not in the file",
+    "summary": "{{valid}} rows ready · {{rejected}} with problems",
+    "unmapped": "Choose the column for: {{fields}}",
+    "line": "Row",
+    "status": "Status",
+    "ready": "Ready",
+    "missing": "{{field}} is missing",
+    "repeated": "Repeated in the file",
+    "unknown": "{{field}} not recognised: {{value}}",
+    "commit": "Import {{count}}",
+    "result": "{{created}} created · {{rejected}} not imported",
+    "rejectedHint": "Download the rows that were not imported, correct them and load that file again; the reason is in the last column.",
+    "downloadRejected": "Download rows with problems",
+    "rejectedFile": "not-imported",
+    "reason": "Reason",
+    "titles": {
+      "units": "Import units",
+      "staff": "Import staff",
+      "places": "Import points of interest"
+    },
+    "fields": {
+      "name": "Name",
+      "type": "Type",
+      "group": "Group",
+      "staffType": "Staff type",
+      "documentType": "Document type",
+      "documentNumber": "Document number",
+      "phone": "Phone",
+      "employeeCode": "Employee code",
+      "licenseNumber": "Licence number",
+      "licenseExpiresAt": "Licence expires",
+      "defaultUnit": "Default unit",
+      "latitude": "Latitude",
+      "longitude": "Longitude",
+      "address": "Address",
+      "description": "Description"
+    },
+    "notedHint_one": "{{count}} record was created with a remark; do not load it again, complete it on screen.",
+    "notedHint_other": "{{count}} records were created with a remark; do not load them again, complete them on screen.",
+    "groupNotAssigned": "Created, but it could not be added to the group"
+  },
+  "rulePacks": {
+    "open": "Ready-made rule packs",
+    "title": "Ready-made rule packs",
+    "intro": "Switch on what you want to be told about, module by module. Each pack creates its rules with sensible limits (the same alert at most once an hour); you can still adjust any rule afterwards.",
+    "who": "Who is told",
+    "how": "By which channel",
+    "roles": {
+      "Manager": "Managers",
+      "Administrator": "Administrators"
+    },
+    "packs": {
+      "trips": "Trips",
+      "gps": "GPS connections",
+      "documents": "Documents",
+      "staff": "Staff qualifications"
+    }
+  },
+  "addressSearch": {
+    "label": "Find by address",
+    "placeholder": "Street, number, city",
+    "search": "Search",
+    "searching": "Searching…",
+    "empty": "No place matches that address. Try adding the city.",
+    "unavailable": "Address search is not available right now. Pick the point on the map or type the coordinates."
   }
 }

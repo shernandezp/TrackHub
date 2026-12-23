@@ -55,3 +55,9 @@ public interface IOutboxReader
 
     Task<IReadOnlyCollection<FailedOutboxMessageVm>> GetFailedAsync(int take, CancellationToken cancellationToken);
 }
+
+/// <summary>Tells the dispatcher a message is waiting, so Manager hears of a change now rather than at the next cycle.</summary>
+public interface IOutboxSignal
+{
+    void MessageEnqueued();
+}

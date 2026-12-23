@@ -31,3 +31,8 @@ public sealed class OutboxDispatchJob(OutboxDispatcher dispatcher) : IScheduledJ
     public Task RunOnceAsync(DateTimeOffset now, CancellationToken cancellationToken)
         => dispatcher.DispatchDueAsync(cancellationToken);
 }
+
+public sealed class OutboxSignal(Common.Web.BackgroundJobs.ScheduledJobTrigger<OutboxDispatchJob> trigger) : TrackHub.Security.Domain.Interfaces.IOutboxSignal
+{
+    public void MessageEnqueued() => trigger.RunSoon();
+}

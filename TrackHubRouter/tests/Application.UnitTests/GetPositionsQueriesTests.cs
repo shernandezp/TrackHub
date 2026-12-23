@@ -65,6 +65,7 @@ public class GetPositionsQueriesTests : TestsContext
         _positionSystemWriterMock = new Mock<IPositionSystemWriter>();
         _groupVisibilityReaderMock = new Mock<IGroupVisibilityReader>();
         _principalMock = new Mock<ICurrentPrincipal>();
+        _principalMock.SetupGet(x => x.AccountId).Returns(Guid.NewGuid());
 
         _configurationMock.Setup(x => x["AppSettings:EncryptionKey"]).Returns("4F2C2E66-107F-452A-ACDE-402DFD47B84C");
     }
@@ -191,7 +192,7 @@ public class GetPositionsQueriesTests : TestsContext
         var handler = new GetPositionsByUserQueryHandler(
             _configurationMock.Object,
             ModeResolverForDisabled(accountId).Object,
-            _operatorReaderMock.Object,
+            _principalMock.Object,
             _operatorSystemReaderMock.Object,
             _positionRegistryMock.Object,
             _deviceReaderMock.Object,
@@ -230,7 +231,7 @@ public class GetPositionsQueriesTests : TestsContext
         var handler = new GetPositionsByUserQueryHandler(
             _configurationMock.Object,
             ModeResolverForDisabled(accountId).Object,
-            _operatorReaderMock.Object,
+            _principalMock.Object,
             _operatorSystemReaderMock.Object,
             _positionRegistryMock.Object,
             _deviceReaderMock.Object,
@@ -252,7 +253,7 @@ public class GetPositionsQueriesTests : TestsContext
         var handler = new GetPositionsByUserQueryHandler(
             _configurationMock.Object,
             ModeResolverForDisabled(Guid.NewGuid()).Object,
-            _operatorReaderMock.Object,
+            _principalMock.Object,
             _operatorSystemReaderMock.Object,
             _positionRegistryMock.Object,
             _deviceReaderMock.Object,
@@ -522,7 +523,7 @@ public class GetPositionsQueriesTests : TestsContext
         var handler = new GetPositionsByUserQueryHandler(
             _configurationMock.Object,
             modeResolver.Object,
-            _operatorReaderMock.Object,
+            _principalMock.Object,
             _operatorSystemReaderMock.Object,
             _positionRegistryMock.Object,
             _deviceReaderMock.Object,
@@ -564,7 +565,7 @@ public class GetPositionsQueriesTests : TestsContext
         var handler = new GetPositionsByUserQueryHandler(
             _configurationMock.Object,
             ModeResolverForEnabled(accountId).Object,
-            _operatorReaderMock.Object,
+            _principalMock.Object,
             _operatorSystemReaderMock.Object,
             _positionRegistryMock.Object,
             _deviceReaderMock.Object,
@@ -610,7 +611,7 @@ public class GetPositionsQueriesTests : TestsContext
         var handler = new GetPositionsByUserQueryHandler(
             _configurationMock.Object,
             ModeResolverForDisabled(accountId).Object,
-            _operatorReaderMock.Object,
+            _principalMock.Object,
             _operatorSystemReaderMock.Object,
             _positionRegistryMock.Object,
             _deviceReaderMock.Object,

@@ -21,4 +21,5 @@ public readonly record struct UpdateAccountDto(
     short TypeId,
     bool Active,
     string? TimeZoneId = null,
-    uint? ExpectedVersion = null);
+    uint? ExpectedVersion = null,
+    Common.Domain.Regional.AccountRegion? Region = null);

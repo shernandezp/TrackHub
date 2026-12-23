@@ -19,6 +19,7 @@ public static partial class TableMetadata
 {
     public const string Account = "accounts";
     public const string AccountFeature = "account_features";
+    public const string AccountRegion = "account_regions";
     public const string AccountSettings = "account_settings";
     public const string AccountSupportGrant = "account_support_grants";
     public const string Action = "actions";

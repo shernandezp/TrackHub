@@ -22,6 +22,11 @@ import CustomTextField from 'controls/Dialogs/CustomTextField';
 import CustomPasswordField from 'controls/Dialogs/CustomPasswordField';
 import type { FormChangeHandler } from 'controls/Dialogs/useForm';
 import type { UserFormValues } from 'layouts/manageadmin/data/usersTableData';
+import CustomSelect from 'controls/Dialogs/CustomSelect';
+import MultiSelectField from 'controls/Dialogs/MultiSelectField';
+import { useRoles } from 'queries/roles';
+import { useGroupLookup } from 'queries/groups';
+import { toCamelCase } from 'utils/stringUtils';
 
 interface UserFormDialogProps {
   open: boolean;
@@ -34,6 +39,14 @@ interface UserFormDialogProps {
 
 function UserFormDialog({ open, setOpen, handleSubmit, values, handleChange, errors }: UserFormDialogProps) {
   const { t } = useTranslation();
+  const creating = open && !values.userId;
+  const { data: roles } = useRoles({ enabled: creating });
+  const { data: groups } = useGroupLookup({ enabled: creating });
+  const roleOptions = (roles ?? []).map((role) => ({
+    value: role.roleId,
+    label: t(`roles.${toCamelCase(role.name)}` as 'roles.manager', { defaultValue: role.name }),
+  }));
+  const groupOptions = (groups ?? []).map((group) => ({ value: String(group.groupId), label: group.name }));
   return (
     <FormDialog
           title={t('user.details')}
@@ -137,6 +150,31 @@ function UserFormDialog({ open, setOpen, handleSubmit, values, handleChange, err
             value={values.dob || ''}
             onChange={handleChange}
           />
+
+          {/* A new user gets its role and groups here, not in two other sections */}
+          {!values.userId && (
+            <>
+              <CustomSelect
+                list={roleOptions}
+                name="roleId"
+                id="roleId"
+                label={t('user.role')}
+                value={values.roleId ?? ''}
+                handleChange={handleChange}
+                numericValue
+                required
+                errorMsg={errors.roleId}
+              />
+              <MultiSelectField
+                id="groupIds"
+                label={t('user.groups')}
+                placeholder={t('user.groupsHint')}
+                options={groupOptions}
+                value={(values.groupIds ?? '').split(',').filter(Boolean)}
+                onChange={(groupIds) => handleChange({ target: { name: 'groupIds', value: groupIds.join(',') } })}
+              />
+            </>
+          )}
 
           <CustomCheckbox
             name="active"

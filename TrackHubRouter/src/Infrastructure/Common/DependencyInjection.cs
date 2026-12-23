@@ -63,6 +63,9 @@ public static class DependencyInjection
         services.AddScoped<IReverseGeocoder, NominatimReverseGeocoder>();
         services.AddScoped<IReverseGeocoder, OpenRouteServiceReverseGeocoder>();
         services.AddScoped<IReverseGeocodingService, ReverseGeocodingService>();
+        services.AddScoped<IAddressSearcher, NominatimAddressSearcher>();
+        services.AddScoped<IAddressSearcher, OpenRouteServiceAddressSearcher>();
+        services.AddScoped<IAddressSearchService>(sp => (ReverseGeocodingService)sp.GetRequiredService<IReverseGeocodingService>());
 
         services.AddSingleton<IExecutionIntervalManager, ExecutionIntervalManager>();
         services.AddSingleton<IOperatorSyncLock, OperatorSyncLock>();

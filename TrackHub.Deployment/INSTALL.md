@@ -287,6 +287,17 @@ connection strings and no command timeout, are in [QUICKSTART.md step 5](QUICKST
 `dotnet ef migrations script --idempotent` per project (add `--context AuthorityDbContext` for the
 AuthorityServer). Keep the scripts with your operator files.
 
+Manager is the exception: it builds indexes `CONCURRENTLY`, which PostgreSQL refuses inside the blocks
+`--idempotent` writes. Leave the flag out and start from the last migration the database already has
+(`0` for an empty one): `dotnet ef migrations script <last-applied-migration>`. Run it once.
+
+Run each script as UTF-8 and stop at the first error; `psql` in a Windows console uses another encoding
+and rejects the file:
+
+```bash
+PGCLIENTENCODING=UTF8 psql -h DB_HOST -U DB_USER -d DATABASE -v ON_ERROR_STOP=1 -f script.sql
+```
+
 ### Running the seeders by hand
 
 They assume the schema exists. Each reads its connection string from its own `appsettings.json`

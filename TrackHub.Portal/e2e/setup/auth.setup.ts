@@ -94,6 +94,8 @@ async function createUser(
   await dialog.locator('#username').fill(username);
   await dialog.locator('#firstName').fill('E2E');
   await dialog.locator('#lastName').fill(roleLabel);
+  await dialog.locator('#roleId').click();
+  await page.getByRole('option', { name: roleLabel, exact: true }).click();
   await dialog.getByRole('button', { name: t('generic.save') }).click();
   await expect(dialog).toBeHidden();
 
@@ -101,23 +103,6 @@ async function createUser(
   const row = page.locator('[data-testid^="row-"]').filter({ hasText: email }).first();
   await expect(row).toBeVisible({ timeout: 20_000 });
   const userId = (await row.getAttribute('data-testid'))!.replace('row-', '');
-
-  // A user with no role holds none of the mandatory baseline pairs, so the
-  // shell it signs into would be broken rather than merely limited.
-  await openSection(page, 'roles');
-  const roleRow = page
-    .getByTestId('section-roles')
-    .locator('[data-testid^="row-"]')
-    .filter({ hasText: roleLabel })
-    .first();
-  await roleRow.getByRole('button', { name: t('generic.assign') }).click();
-  const allocator = page.getByTestId('dialog-dynamic-table');
-  await expect(allocator).toBeVisible();
-  await allocator.getByRole('combobox').click();
-  await page.getByRole('option', { name: username, exact: true }).click();
-  await allocator.getByRole('button', { name: t('generic.add') }).click();
-  await expect(allocator.getByText(username)).toBeVisible({ timeout: 20_000 });
-  await allocator.getByRole('button', { name: t('generic.close') }).click();
 
   return userId;
 }

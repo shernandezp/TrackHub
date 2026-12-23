@@ -26,7 +26,8 @@ BEGIN
     FOR part IN SELECT indexname FROM pg_indexes
                 WHERE schemaname = 'telemetry' AND tablename = 'transporter_position_history_migrating'
     LOOP
-        EXECUTE format('ALTER INDEX telemetry.%I RENAME TO %I', part, part || '_migrating');
+        -- Index names already at the 63-char limit would truncate back to themselves
+        EXECUTE format('ALTER INDEX telemetry.%I RENAME TO %I', part, left(part, 50) || '_mig');
     END LOOP;
 
     EXECUTE '

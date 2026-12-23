@@ -43,6 +43,27 @@ interface ReportFiltersProps {
   onRun: (values: ReportFilterValues, action: ReportAction) => void | Promise<void>;
 }
 
+interface LastFilters {
+  values: Record<string, string>;
+  labels: Record<string, string>;
+}
+
+const lastFiltersKey = (code: string) => `trackhub.reportFilters.${code}`;
+
+function readLastFilters(code: string | undefined): LastFilters | null {
+  if (!code) return null;
+  try {
+    const stored = JSON.parse(window.localStorage.getItem(lastFiltersKey(code)) ?? 'null') as LastFilters | null;
+    return stored && typeof stored.values === 'object' ? { values: stored.values, labels: stored.labels ?? {} } : null;
+  } catch {
+    return null;
+  }
+}
+
+function rememberLastFilters(code: string | undefined, filters: LastFilters): void {
+  if (code) window.localStorage.setItem(lastFiltersKey(code), JSON.stringify(filters));
+}
+
 function toWireValue(definition: ReportFilterDefinition, raw: string | undefined): string | null {
   if (definition.type === 'datetime') return formatDateTimeOffSet(raw || null);
   return formatJSONValue(raw?.trim() || null);
@@ -58,9 +79,11 @@ function ReportFilters({ selectedReport, filtersJson, supportsPdf = false, runni
   const [searchLabels, setSearchLabels] = useState<Record<string, string>>({});
 
   useEffect(() => {
-    setValues({});
+    // A report opens with what this user last ran it with.
+    const remembered = readLastFilters(selectedReport);
+    setValues({ ...remembered?.values });
     setErrors({});
-    setSearchLabels({});
+    setSearchLabels(remembered?.labels ?? {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedReport]);
 
@@ -70,6 +93,12 @@ function ReportFilters({ selectedReport, filtersJson, supportsPdf = false, runni
       for (const definition of definitions) {
         wireValues[definition.name] = toWireValue(definition, values[definition.name]);
       }
+      // Dates are left out, since the next run is rarely the same period.
+      const kept = definitions.filter((definition) => definition.type !== 'datetime').map((definition) => definition.name);
+      rememberLastFilters(selectedReport, {
+        values: Object.fromEntries(kept.filter((name) => values[name]).map((name) => [name, values[name]])),
+        labels: Object.fromEntries(kept.filter((name) => searchLabels[name]).map((name) => [name, searchLabels[name]])),
+      });
       await onRun(wireValues, action);
     }
   }

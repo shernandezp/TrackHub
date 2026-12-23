@@ -24,12 +24,13 @@ namespace TrackHub.Security.Infrastructure.Writers;
 /// The outbox is platform plumbing, not tenant data: it is written on behalf of whoever triggered
 /// the originating command and read only by the dispatcher, so it carries no account scoping.
 /// </summary>
-public sealed class OutboxWriter(IApplicationDbContext context) : IOutboxWriter
+public sealed class OutboxWriter(IApplicationDbContext context, IOutboxSignal signal) : IOutboxWriter
 {
     public async Task EnqueueAsync(string messageType, string payloadJson, string? orderingKey, CancellationToken cancellationToken)
     {
         await context.OutboxMessages.AddAsync(new OutboxMessage(messageType, payloadJson, orderingKey), cancellationToken);
         await context.SaveChangesAsync(cancellationToken);
+        signal.MessageEnqueued(); // Manager hears of the change now, not at the next cycle
     }
 
     public async Task<bool> TryClaimAsync(Guid outboxMessageId, string owner, CancellationToken cancellationToken)
@@ -148,4 +149,12 @@ public sealed class OutboxWriter(IApplicationDbContext context) : IOutboxWriter
     private async Task<OutboxMessage?> FindAsync(Guid outboxMessageId, CancellationToken cancellationToken)
         => await context.OutboxMessages.AsTracking()
             .FirstOrDefaultAsync(x => x.OutboxMessageId == outboxMessageId, cancellationToken);
+}
+
+/// <summary>For hosts with no dispatcher to wake; the dispatch cycle still picks the message up.</summary>
+public sealed class NoOutboxSignal : IOutboxSignal
+{
+    public void MessageEnqueued()
+    {
+    }
 }

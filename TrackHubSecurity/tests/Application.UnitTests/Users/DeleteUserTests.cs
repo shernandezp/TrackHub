@@ -57,7 +57,7 @@ internal class DeleteUserTests
     }
 
     [Test]
-    public async Task Handle_InvalidCommand_ThrowsUnauthorizedAccessException()
+    public async Task Handle_DeletingYourself_IsForbidden()
     {
         var userId = Guid.NewGuid();
         var cancellationToken = new CancellationToken();
@@ -69,7 +69,7 @@ internal class DeleteUserTests
         var handler = new DeleteUserCommandHandler(_writerMock.Object, _mockUser.Object, _publisherMock.Object, _mockUser.Object);
         var command = new DeleteUserCommand(userId);
 
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(async () =>
+        await Assert.ThrowsAsync<Common.Application.Exceptions.ForbiddenAccessException>(async () =>
             await handler.Handle(command, CancellationToken.None));
 
         _writerMock.Verify(m => m.DeleteUserAsync(userId, cancellationToken), Times.Never);

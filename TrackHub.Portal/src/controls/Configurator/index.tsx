@@ -275,7 +275,7 @@ function Configurator({ settings, updateSettings }: ConfiguratorProps) {
 
         <ArgonBox display="flex" justifyContent="space-between" mt={3} lineHeight={1}>
           <ArgonTypography variant="h6">{t("settings.refreshMap")}</ArgonTypography>
-          <Switch checked={accountSettings.refreshMap} onChange={handleRefreshMapChange} />
+          <Switch checked={accountSettings.refreshMap} onChange={handleRefreshMapChange} slotProps={{ input: { "aria-label": t("settings.refreshMap") } }} />
         </ArgonBox>
 
         <ArgonBox display="flex" justifyContent="space-between" lineHeight={1}>

@@ -81,6 +81,7 @@ public sealed class UpdateTripValidator : AbstractValidator<UpdateTripCommand>
     public UpdateTripValidator()
     {
         RuleFor(v => v.TripId).NotEmpty();
+        RuleFor(v => v.Trip.Code).NotEmpty(); // only a new trip may ask for an assigned code
         RuleFor(v => v.Trip).SetValidator(new TripDtoValidator());
     }
 }

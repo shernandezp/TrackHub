@@ -13,4 +13,7 @@ public interface IStaffMemberReader
     Task<MyStaffProfileVm> GetMyStaffProfileAsync(Guid staffId, CancellationToken cancellationToken);
 
     Task<bool> StaffBelongsToAccountAsync(Guid staffId, Guid accountId, CancellationToken cancellationToken);
+
+    // The staff ValidateStaffAssignmentAsync accepts for a unit, current assignment first.
+    Task<IReadOnlyCollection<StaffLookupVm>> GetAssignableStaffAsync(Guid accountId, Guid transporterId, int fetchSize, CancellationToken cancellationToken);
 }

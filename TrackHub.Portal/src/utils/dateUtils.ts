@@ -14,6 +14,16 @@
 *  limitations under the License.
 */
 
+import i18next from 'i18next';
+
+// Day-first dates outside English (es-CO reads 20/12/2026, not 12/20/2026)
+function calendarDate(year: number, month: number, day: number): string {
+    const mm = month.toString().padStart(2, '0');
+    const dd = day.toString().padStart(2, '0');
+    const language = i18next.resolvedLanguage ?? i18next.language ?? 'en';
+    return language.startsWith('en') ? `${mm}/${dd}/${year}` : `${dd}/${mm}/${year}`;
+}
+
 export function formatDate(value: string | number | Date | null | undefined): string {
     if (value === null || value === undefined || value === '') {
         return '';
@@ -22,7 +32,7 @@ export function formatDate(value: string | number | Date | null | undefined): st
     if (!(date instanceof Date) || isNaN(date.getTime())) {
         return '';
     }
-    return `${(date.getMonth() + 1).toString().padStart(2, '0')}/${date.getDate().toString().padStart(2, '0')}/${date.getFullYear()}`;
+    return calendarDate(date.getFullYear(), date.getMonth() + 1, date.getDate());
 }
 
 export function formatDateTime(value: string | number | Date | null | undefined): string {
@@ -33,10 +43,25 @@ export function formatDateTime(value: string | number | Date | null | undefined)
     if (!(date instanceof Date) || isNaN(date.getTime())) {
         return '';
     }
-    return `${(date.getMonth() + 1).toString().padStart(2, '0')}/${date.getDate().toString().padStart(2, '0')}/${date.getFullYear()} ${(date.getHours()).toString().padStart(2, '0')}:${(date.getMinutes()).toString().padStart(2, '0')}:${(date.getSeconds()).toString().padStart(2, '0')}`;
+    return `${calendarDate(date.getFullYear(), date.getMonth() + 1, date.getDate())} ${(date.getHours()).toString().padStart(2, '0')}:${(date.getMinutes()).toString().padStart(2, '0')}:${(date.getSeconds()).toString().padStart(2, '0')}`;
 }
 
-/** MM/DD HH:MM:SS, for dense live lists where the year adds nothing. */
+/** Date and time to the minute, for planned times where the seconds are noise. */
+export function formatDateTimeToMinute(value: string | number | Date | null | undefined): string {
+    return formatDateTime(value).replace(/(\d{1,2}:\d{2}):\d{2}/, '$1');
+}
+
+/** A time window to the minute; the date is not repeated when both ends fall on the same day. */
+export function formatTimeWindow(
+    from: string | number | Date | null | undefined, to: string | number | Date | null | undefined
+): string {
+    const start = from ? formatDateTimeToMinute(from) : '';
+    const end = to ? formatDateTimeToMinute(to) : '';
+    const sameDay = start !== '' && end !== '' && start.split(' ')[0] === end.split(' ')[0];
+    return [start, sameDay ? end.split(' ').slice(1).join(' ') : end].filter(Boolean).join(' – ');
+}
+
+/** Date and time without the year, for dense live lists where the year adds nothing. */
 export function formatShortDateTime(value: string | number | Date | null | undefined): string {
     return formatDateTime(value).replace(/\/\d{4} /, ' ');
 }
@@ -68,7 +93,7 @@ function parseDateOnly(value: string | null | undefined): DateParts | null {
 export function formatDateOnly(value: string | null | undefined): string {
     const parts = parseDateOnly(value);
     if (!parts) return '';
-    return `${parts.month.toString().padStart(2, '0')}/${parts.day.toString().padStart(2, '0')}/${parts.year}`;
+    return calendarDate(parts.year, parts.month, parts.day);
 }
 
 /**

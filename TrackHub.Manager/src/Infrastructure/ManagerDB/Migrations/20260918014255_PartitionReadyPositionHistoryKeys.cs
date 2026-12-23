@@ -30,14 +30,14 @@ namespace TrackHub.Manager.Infrastructure.Migrations
             migrationBuilder.Sql(
                 $"""
                 CREATE UNIQUE INDEX CONCURRENTLY IF NOT EXISTS "{PrimaryKeyName}_new"
-                    ON {Table} (id, sourcetimestamp)
+                    ON {Table} (id, sourcetimestamp);
                 """,
                 suppressTransaction: true);
 
             migrationBuilder.Sql(
                 $"""
                 CREATE UNIQUE INDEX CONCURRENTLY IF NOT EXISTS "{IdempotencyIndexWithTime}"
-                    ON {Table} (idempotencykey, sourcetimestamp)
+                    ON {Table} (idempotencykey, sourcetimestamp);
                 """,
                 suppressTransaction: true);
 
@@ -49,7 +49,7 @@ namespace TrackHub.Manager.Infrastructure.Migrations
                 """);
 
             migrationBuilder.Sql(
-                $"""DROP INDEX CONCURRENTLY IF EXISTS telemetry."{IdempotencyIndex}" """,
+                $"""DROP INDEX CONCURRENTLY IF EXISTS telemetry."{IdempotencyIndex}"; """,
                 suppressTransaction: true);
         }
 
@@ -59,14 +59,14 @@ namespace TrackHub.Manager.Infrastructure.Migrations
             migrationBuilder.Sql(
                 $"""
                 CREATE UNIQUE INDEX CONCURRENTLY IF NOT EXISTS "{PrimaryKeyName}_old"
-                    ON {Table} (id)
+                    ON {Table} (id);
                 """,
                 suppressTransaction: true);
 
             migrationBuilder.Sql(
                 $"""
                 CREATE UNIQUE INDEX CONCURRENTLY IF NOT EXISTS "{IdempotencyIndex}"
-                    ON {Table} (idempotencykey)
+                    ON {Table} (idempotencykey);
                 """,
                 suppressTransaction: true);
 
@@ -78,7 +78,7 @@ namespace TrackHub.Manager.Infrastructure.Migrations
                 """);
 
             migrationBuilder.Sql(
-                $"""DROP INDEX CONCURRENTLY IF EXISTS telemetry."{IdempotencyIndexWithTime}" """,
+                $"""DROP INDEX CONCURRENTLY IF EXISTS telemetry."{IdempotencyIndexWithTime}"; """,
                 suppressTransaction: true);
         }
     }

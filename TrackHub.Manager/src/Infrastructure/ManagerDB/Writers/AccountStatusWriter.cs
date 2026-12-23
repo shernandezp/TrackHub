@@ -28,7 +28,7 @@ public sealed class AccountStatusWriter(IApplicationDbContext context, ICurrentP
         Guid accountId, AccountStatus targetStatus, string? reason, CancellationToken cancellationToken)
     {
         var account = await Context.Accounts
-            .AsTracking().FirstOrDefaultAsync(a => a.AccountId == accountId, cancellationToken)
+            .AsTracking().Include(a => a.Region).FirstOrDefaultAsync(a => a.AccountId == accountId, cancellationToken)
             ?? throw new NotFoundException(nameof(Account), $"{accountId}");
 
         var previous = (AccountStatus)account.Status;
@@ -49,7 +49,8 @@ public sealed class AccountStatusWriter(IApplicationDbContext context, ICurrentP
         var vm = new AccountVm(
             account.AccountId, account.Name, account.Description,
             (AccountType)account.Type, account.Type,
-            targetStatus, (short)targetStatus, account.Active, account.TimeZoneId, account.LastModified, account.Version);
+            targetStatus, (short)targetStatus, account.Active, account.TimeZoneId, account.LastModified, account.Version)
+        { Region = account.Region?.ToRegion() ?? Common.Domain.Regional.AccountRegion.Default };
 
         return (vm, previous);
     }

@@ -61,7 +61,7 @@ public sealed class AlertRecorder(IApplicationDbContext context, IAlertRuleEvalu
 
         if (open is not null)
         {
-            Touch(open, alertEvent.PayloadJson);
+            Touch(open, alertEvent);
             if (resolving)
             {
                 open.Status = Resolved;
@@ -80,6 +80,7 @@ public sealed class AlertRecorder(IApplicationDbContext context, IAlertRuleEvalu
 
         var entity = new AlertEvent(alertEvent.AccountId, alertEvent.EventType, alertEvent.Severity, alertEvent.SourceModule,
             alertEvent.ResourceType, alertEvent.ResourceId, alertEvent.Status, alertEvent.PayloadJson, alertEvent.DeduplicationKey);
+        entity.FirstSeenAt = entity.LastSeenAt = SeenAt(alertEvent);
         context.AlertEvents.Add(entity);
 
         try
@@ -93,7 +94,7 @@ public sealed class AlertRecorder(IApplicationDbContext context, IAlertRuleEvalu
             var winner = await context.AlertEvents
                 .AsTracking()
                 .FirstAsync(x => x.AccountId == alertEvent.AccountId && x.DeduplicationKey == alertEvent.DeduplicationKey && x.Status != Resolved, cancellationToken);
-            Touch(winner, alertEvent.PayloadJson);
+            Touch(winner, alertEvent);
             await context.SaveChangesAsync(cancellationToken);
             return new(ToVm(winner), AlertTransition.Repeated);
         }
@@ -101,10 +102,22 @@ public sealed class AlertRecorder(IApplicationDbContext context, IAlertRuleEvalu
         return new(ToVm(entity), AlertTransition.Opened);
     }
 
-    private static void Touch(AlertEvent alert, string? payloadJson)
+    // Dated by the event's own time; never in the future, never moving LastSeenAt back.
+    private static void Touch(AlertEvent alert, AlertEventDto alertEvent)
     {
-        alert.LastSeenAt = DateTimeOffset.UtcNow;
-        alert.PayloadJson = payloadJson;
+        var seenAt = SeenAt(alertEvent);
+        if (seenAt > alert.LastSeenAt)
+        {
+            alert.LastSeenAt = seenAt;
+        }
+
+        alert.PayloadJson = alertEvent.PayloadJson;
+    }
+
+    private static DateTimeOffset SeenAt(AlertEventDto alertEvent)
+    {
+        var now = DateTimeOffset.UtcNow;
+        return alertEvent.OccurredAt is { } occurredAt && occurredAt < now ? occurredAt : now;
     }
 
     private static bool IsOpenAlertDuplicate(DbUpdateException exception)
@@ -112,5 +125,5 @@ public sealed class AlertRecorder(IApplicationDbContext context, IAlertRuleEvalu
 
     private static AlertEventVm ToVm(AlertEvent x)
         => new(x.AlertEventId, x.AccountId, x.EventType, x.Severity, x.SourceModule, x.ResourceType, x.ResourceId, x.Status,
-            x.FirstSeenAt, x.LastSeenAt, x.PayloadJson, x.DeduplicationKey, x.LastModified);
+            x.FirstSeenAt, x.LastSeenAt, x.Created, x.PayloadJson, x.DeduplicationKey, x.LastModified);
 }

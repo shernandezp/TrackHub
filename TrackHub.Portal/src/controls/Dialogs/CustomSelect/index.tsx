@@ -69,6 +69,7 @@ export interface CustomSelectProps {
      */
     allowEmpty?: boolean;
     errorMsg?: string;
+    disabled?: boolean;
 }
 
 function CustomSelect({
@@ -84,6 +85,7 @@ function CustomSelect({
     placeholder,
     allowEmpty = false,
     errorMsg,
+    disabled = false,
 }: CustomSelectProps) {
     const { t } = useTranslation();
     const emptyValue: number | string = numericValue ? 0 : '';
@@ -110,6 +112,7 @@ function CustomSelect({
                     value={currentValue}
                     onChange={onChange}
                     displayEmpty
+                    disabled={disabled}
                     IconComponent={KeyboardArrowDownIcon}
                     inputProps={{ 'aria-label': typeof label === 'string' ? label : id }}
                     // The listbox trigger is the display div, not the hidden native input

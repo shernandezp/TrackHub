@@ -36,6 +36,8 @@ type Query {
     @cost(weight: "10")
   openAlertCounts(query: GetOpenAlertCountsQueryInput!): [AlertSeverityCountVm!]!
     @cost(weight: "10")
+  assignableStaff(query: GetAssignableStaffQueryInput!): [StaffLookupVm!]!
+    @cost(weight: "10")
   auditTrail(query: GetAuditTrailQueryInput!): [AuditEventVm!]!
     @cost(weight: "10")
     @deprecated(
@@ -398,6 +400,7 @@ type AccountContextVm {
   branding: AccountBrandingVm!
   features: [AccountFeatureVm!]!
   timeZoneId: String!
+  region: AccountRegion!
 }
 
 type AccountFeatureVm {
@@ -418,6 +421,12 @@ type AccountHolidayVm {
   accountId: UUID!
   date: LocalDate!
   name: String!
+}
+
+type AccountRegion {
+  countryCode: String!
+  currencyCode: String!
+  volumeUnit: String!
 }
 
 type AccountSettingsVm {
@@ -463,6 +472,7 @@ type AccountVm {
   timeZoneId: String!
   lastModified: DateTime!
   version: UnsignedInt!
+  region: AccountRegion!
 }
 
 type AlertEventsPageVm {
@@ -481,6 +491,7 @@ type AlertEventVm {
   status: String!
   firstSeenAt: DateTime!
   lastSeenAt: DateTime!
+  recordedAt: DateTime!
   payloadJson: String
   deduplicationKey: String!
   lastModified: DateTime!
@@ -1121,6 +1132,7 @@ type StaffTransporterAssignmentVm {
   status: String!
   createdByPrincipal: String!
   lastModified: DateTime!
+  createdByName: String
 }
 
 type TokenVm {
@@ -1239,6 +1251,7 @@ input AccountDtoInput {
   firstName: String!
   lastName: String!
   timeZoneId: String
+  region: AccountRegionInput
 }
 
 input AccountFeatureDtoInput {
@@ -1255,6 +1268,12 @@ input AccountFeatureDtoInput {
 input AccountHolidayDtoInput {
   date: LocalDate!
   name: String!
+}
+
+input AccountRegionInput {
+  countryCode: String!
+  currencyCode: String!
+  volumeUnit: String!
 }
 
 input AccountSettingsDtoInput {
@@ -1291,6 +1310,7 @@ input AlertEventDtoInput {
   status: String!
   payloadJson: String
   deduplicationKey: String!
+  occurredAt: DateTime
 }
 
 input AlertSubscriptionDtoInput {
@@ -1669,6 +1689,10 @@ input GetAlertSubscriptionsQueryInput {
 input GetAllAccountFeaturesMasterQueryInput {
   skip: Int! = 0
   take: Int! = 500
+}
+
+input GetAssignableStaffQueryInput {
+  transporterId: UUID!
 }
 
 input GetAssignedDeviceTransportersByOperatorQueryInput {
@@ -2289,6 +2313,7 @@ input UpdateAccountDtoInput {
   active: Boolean!
   timeZoneId: String
   expectedVersion: UnsignedInt
+  region: AccountRegionInput
 }
 
 input UpdateAccountFeatureConfigurationCommandInput {

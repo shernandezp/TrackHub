@@ -65,6 +65,9 @@ public partial class ApplicationDbContext(DbContextOptions<ApplicationDbContext>
     public DbSet<UserGroup> UsersGroup { get; set; }
     public DbSet<UserSettings> UserSettings { get; set; }
 
+
+    public DbSet<AccountRegionRow> AccountRegions { get; set; }
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         builder.HasPostgresExtension("btree_gist");

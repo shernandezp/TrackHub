@@ -32,6 +32,8 @@ export type ReportFilterValues = Record<string, string | null>;
 export interface ReportPreviewColumn {
   name: string;
   header: string;
+  /** A quantity or an amount, as opposed to a count or an identifier. */
+  decimal?: boolean;
 }
 
 export type ReportPreviewCell = string | number | boolean | null;

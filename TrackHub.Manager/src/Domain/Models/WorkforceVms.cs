@@ -47,7 +47,8 @@ public readonly record struct StaffTransporterAssignmentVm(
     string AssignmentType,
     string Status,
     string CreatedByPrincipal,
-    DateTimeOffset LastModified);
+    DateTimeOffset LastModified,
+    string? CreatedByName = null);
 
 /// <summary>
 /// The handler pins the staff id from the principal, so this never carries another staff's data.

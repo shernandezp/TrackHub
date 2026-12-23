@@ -11,6 +11,8 @@ type Query {
   devices: [DeviceVm!]! @cost(weight: "10")
   providerDevicesByOperator(query: GetDevicesByOperatorQueryInput!): [DeviceVm!]!
     @cost(weight: "10")
+  searchAddress(query: SearchAddressQueryInput!): [AddressMatchVm!]!
+    @cost(weight: "10")
   reverseGeocode(query: ReverseGeocodeQueryInput!): AddressVm!
     @cost(weight: "10")
   pingOperator(query: PingOperatorQueryInput!): Boolean! @cost(weight: "10")
@@ -24,6 +26,12 @@ type Query {
 type Mutation {
   triggerOperatorSync(command: TriggerOperatorSyncCommandInput!): Boolean!
     @cost(weight: "10")
+}
+
+type AddressMatchVm {
+  label: String!
+  latitude: Float!
+  longitude: Float!
 }
 
 type AddressVm {
@@ -138,6 +146,11 @@ input ReverseGeocodeQueryInput {
   longitude: Float!
   transporterId: UUID
   transporterPositionHistoryId: UUID
+}
+
+input SearchAddressQueryInput {
+  text: String!
+  countryCode: String
 }
 
 input TriggerOperatorSyncCommandInput {

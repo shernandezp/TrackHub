@@ -39,7 +39,9 @@ public interface ITripReader
         string? exception,
         int skip,
         int take,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        string? sortBy = null,
+        bool sortDescending = false);
 
     Task<TripDetailVm> GetTripDetailAsync(Guid tripId, Guid accountId, Guid? userId, CancellationToken cancellationToken);
 

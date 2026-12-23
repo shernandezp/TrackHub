@@ -53,7 +53,7 @@ function SidenavItem({ icon, name, active = false }: SidenavItemProps) {
   const { miniSidenav } = controller;
 
   return (
-    <ListItem component="li" title={miniSidenav ? name : undefined}>
+    <ListItem component="div" title={miniSidenav ? name : undefined}>
       <ArgonBox sx={(theme) => item(theme, { active, miniSidenav })}>
         <ListItemIcon sx={itemIconBox}>
           {typeof icon === "string" ? <Icon sx={itemIcon}>{icon}</Icon> : icon}

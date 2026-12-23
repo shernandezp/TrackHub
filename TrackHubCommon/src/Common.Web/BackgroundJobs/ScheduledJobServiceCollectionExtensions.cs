@@ -30,6 +30,7 @@ public static class ScheduledJobServiceCollectionExtensions
             services.AddSingleton(schedule);
         }
 
+        services.AddSingleton<ScheduledJobTrigger<TJob>>();
         services.AddHostedService<ScheduledJobHost<TJob>>();
         return services;
     }

@@ -228,7 +228,7 @@ public class GeofenceDetectionService(
 
             try
             {
-                await alertEmitter.EmitGeofenceEnteredAsync(ToAlertDto(accountId, entry, info, dwellSeconds: null), cancellationToken);
+                await alertEmitter.EmitGeofenceEnteredAsync(ToAlertDto(accountId, entry, info, dwellSeconds: null, entry.Timestamp), cancellationToken);
                 await geofenceEventWriter.StampEntryAlertedAsync(entry.GeofenceEventId, DateTimeOffset.UtcNow, cancellationToken);
             }
             catch (Exception ex)
@@ -239,15 +239,14 @@ public class GeofenceDetectionService(
 
         foreach (var exit in exits)
         {
-            if (!alertInfo.TryGetValue(exit.GeofenceId, out var info) || !info.AlertOnExit)
+            if (!alertInfo.TryGetValue(exit.GeofenceId, out var info) || !info.AlertOnExit
+                || exit.DepartureTimestamp is not { } departure)
                 continue;
 
             try
             {
-                var dwellSeconds = exit.DepartureTimestamp is null
-                    ? (long?)null
-                    : (long)(exit.DepartureTimestamp.Value - exit.Timestamp).TotalSeconds;
-                await alertEmitter.EmitGeofenceExitedAsync(ToAlertDto(accountId, exit, info, dwellSeconds), cancellationToken);
+                var dwellSeconds = (long)(departure - exit.Timestamp).TotalSeconds;
+                await alertEmitter.EmitGeofenceExitedAsync(ToAlertDto(accountId, exit, info, dwellSeconds, departure), cancellationToken);
                 await geofenceEventWriter.StampExitAlertedAsync(exit.GeofenceEventId, DateTimeOffset.UtcNow, cancellationToken);
             }
             catch (Exception ex)
@@ -261,7 +260,8 @@ public class GeofenceDetectionService(
         Guid accountId,
         GeofenceEventVm evt,
         GeofenceAlertInfoVm info,
-        long? dwellSeconds)
+        long? dwellSeconds,
+        DateTimeOffset occurredAt)
         => new(evt.GeofenceEventId,
             accountId,
             evt.TransporterId,
@@ -272,5 +272,6 @@ public class GeofenceDetectionService(
             evt.DepartureTimestamp,
             dwellSeconds,
             evt.Latitude,
-            evt.Longitude);
+            evt.Longitude,
+            occurredAt);
 }

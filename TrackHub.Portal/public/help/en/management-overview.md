@@ -26,6 +26,7 @@ A **section list** on the left names every section under its group; the section 
 ![Account Management with the section list and the Units section open](assets/en/units-list.png)
 
 - When a section lets you create records, an **Add** button appears at the top right of the section.
+- **Import** — in **Units**, **Staff** and **Points of Interest** it loads many records at once. Download the template, fill one row per record, and choose the file or paste the rows copied from your spreadsheet. Before anything is saved you see which rows are ready and which have a problem and why; the ready ones are imported even if others fail, and the rows that did not go in can be downloaded with the reason in the last column, to correct and load again. Column headers are recognised whatever their capitals or accents, and you can say by hand which column holds each field.
 - Rows carry their own actions — typically **Edit** and **Delete**, plus **Assign** where a section links records together. Deletions ask you to confirm first.
 
 ## The six groups

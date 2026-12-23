@@ -51,6 +51,10 @@ public class GeofenceEventConfiguration : IEntityTypeConfiguration<GeofenceEvent
             .HasDatabaseName(OpenVisitIndex)
             .IsUnique()
             .HasFilter("departuretimestamp IS NULL");
+        // The dwell job's candidates, oldest first; settled visits leave the index.
+        builder.HasIndex(x => x.EventDateTime)
+            .HasDatabaseName("ix_geofenceevent_dwell_unsettled")
+            .HasFilter("dwellalertedat IS NULL");
 
         builder.HasOne(x => x.Geofence)
             .WithMany()

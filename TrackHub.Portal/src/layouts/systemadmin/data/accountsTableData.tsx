@@ -17,6 +17,7 @@
 import { useEffect, useMemo, useState, useContext } from "react";
 import type { ReactNode } from "react";
 import { useTranslation } from 'react-i18next';
+import { regionOf } from "utils/region";
 import { Name, Description } from "controls/Tables/components/tableComponents";
 import Icon from "@mui/material/Icon";
 import ArgonTypography from "components/ArgonTypography";
@@ -56,6 +57,9 @@ export interface AccountFormValues {
   lastModified?: string;
   timeZoneId?: string | null;
   version?: number;
+  countryCode?: string;
+  currencyCode?: string;
+  volumeUnit?: string;
 }
 
 export interface AccountUserFormValues {
@@ -119,12 +123,14 @@ function useAccountsTableData(
           typeId: account.typeId,
           active: account.active,
           timeZoneId: account.timeZoneId,
+          region: regionOf(account),
           expectedVersion: account.version ?? null,
         } as { accountId: string } & Omit<UpdateAccountDtoInput, 'accountId'>);
       } else {
         await createAccount.mutateAsync({
           active: account.active,
           timeZoneId: account.timeZoneId,
+          region: regionOf(account),
           typeId: account.typeId,
           password: account.password,
           name: account.name,
@@ -156,7 +162,7 @@ function useAccountsTableData(
   };
 
   const handleOpen = (account: Account) => {
-    handleEditClick(account);
+    handleEditClick({ ...account, ...account.region }); // region fields are flat in the form
     setOpen(true);
   };
 

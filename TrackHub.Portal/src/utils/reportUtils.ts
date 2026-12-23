@@ -19,7 +19,9 @@ import type { Report } from 'api/manager/reports';
 import type { ReportPreview, ReportPreviewCell } from 'api/reporting/reports';
 import type { TableColumn, TableRowData } from 'controls/Tables/Table';
 import { toCamelCase } from 'utils/stringUtils';
+import i18next from 'i18next';
 import { formatDateOnly, formatDateTime } from 'utils/dateUtils';
+import { numberLocale } from 'utils/region';
 
 /**
  * The screen name of a catalog report and the sentence under it. Falls back to the
@@ -69,8 +71,14 @@ const ISO_DATE_TIME_RE = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2})?(\.\d+)?(Z|[
  * Formats a preview cell for display: null → '-', booleans → yes/no glyph text,
  * ISO dates → the app's date / date-time format, everything else stringified as-is.
  */
-export function formatPreviewCell(value: ReportPreviewCell): string {
+export function formatPreviewCell(value: ReportPreviewCell, column?: { name: string; decimal?: boolean }): string {
   if (value === null || value === undefined) return '-';
+  // A quantity or an amount reads as the account's country writes numbers; counts and ids stay as sent.
+  if (typeof value === 'number' && column?.decimal) {
+    return value.toLocaleString(numberLocale(i18next.resolvedLanguage ?? i18next.language ?? 'en'), {
+      maximumFractionDigits: column.name === 'Latitude' || column.name === 'Longitude' ? 5 : 2,
+    });
+  }
   if (typeof value === 'boolean') return value ? '✓' : '✗';
   if (typeof value === 'string' && DATE_ONLY_RE.test(value)) return formatDateOnly(value) || value;
   if (typeof value === 'string' && ISO_DATE_TIME_RE.test(value)) return formatDateTime(value) || value;

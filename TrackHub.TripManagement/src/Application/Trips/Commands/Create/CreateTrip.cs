@@ -13,6 +13,9 @@
 //  limitations under the License.
 //
 
+using System.Globalization;
+using Common.Domain.Helpers;
+using Common.Domain.Time;
 using Common.Application.Interfaces;
 using TrackHub.TripManagement.Application.Common;
 
@@ -36,7 +39,9 @@ public sealed class CreateTripCommandHandler(
     IUser user,
     IManagerValidationClient managerValidationClient,
     IServiceOrderValidator serviceOrderValidator,
-    ITransporterTollClassStore tollClassStore) : IRequestHandler<CreateTripCommand, TripVm>
+    ITransporterTollClassStore tollClassStore,
+    IAccountFeatureReader? features = null,
+    IAccountTimeZoneResolver? zones = null) : IRequestHandler<CreateTripCommand, TripVm>
 {
     private Guid UserId { get; } = TripVisibility.RequireUserId(user);
 
@@ -62,9 +67,14 @@ public sealed class CreateTripCommandHandler(
         await TripVisibility.EnsureServiceOrderInAccountAsync(
             serviceOrderValidator, request.Trip.ServiceOrderId, caller.AccountId, cancellationToken);
 
-        var duplicate = await TripLookup.FindByCodeAsync(reader, caller.AccountId, request.Trip.Code, cancellationToken);
-        if (duplicate is not null)
-            throw ConflictException.WithCode(TripErrorCodes.DuplicateTripCode);
+        // A trip saved without a code is numbered by the system within its day.
+        var assignCode = string.IsNullOrWhiteSpace(request.Trip.Code);
+        if (!assignCode)
+        {
+            var duplicate = await TripLookup.FindByCodeAsync(reader, caller.AccountId, request.Trip.Code, cancellationToken);
+            if (duplicate is not null)
+                throw ConflictException.WithCode(TripErrorCodes.DuplicateTripCode);
+        }
 
         if (!string.IsNullOrWhiteSpace(request.Trip.ExternalReference))
         {
@@ -83,7 +93,18 @@ public sealed class CreateTripCommandHandler(
         // No TripEvent row is written here on purpose: TripCreated is a DOMAIN event raised by the
         // writer. A TripEvent row would make the trip undeletable the instant it was created,
         // because delete is permitted only for a Created trip with no events.
-        return await writer.CreateTripAsync(trip, caller.AccountId, cancellationToken);
+        if (!assignCode)
+        {
+            return await writer.CreateTripAsync(trip, caller.AccountId, cancellationToken);
+        }
+
+        var prefix = features is null
+            ? TripAccountConfigVm.DefaultCodePrefix
+            : (await features.GetAccountConfigAsync(caller.AccountId, cancellationToken)).CodePrefix;
+        var day = (await (zones ?? UtcAccountTimeZoneResolver.Instance).ResolveAsync(caller.AccountId, cancellationToken))
+            .DateOf(trip.PlannedStartAt);
+        var head = CodeSequence.Head(prefix, day.ToString("yyMMdd", CultureInfo.InvariantCulture));
+        return await writer.CreateTripWithAssignedCodeAsync(trip, caller.AccountId, head, cancellationToken);
     }
 }
 

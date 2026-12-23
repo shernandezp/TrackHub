@@ -124,7 +124,7 @@ function Sidenav({
       return (
         <ArgonTypography
           key={key}
-          component="li"
+          component="div"
           display={miniSidenav ? { xs: "block", xl: "none" } : "block"}
           variant="caption"
           fontWeight="bold"
@@ -188,7 +188,7 @@ function Sidenav({
           </ArgonTypography>
         </ArgonBox>
       </ArgonBox>
-      <List sx={{ pb: 2 }}>{renderRoutes}</List>
+      <List component="div" sx={{ pb: 2 }}>{renderRoutes}</List>
     </SidenavRoot>
   );
 }

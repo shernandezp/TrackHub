@@ -64,7 +64,7 @@ public class AlertEvaluationJobTests
         _store.Object, _recorder.Object, Mock.Of<ILogger<AlertEvaluationJob>>());
 
     private static AlertEventVm Vm(AlertEventDto dto) => new(Guid.NewGuid(), dto.AccountId, dto.EventType, dto.Severity, dto.SourceModule,
-        dto.ResourceType, dto.ResourceId, dto.Status, Now, Now, dto.PayloadJson, dto.DeduplicationKey, Now);
+        dto.ResourceType, dto.ResourceId, dto.Status, Now, Now, Now, dto.PayloadJson, dto.DeduplicationKey, Now);
 
     private static NotificationRuleVm Rule(string triggerEvent, string? configurationJson)
         => new(Guid.NewGuid(), AccountId, "rule", "Alert", true, triggerEvent, "role:Administrator", "[]", null, configurationJson, Now, 0);
@@ -119,13 +119,13 @@ public class AlertEvaluationJobTests
             It.Is<string>(k => k.StartsWith("comm-loss:")), It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
-    private void OneOpenCritical(DateTimeOffset firstSeenAt, string? configurationJson)
+    private void OneOpenCritical(DateTimeOffset recordedAt, string? configurationJson, DateTimeOffset? firstSeenAt = null)
     {
         var alertEventId = Guid.NewGuid();
         NotificationsEnabledFor(AccountId);
         _store.Setup(s => s.GetOpenCriticalAlertsAsync(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync([new AlertEventVm(alertEventId, AccountId, AlertEventTypes.CommunicationLoss,
-                AlertSeverities.Critical, "Notifications", "Transporter", "t", "Open", firstSeenAt, firstSeenAt, null, "dedup", firstSeenAt)]);
+                AlertSeverities.Critical, "Notifications", "Transporter", "t", "Open", firstSeenAt ?? recordedAt, recordedAt, recordedAt, null, "dedup", recordedAt)]);
         _store.Setup(s => s.GetEnabledRulesAsync(It.IsAny<IReadOnlyCollection<Guid>>(),
                 It.Is<IReadOnlyCollection<string>>(e => e.Contains(AlertEventTypes.CommunicationLoss)), It.IsAny<CancellationToken>()))
             .ReturnsAsync([Rule(AlertEventTypes.CommunicationLoss, configurationJson)]);
@@ -142,6 +142,17 @@ public class AlertEvaluationJobTests
 
         _store.Verify(s => s.EscalateToAdministratorsAsync(AccountId, It.IsAny<Guid>(), It.IsAny<Guid>(),
             AlertEvaluationJob.JobKey, It.Is<string>(k => k.StartsWith("escalate:")), Now, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Test]
+    public async Task Escalation_BackdatedEventRecordedInsideTheWindow_DoesNothing()
+    {
+        OneOpenCritical(Now.AddMinutes(-5), "{\"escalateAfterMinutes\":30}", firstSeenAt: Now.AddDays(-2));
+
+        await CreateJob().RunOnceAsync(Now, CancellationToken.None);
+
+        _store.Verify(s => s.EscalateToAdministratorsAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>(),
+            It.IsAny<string>(), It.IsAny<string>(), It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Test]
@@ -244,8 +255,8 @@ public class AlertEvaluationJobTests
             .ReturnsAsync([new StaleTransporterVm(stillSilentId, "Truck 2", Now.AddHours(-3))]);
         _store.Setup(s => s.GetOpenAlertsAsync(It.IsAny<IReadOnlyCollection<Guid>>(), AlertEventTypes.CommunicationLoss, It.IsAny<CancellationToken>()))
             .ReturnsAsync([
-                new AlertEventVm(Guid.NewGuid(), AccountId, AlertEventTypes.CommunicationLoss, "Warning", "Notifications", "Transporter", recoveredId.ToString(), "Open", Now, Now, null, "k1", Now),
-                new AlertEventVm(Guid.NewGuid(), AccountId, AlertEventTypes.CommunicationLoss, "Warning", "Notifications", "Transporter", stillSilentId.ToString(), "Open", Now, Now, null, "k2", Now),
+                new AlertEventVm(Guid.NewGuid(), AccountId, AlertEventTypes.CommunicationLoss, "Warning", "Notifications", "Transporter", recoveredId.ToString(), "Open", Now, Now, Now, null, "k1", Now),
+                new AlertEventVm(Guid.NewGuid(), AccountId, AlertEventTypes.CommunicationLoss, "Warning", "Notifications", "Transporter", stillSilentId.ToString(), "Open", Now, Now, Now, null, "k2", Now),
             ]);
         _store.Setup(s => s.RecordedKeysAsync(AccountId, It.IsAny<IReadOnlyCollection<string>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((Guid _, IReadOnlyCollection<string> keys, CancellationToken _) => [.. keys]);

@@ -77,6 +77,7 @@ public class GeofencingToManagerRoundTripTests
             Assert.That(alertEvent.ResourceId, Is.EqualTo(GeofenceId.ToString()));
             Assert.That(alertEvent.Status, Is.EqualTo("Open"));
             Assert.That(alertEvent.DeduplicationKey, Is.EqualTo($"geofence-enter:{GeofenceEventId:N}"));
+            Assert.That(alertEvent.OccurredAt, Is.EqualTo(EnteredAt));
         }
 
         var payload = JsonSerializer.Deserialize<JsonElement>(alertEvent.PayloadJson!);
@@ -172,7 +173,7 @@ public class GeofencingToManagerRoundTripTests
             .Callback<IRequest<AlertEventVm>, CancellationToken>((cmd, _) => received.Value = (RecordAlertEventCommand)cmd)
             .ReturnsAsync(new AlertEventVm(
                 Guid.NewGuid(), AccountId, "GeofenceEntered", "Info", "TrackHub.Geofencing", "Geofence",
-                GeofenceId.ToString(), "Open", EnteredAt, EnteredAt, null, "dedup", EnteredAt));
+                GeofenceId.ToString(), "Open", EnteredAt, EnteredAt, EnteredAt, null, "dedup", EnteredAt));
         return received;
     }
 
@@ -187,5 +188,6 @@ public class GeofencingToManagerRoundTripTests
             exitedAt,
             dwellSeconds,
             4.6534,
-            -74.0837);
+            -74.0837,
+            exitedAt ?? EnteredAt);
 }

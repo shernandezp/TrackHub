@@ -32,5 +32,10 @@ public sealed class CreateAccountValidator : AbstractValidator<CreateAccountComm
             .Must(AccountTimeZone.IsValid)
             .When(v => !string.IsNullOrWhiteSpace(v.Account.TimeZoneId))
             .WithMessage("Unknown time zone; use an IANA name such as America/Bogota.");
+
+        RuleFor(v => v.Account.Region)
+            .Must(region => Common.Domain.Regional.AccountRegion.IsValid(region!.Value))
+            .When(v => v.Account.Region is not null)
+            .WithMessage("The region needs a two-letter country, a three-letter currency and Liters or Gallons.");
     }
 }

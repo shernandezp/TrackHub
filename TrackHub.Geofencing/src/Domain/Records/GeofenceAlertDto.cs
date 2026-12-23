@@ -29,4 +29,5 @@ public readonly record struct GeofenceAlertDto(
     DateTimeOffset? ExitedAt,
     long? DwellSeconds,
     double Latitude,
-    double Longitude);
+    double Longitude,
+    DateTimeOffset OccurredAt); // the alert's own time on the vehicle's timeline

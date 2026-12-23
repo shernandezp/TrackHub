@@ -131,11 +131,11 @@ function AccountFeatureDialog({ open, setOpen, handleSubmit, values, handleChang
               name={key}
               id={key}
               label={label}
-              type="number"
+              type={field.kind === 'text' ? 'text' : 'number'}
               fullWidth
-              value={Number(values[key] ?? field.default)}
+              value={field.kind === 'text' ? String(values[key] ?? field.default) : Number(values[key] ?? field.default)}
               onChange={handleChange}
-              slotProps={{ htmlInput: { min: 0 } }}
+              slotProps={{ htmlInput: field.kind === 'text' ? { maxLength: 8 } : { min: 0 } }}
               errorMsg={errors[key]}
             />
           );

@@ -69,6 +69,7 @@ interface GeofenceEditorProps extends GeofenceEditorHandles {
   // Required by the underlying OSM/Google editors, which the manager always wires up.
   handleSelected: (value: string | null) => void;
   setOpen: (open: boolean) => void;
+  onCircleDrawn?: (center: { lat: number; lng: number }, radiusMeters: number) => void;
   handleAdd?: () => void;
   handleAddCircle?: () => void;
   handleEdit?: () => void;
@@ -82,6 +83,7 @@ const GeofenceEditor = ({
     selectedGeofence,
     handleSelected,
     setOpen,
+    onCircleDrawn,
     addRef,
     addCircleRef,
     saveRef,
@@ -108,6 +110,7 @@ const GeofenceEditor = ({
                 handleSelected={handleSelected}
                 setIsEditing={setIsEditing}
                 setOpen={setOpen}
+                onCircleDrawn={onCircleDrawn}
                 addRef={addRef}
                 addCircleRef={addCircleRef}
                 saveRef={saveRef}
@@ -126,6 +129,7 @@ const GeofenceEditor = ({
                     handleSelected={handleSelected}
                     setIsEditing={setIsEditing}
                     setOpen={setOpen}
+                    onCircleDrawn={onCircleDrawn}
                     addRef={addRef}
                     addCircleRef={addCircleRef}
                     saveRef={saveRef}

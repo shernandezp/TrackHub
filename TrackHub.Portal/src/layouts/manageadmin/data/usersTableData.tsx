@@ -23,8 +23,9 @@ import ArgonTypography from "components/ArgonTypography";
 import ArgonButton from "components/ArgonButton";
 import {
   useUsersByAccount,
-  useCreateUser,
   useUpdateUser,
+  useCreateUserWithAccess,
+  useCurrentUser,
   useDeleteUser,
   useUpdatePassword,
   useUnlockUser,
@@ -47,6 +48,9 @@ export interface UserFormValues {
   integrationUser?: boolean;
   password?: string;
   lockedUntil?: string | null;
+  // Chosen when the user is created
+  roleId?: number | '';
+  groupIds?: string;
 }
 
 export interface PasswordFormValues {
@@ -77,11 +81,12 @@ function useUserTableData(
   });
   const users = usersQuery.data?.items ?? [];
   const totalCount = usersQuery.data?.totalCount ?? 0;
-  const createUser = useCreateUser();
+  const createUser = useCreateUserWithAccess(); // role and groups in the same save
   const updateUser = useUpdateUser();
   const deleteUser = useDeleteUser();
   const updatePassword = useUpdatePassword();
   const unlockUser = useUnlockUser();
+  const ownUserId = useCurrentUser({ enabled: isAuthenticated }).data?.userId; // nobody deletes their own user
 
   useEffect(() => {
     setLoading(usersQuery.isFetching);
@@ -106,7 +111,8 @@ function useUserTableData(
       if (user.userId) {
         await updateUser.mutateAsync(user as Omit<UpdateUserDtoInput, 'userId'> & { userId: string });
       } else {
-        await createUser.mutateAsync(user as CreateUserDtoInput);
+        const { roleId, groupIds, ...newUser } = user;
+        await createUser.mutateAsync({ user: newUser as CreateUserDtoInput, roleId: roleId || null, groupIds: (groupIds ?? '').split(',').filter(Boolean).map(Number) });
       }
       setOpen(false);
     } catch {
@@ -192,12 +198,14 @@ function useUserTableData(
                 onClick={() => handleOpen(user)}>
               <Icon>edit</Icon>&nbsp;{t('generic.edit')}
             </ArgonButton>
+            {user.userId !== ownUserId && (
             <ArgonButton
               variant="text"
               color="error"
               onClick={() => handleOpenDelete(user.userId)}>
               <Icon>delete</Icon>&nbsp;{t('generic.delete')}
             </ArgonButton>
+            )}
         </>
       ),
       password: (

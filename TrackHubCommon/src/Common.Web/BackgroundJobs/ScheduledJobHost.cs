@@ -27,7 +27,8 @@ namespace Common.Web.BackgroundJobs;
 public sealed class ScheduledJobHost<TJob>(
     IServiceScopeFactory scopeFactory,
     ILogger<ScheduledJobHost<TJob>> logger,
-    ScheduledJobSchedule<TJob>? schedule = null) : BackgroundService
+    ScheduledJobSchedule<TJob>? schedule = null,
+    ScheduledJobTrigger<TJob>? trigger = null) : BackgroundService
     where TJob : class, IScheduledJob
 {
     private static readonly TimeSpan MaxFailureBackoff = TimeSpan.FromMinutes(15);
@@ -77,7 +78,8 @@ public sealed class ScheduledJobHost<TJob>(
                 }
             }
 
-            if (!await DelayAsync(NextDelay(consecutiveFailures, Interval), stoppingToken))
+            // A requested run cuts the wait short only while the job is healthy: it must not defeat the backoff.
+            if (!await DelayAsync(NextDelay(consecutiveFailures, Interval), stoppingToken, consecutiveFailures == 0 ? trigger : null))
             {
                 break;
             }
@@ -119,11 +121,20 @@ public sealed class ScheduledJobHost<TJob>(
         return backoff < cap ? backoff : cap;
     }
 
-    private static async Task<bool> DelayAsync(TimeSpan delay, CancellationToken stoppingToken)
+    private static async Task<bool> DelayAsync(TimeSpan delay, CancellationToken stoppingToken, ScheduledJobTrigger<TJob>? trigger = null)
     {
         try
         {
-            await Task.Delay(delay, stoppingToken);
+            if (trigger is null)
+            {
+                await Task.Delay(delay, stoppingToken);
+                return true;
+            }
+
+            using var waiting = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
+            await Task.WhenAny(Task.Delay(delay, waiting.Token), trigger.WaitAsync(waiting.Token));
+            await waiting.CancelAsync();
+            stoppingToken.ThrowIfCancellationRequested();
             return true;
         }
         catch (OperationCanceledException)

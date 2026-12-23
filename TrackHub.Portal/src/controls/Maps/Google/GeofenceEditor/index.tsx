@@ -68,6 +68,7 @@ interface GoogleGeofenceEditorProps {
   selectedPolygon?: string | null;
   handleSelected: (value: string | null) => void;
   setOpen: (open: boolean) => void;
+  onCircleDrawn?: (center: { lat: number; lng: number }, radiusMeters: number) => void;
   setIsEditing: (editing: boolean) => void;
   addRef?: RefObject<AddGeofenceHandler | null>;
   addCircleRef?: RefObject<AddCircleGeofenceHandler | null>;
@@ -88,6 +89,7 @@ const GoogleGeofenceEditor = ({
   selectedPolygon,
   handleSelected,
   setOpen,
+  onCircleDrawn,
   setIsEditing,
   addRef,
   addCircleRef,
@@ -224,6 +226,7 @@ const GoogleGeofenceEditor = ({
   const commitShape = (shape: EditorShape) => {
     shapes.current = [...shapes.current, shape];
     pendingRef.current = shape;
+    if (shape.shape === 'circle' && shape.center && shape.radiusMeters !== undefined) onCircleDrawn?.(shape.center, shape.radiusMeters);
     setOpen(true);
     stopDrawing();
   };

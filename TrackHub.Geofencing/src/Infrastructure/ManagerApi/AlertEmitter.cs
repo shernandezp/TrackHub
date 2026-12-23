@@ -80,7 +80,8 @@ public class AlertEmitter(IGraphQLClientFactory graphQLClient)
                             alert.Latitude,
                             alert.Longitude
                         }, PayloadOptions),
-                        deduplicationKey
+                        deduplicationKey,
+                        occurredAt = alert.OccurredAt
                     }
                 }
             }

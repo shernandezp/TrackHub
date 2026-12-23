@@ -19,7 +19,7 @@ public class AlertRuleEvaluatorTests
 
     private static AlertEventVm Event(Guid accountId, string eventType = "CommunicationLoss")
         => new(Guid.NewGuid(), accountId, eventType, "Warning", "Notifications", "Transporter", Guid.NewGuid().ToString(),
-            "Open", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, $"test:{Guid.NewGuid():N}", DateTimeOffset.UtcNow);
+            "Open", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, $"test:{Guid.NewGuid():N}", DateTimeOffset.UtcNow);
 
     private static async Task SeedFeatureAsync(ApplicationDbContext context, Guid accountId, string featureKey)
     {
@@ -234,7 +234,7 @@ public class AlertRuleEvaluatorTests
         await context.SaveChangesAsync(CancellationToken.None);
 
         var secondFailure = new AlertEventVm(Guid.NewGuid(), accountId, AlertEventTypes.NotificationDeliveryFailed, "Warning", "Notifications",
-            "NotificationDelivery", deliveryOfTheFailure.NotificationDeliveryId.ToString(), "Open", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, "delivery-failed:2", DateTimeOffset.UtcNow);
+            "NotificationDelivery", deliveryOfTheFailure.NotificationDeliveryId.ToString(), "Open", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, "delivery-failed:2", DateTimeOffset.UtcNow);
         var created = await NewEvaluator(context).EvaluateAsync(secondFailure, CancellationToken.None);
 
         Assert.That(created, Is.EqualTo(0));

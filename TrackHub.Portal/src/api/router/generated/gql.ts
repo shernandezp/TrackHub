@@ -20,6 +20,7 @@ type Documents = {
     "\n  query PingOperator($operatorId: UUID!) {\n    pingOperator(query: { operatorId: $operatorId })\n  }\n": typeof types.PingOperatorDocument,
     "\n  query GetDevicePositionsByUser($groupId: Long, $operatorId: UUID) {\n    devicePositionsByUser(groupId: $groupId, operatorId: $operatorId) {\n      ...PositionFields\n    }\n  }\n": typeof types.GetDevicePositionsByUserDocument,
     "\n  query GetTripsByTransporter(\n    $transporterId: UUID!\n    $from: DateTime!\n    $to: DateTime!\n    $source: PositionSourceType!\n  ) {\n    tripsByTransporter(\n      query: { transporterId: $transporterId, from: $from, to: $to, source: $source }\n    ) {\n      ...TripFields\n    }\n  }\n": typeof types.GetTripsByTransporterDocument,
+    "\n  query SearchAddress($text: String!, $countryCode: String) {\n    searchAddress(query: { text: $text, countryCode: $countryCode }) {\n      label\n      latitude\n      longitude\n    }\n  }\n": typeof types.SearchAddressDocument,
     "\n  query ReverseGeocode($latitude: Float!, $longitude: Float!, $transporterId: UUID) {\n    reverseGeocode(\n      query: { latitude: $latitude, longitude: $longitude, transporterId: $transporterId }\n    ) {\n      ...AddressFields\n    }\n  }\n": typeof types.ReverseGeocodeDocument,
     "\n  query GetProviderCapabilities {\n    providerCapabilities {\n      protocolTypeId\n      protocol\n      displayName\n      realTimePositions\n      positionHistory\n      deviceCatalog\n      connectivityPing\n      minPositionIntervalSeconds\n      credentialFields\n      defaultUri\n    }\n  }\n": typeof types.GetProviderCapabilitiesDocument,
 };
@@ -30,6 +31,7 @@ const documents: Documents = {
     "\n  query PingOperator($operatorId: UUID!) {\n    pingOperator(query: { operatorId: $operatorId })\n  }\n": types.PingOperatorDocument,
     "\n  query GetDevicePositionsByUser($groupId: Long, $operatorId: UUID) {\n    devicePositionsByUser(groupId: $groupId, operatorId: $operatorId) {\n      ...PositionFields\n    }\n  }\n": types.GetDevicePositionsByUserDocument,
     "\n  query GetTripsByTransporter(\n    $transporterId: UUID!\n    $from: DateTime!\n    $to: DateTime!\n    $source: PositionSourceType!\n  ) {\n    tripsByTransporter(\n      query: { transporterId: $transporterId, from: $from, to: $to, source: $source }\n    ) {\n      ...TripFields\n    }\n  }\n": types.GetTripsByTransporterDocument,
+    "\n  query SearchAddress($text: String!, $countryCode: String) {\n    searchAddress(query: { text: $text, countryCode: $countryCode }) {\n      label\n      latitude\n      longitude\n    }\n  }\n": types.SearchAddressDocument,
     "\n  query ReverseGeocode($latitude: Float!, $longitude: Float!, $transporterId: UUID) {\n    reverseGeocode(\n      query: { latitude: $latitude, longitude: $longitude, transporterId: $transporterId }\n    ) {\n      ...AddressFields\n    }\n  }\n": types.ReverseGeocodeDocument,
     "\n  query GetProviderCapabilities {\n    providerCapabilities {\n      protocolTypeId\n      protocol\n      displayName\n      realTimePositions\n      positionHistory\n      deviceCatalog\n      connectivityPing\n      minPositionIntervalSeconds\n      credentialFields\n      defaultUri\n    }\n  }\n": types.GetProviderCapabilitiesDocument,
 };
@@ -72,6 +74,10 @@ export function graphql(source: "\n  query GetDevicePositionsByUser($groupId: Lo
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query GetTripsByTransporter(\n    $transporterId: UUID!\n    $from: DateTime!\n    $to: DateTime!\n    $source: PositionSourceType!\n  ) {\n    tripsByTransporter(\n      query: { transporterId: $transporterId, from: $from, to: $to, source: $source }\n    ) {\n      ...TripFields\n    }\n  }\n"): (typeof documents)["\n  query GetTripsByTransporter(\n    $transporterId: UUID!\n    $from: DateTime!\n    $to: DateTime!\n    $source: PositionSourceType!\n  ) {\n    tripsByTransporter(\n      query: { transporterId: $transporterId, from: $from, to: $to, source: $source }\n    ) {\n      ...TripFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query SearchAddress($text: String!, $countryCode: String) {\n    searchAddress(query: { text: $text, countryCode: $countryCode }) {\n      label\n      latitude\n      longitude\n    }\n  }\n"): (typeof documents)["\n  query SearchAddress($text: String!, $countryCode: String) {\n    searchAddress(query: { text: $text, countryCode: $countryCode }) {\n      label\n      latitude\n      longitude\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

@@ -84,7 +84,7 @@ function ManageUsers() {
   const handleSubmit = async () => {
     let requiredFields = userValues.hasOwnProperty('userId') ?
       ['emailAddress', 'username', 'firstName', 'lastName'] :
-      ['emailAddress', 'username', 'firstName', 'lastName', 'password'];
+      ['emailAddress', 'username', 'firstName', 'lastName', 'password', 'roleId'];
 
     if (validateUser(requiredFields)) {
       onSave(userValues);

@@ -15,8 +15,9 @@
 
 namespace TrackHub.Geofencing.Domain.Models;
 
+// Closed visits and the vehicle's timeline (last fix and when it was processed)
 /// <summary>
-/// Open visit whose geofence defines a dwell threshold and that has not been dwell-alerted yet.
+/// Visit whose dwell is not settled yet: open on a geofence with a threshold, or closed.
 /// </summary>
 public readonly record struct DwellAlertCandidateVm(
     Guid GeofenceEventId,
@@ -26,6 +27,10 @@ public readonly record struct DwellAlertCandidateVm(
     string GeofenceName,
     short GeofenceType,
     DateTimeOffset EventDateTime,
+    DateTimeOffset? DepartureTimestamp,
+    DateTimeOffset? OutsideSinceAt,
     double Latitude,
     double Longitude,
-    int DwellThresholdMinutes);
+    int? DwellThresholdMinutes,
+    DateTimeOffset LastFixAt,
+    DateTimeOffset LastFixProcessedAt);

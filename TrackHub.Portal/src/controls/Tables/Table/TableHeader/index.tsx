@@ -19,7 +19,9 @@ import typography from "assets/theme/base/typography";
 import borders from "assets/theme/base/borders";
 import { TableRow } from "@mui/material";
 import { visuallyHidden } from "@mui/utils";
+import Icon from "@mui/material/Icon";
 import type { TableColumn } from "controls/Tables/Table";
+import type { ServerSort } from "controls/Tables/useServerSort";
 
 export interface TableHeaderProps {
   columns: TableColumn[];
@@ -28,10 +30,11 @@ export interface TableHeaderProps {
   handleSort: (name: string) => void;
   /** Server-paged tables pass `false`: the sort would only reorder the loaded page. */
   sortable?: boolean;
+  serverSort?: ServerSort;
   compact?: boolean;
 }
 
-const TableHeader = ({ columns, handleSort, sortable = true, compact = false }: TableHeaderProps) => {
+const TableHeader = ({ columns, orderBy, order, handleSort, sortable = true, serverSort, compact = false }: TableHeaderProps) => {
   const { size, fontWeightMedium } = typography;
   const { borderWidth } = borders;
 
@@ -40,7 +43,12 @@ const TableHeader = ({ columns, handleSort, sortable = true, compact = false }: 
       <TableRow>
         {columns
           .filter(({ name }) => name !== "id") // Hide the id column
-          .map(({ name, title, align, width, hideTitle }, key) => {
+          .map(({ name, title, align, width, hideTitle, sortKey }, key) => {
+            // The sorted column says so, and a server-sorted list offers only the columns it can order.
+            const sorts = serverSort ? Boolean(sortKey) : sortable;
+            const active = serverSort ? Boolean(sortKey) && serverSort.by === sortKey : sortable && orderBy === name;
+            const descending = serverSort ? serverSort.descending : order === "desc";
+            const sort = () => (serverSort && sortKey ? serverSort.onChange(sortKey) : handleSort(name));
             let pl;
             let pr;
 
@@ -75,13 +83,21 @@ const TableHeader = ({ columns, handleSort, sortable = true, compact = false }: 
                   backgroundColor: grey[100],
                   zIndex: 10,
                 })}
-                onClick={sortable ? () => handleSort(name) : undefined}
-                style={{ cursor: sortable ? "pointer" : "default" }}
+                onClick={sorts ? sort : undefined}
+                onKeyDown={sorts ? (event: React.KeyboardEvent) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); sort(); } } : undefined}
+                tabIndex={sorts && !hideTitle && title && !/^actions?$/.test(name) ? 0 : undefined}
+                aria-sort={active ? (descending ? "descending" : "ascending") : undefined}
+                style={{ cursor: sorts ? "pointer" : "default" }}
               >
                 {hideTitle ? (
                   <ArgonBox component="span" sx={visuallyHidden}>{title ?? name}</ArgonBox>
                 ) : (
                   title ?? name
+                )}
+                {sorts && !hideTitle && (active || serverSort) && (
+                  <Icon aria-hidden fontSize="inherit" sx={{ ml: 0.25, verticalAlign: "middle", opacity: active ? 1 : 0.45 }}>
+                    {active ? (descending ? "arrow_downward" : "arrow_upward") : "unfold_more"}
+                  </Icon>
                 )}
               </ArgonBox>
             );

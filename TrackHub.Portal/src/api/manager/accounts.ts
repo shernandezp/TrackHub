@@ -66,6 +66,7 @@ export async function createAccount(account: AccountDtoInput): Promise<Account> 
       typeId: account.typeId,
       active: account.active,
       timeZoneId: account.timeZoneId ?? null,
+      region: account.region ?? null,
       password: account.password,
       emailAddress: account.emailAddress,
       firstName: account.firstName,
@@ -88,6 +89,7 @@ export async function updateAccount(
       typeId: account.typeId,
       active: account.active,
       timeZoneId: account.timeZoneId ?? null,
+      region: account.region ?? null,
       expectedVersion: account.expectedVersion ?? null,
     },
   });
@@ -107,6 +109,7 @@ export async function updateAccountMaster(
       typeId: account.typeId,
       active: account.active,
       timeZoneId: account.timeZoneId ?? null,
+      region: account.region ?? null,
       expectedVersion: account.expectedVersion ?? null,
     },
   });

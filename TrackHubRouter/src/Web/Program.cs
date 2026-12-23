@@ -39,13 +39,15 @@ builder.Services.AddAppTripManagementContext();
 builder.Services.AddCommonContext(builder.Configuration);
 builder.Services.AddInfrastructureServices(builder.Configuration);
 builder.Services.AddWebServices();
+builder.Services.AddSingleton<Common.Application.Interfaces.IExpectedOutcomeClassifier, RouterRefusalClassifier>();
 builder.Services.AddHealthChecks();
 
 // Shared TrackHub GraphQL hardening + the Router-specific error filters.
 builder.Services.AddTrackHubGraphQLServer<Query, Mutation>(builder.Environment.IsDevelopment())
     .AddErrorFilter<GeocodingErrorFilter>()
     .AddErrorFilter<OperatorSyncErrorFilter>()
-    .AddErrorFilter<ProviderCapabilityErrorFilter>();
+    .AddErrorFilter<ProviderCapabilityErrorFilter>()
+    .AddErrorFilter<ProviderHostErrorFilter>();
 
 builder.Services.AddOpenApi(options => options.AddDocumentTransformer<BearerSecuritySchemeTransformer>());
 

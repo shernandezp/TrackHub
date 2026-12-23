@@ -27,9 +27,10 @@ namespace TrackHub.Router.Infrastructure.Common.Geocoding;
 // Orchestrates reverse geocoding through the active GeocodingProvider row: fetches the
 // provider from Manager (memory-cached briefly — config caching, not address caching),
 // picks the adapter by type, and honors the provider's RequestsPerSecond throttle.
-public sealed class ReverseGeocodingService(
+public sealed partial class ReverseGeocodingService(
     IGeocodingProviderReader providerReader,
     IEnumerable<IReverseGeocoder> geocoders,
+    IEnumerable<IAddressSearcher> searchers,
     IConfiguration configuration,
     ILogger<ReverseGeocodingService> logger) : IReverseGeocodingService
 {

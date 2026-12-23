@@ -41,14 +41,16 @@ public class Account(string name, string? description, short type, bool active) 
 
     public DateTimeOffset? StatusChangedAt { get; set; }
 
-    public IEnumerable<User> Users { get; } = [];
-    public IEnumerable<Group> Groups { get; } = [];
-    public IEnumerable<StaffMember> StaffMembers { get; } = [];
-    public IEnumerable<AccountFeature> AccountFeatures { get; } = [];
-    public IEnumerable<Operator> Operators { get; } = [];
-    public IEnumerable<Transporter> Transporters { get; } = [];
-    public IEnumerable<Device> Devices { get; } = [];
+    // Mutable navigations so EF fix-up can add to them (fresh-database seed)
+    public ICollection<User> Users { get; } = [];
+    public ICollection<Group> Groups { get; } = [];
+    public ICollection<StaffMember> StaffMembers { get; } = [];
+    public ICollection<AccountFeature> AccountFeatures { get; } = [];
+    public ICollection<Operator> Operators { get; } = [];
+    public ICollection<Transporter> Transporters { get; } = [];
+    public ICollection<Device> Devices { get; } = [];
     public AccountSettings? AccountSettings { get; set; }
     public AccountBranding? AccountBranding { get; set; }
+    public AccountRegionRow? Region { get; set; }
 
 }

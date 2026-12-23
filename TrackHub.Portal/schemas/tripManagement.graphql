@@ -679,6 +679,8 @@ input GetTripsQueryInput {
   skip: Int
   take: Int
   exception: String
+  sortBy: String
+  sortDescending: Boolean
 }
 
 input GetTripStopReportDataQueryInput {

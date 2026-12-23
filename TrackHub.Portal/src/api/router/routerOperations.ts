@@ -101,6 +101,16 @@ export const GetTripsByTransporterDocument = graphql(`
   }
 `);
 
+export const SearchAddressDocument = graphql(`
+  query SearchAddress($text: String!, $countryCode: String) {
+    searchAddress(query: { text: $text, countryCode: $countryCode }) {
+      label
+      latitude
+      longitude
+    }
+  }
+`);
+
 export const ReverseGeocodeDocument = graphql(`
   query ReverseGeocode($latitude: Float!, $longitude: Float!, $transporterId: UUID) {
     reverseGeocode(

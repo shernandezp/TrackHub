@@ -21,6 +21,8 @@ Open **Reports** from the left-hand menu. The screen has the report catalog on t
 
 The catalog groups reports into collapsible categories — **Operations**, **GPS**, **Documents**, **Workforce**, **Trips**, and **Administration**. The first category is expanded for you; click a category heading to expand or collapse it.
 
+Above the catalog, the search box finds a report by its name or description. The star on each report pins it to **Favorites**, which stays at the top of the list; **Recently used** follows. When you open a report its filters come back with what you last used, except the dates.
+
 ![Report catalog with the Trips category open and the filter panel](assets/en/report-filters.png)
 
 Each report is a card showing its name, a one-line description, and format badges: every report offers **XLSX** (Excel), and reports that also support PDF show a **PDF** badge. Click a report card to select it; its filter panel opens on the right. Nothing is selected until you click a report.
@@ -86,7 +88,7 @@ The whole **Trips** category needs the trip management feature; without it the c
 The filter panel shows only the fields a report actually needs; a report that needs nothing shows just the action buttons. Possible fields are:
 
 - **Unit** – restricts the report to a single unit. Type to search; leave it on **All** for every unit.
-- **Operator** – restricts the report to one GPS operator, or **All**.
+- **GPS connection** – restricts the report to one GPS connection, or **All**.
 - **Geofence** – restricts the report to one geofence, or **All** (used by Geofence Events).
 - **Device ID** – a device identifier, entered as free text.
 - **Status** – an account lifecycle status (used by the Accounts by Status report).

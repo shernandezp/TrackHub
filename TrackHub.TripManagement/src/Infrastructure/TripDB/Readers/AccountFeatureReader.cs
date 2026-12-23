@@ -99,7 +99,10 @@ public sealed class AccountFeatureReader(IApplicationDbContext context) : IAccou
                 ReadInt(root, "backfillLookbackHours", TripAccountConfigVm.DefaultBackfillLookbackHours),
                 ReadInt(root, "finalStopCompletionMinutes", TripAccountConfigVm.DefaultFinalStopCompletionMinutes),
                 ReadInt(root, "overdueGraceMinutes", TripAccountConfigVm.DefaultOverdueGraceMinutes),
-                ReadBool(root, "autoLifecycle", TripAccountConfigVm.DefaultAutoLifecycle));
+                ReadBool(root, "autoLifecycle", TripAccountConfigVm.DefaultAutoLifecycle))
+            {
+                CodePrefix = ReadCodePrefix(root),
+            };
         }
         catch (JsonException)
         {
@@ -108,6 +111,11 @@ public sealed class AccountFeatureReader(IApplicationDbContext context) : IAccou
             return TripAccountConfigVm.Default;
         }
     }
+
+    private static string ReadCodePrefix(JsonElement root)
+        => root.TryGetProperty("tripCodePrefix", out var value) && value.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(value.GetString())
+            ? value.GetString()!.Trim().ToUpperInvariant()
+            : TripAccountConfigVm.DefaultCodePrefix;
 
     private static int ReadInt(JsonElement root, string propertyName, int fallback)
         => root.ValueKind == JsonValueKind.Object

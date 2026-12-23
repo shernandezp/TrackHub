@@ -46,9 +46,8 @@ public interface IGeofenceEventReader
         CancellationToken cancellationToken);
 
     /// <summary>
-    /// Gets open visits eligible for a dwell alert: geofence defines a threshold, the account has
-    /// geofencing enabled and is not suspended, and the visit has not been dwell-alerted yet.
-    /// The elapsed-time check against the threshold is the caller's responsibility.
+    /// Gets visits whose dwell is not settled yet (open on a geofence with a threshold, or closed)
+    /// on active geofences of accounts with geofencing enabled. The threshold check is the caller's.
     /// </summary>
     Task<IReadOnlyCollection<DwellAlertCandidateVm>> GetDwellAlertCandidatesAsync(
         CancellationToken cancellationToken);

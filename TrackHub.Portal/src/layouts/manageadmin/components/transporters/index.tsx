@@ -21,6 +21,7 @@ import { useTranslation } from 'react-i18next';
 import Table from "controls/Tables/Table";
 import ServerPagination from "controls/Tables/ServerPagination";
 import ServerSearch from "controls/Tables/ServerSearch";
+import { UnitImport } from "controls/Import/definitions";
 import useServerList, { useClampPage } from "controls/Tables/useServerList";
 import TableAccordion from "controls/Accordions/TableAccordion";
 import TransporterFormDialog from 'layouts/manageadmin/components/transporters/TransporterDialog';
@@ -80,6 +81,7 @@ function ManageTransporters() {
         setOpen={setOpen}
         handleAddClick={handleAddClick}
         setExpanded={setExpanded}>
+        {expanded && <UnitImport />}
         <ServerSearch value={searchDraft} onChange={setSearchDraft} />
         <FormControlLabel
           control={<Switch checked={showRetired} onChange={(e) => { setShowRetired(e.target.checked); setPage(0); }} />}

@@ -67,6 +67,7 @@ interface OSMGeofenceEditorProps {
     selectedPolygon?: string | null;
     handleSelected: (value: string | null) => void;
     setOpen: (open: boolean) => void;
+    onCircleDrawn?: (center: { lat: number; lng: number }, radiusMeters: number) => void;
     setIsEditing: (editing: boolean) => void;
     addRef?: RefObject<AddGeofenceHandler | null>;
     addCircleRef?: RefObject<AddCircleGeofenceHandler | null>;
@@ -86,6 +87,7 @@ const OSMGeofenceEditor = ({
     selectedPolygon,
     handleSelected,
     setOpen,
+    onCircleDrawn,
     setIsEditing,
     addRef,
     addCircleRef,
@@ -134,6 +136,7 @@ const OSMGeofenceEditor = ({
       map.on("editable:drawing:commit", (e) => {
         const { layer } = e as L.LeafletEvent & { layer: L.Polygon | L.Circle };
         drawingLayerRef.current = layer;
+        if (layer instanceof L.Circle) onCircleDrawn?.(layer.getLatLng(), layer.getRadius());
         setOpen(true);
       });
     }

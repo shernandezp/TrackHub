@@ -30,6 +30,7 @@ import type {
 import {
   GetStaffMembersByAccountDocument,
   GetStaffLookupDocument,
+  GetAssignableStaffDocument,
   GetStaffOptionsDocument,
   CreateStaffMemberDocument,
   UpdateStaffMemberDocument,
@@ -290,4 +291,10 @@ export async function getStaffOptions(params: ListParams = {}, options?: Request
     take: params.take ?? null,
   }, options);
   return data.staffOptions;
+}
+
+// Exactly the staff the trip write accepts for the unit, the one on it now first.
+export async function getAssignableStaff(transporterId: string, options?: RequestOptions): Promise<StaffLookup[]> {
+  const data = await executeGraphQL('manager', GetAssignableStaffDocument, { transporterId }, options);
+  return data.assignableStaff;
 }

@@ -8,6 +8,7 @@ using Npgsql;
 using TrackHub.Manager.Domain.Constants;
 using TrackHub.Manager.Infrastructure;
 using TrackHub.Manager.Infrastructure.Configurations;
+using TrackHub.Manager.Infrastructure.ManagerDB.Readers;
 using TrackHub.Manager.Infrastructure.ManagerDB.Writers;
 
 namespace Infrastructure.UnitTests;
@@ -72,6 +73,24 @@ public class StaffAssignmentOverlapConstraintTests
         await AddAsync(start, null, StaffAssignmentStatuses.Cancelled);
 
         await AddAsync(start.AddDays(1), null, StaffAssignmentStatuses.Active);
+    }
+
+    [Test]
+    public async Task The_history_names_who_created_an_assignment()
+    {
+        var userId = Guid.NewGuid();
+        await using var context = NewContext();
+        context.Users.Add(new User(userId, "alice", true, _accountId));
+        var start = DateTimeOffset.UtcNow;
+        string[] creators = [$"User:{userId}", $"Staff:{_staffId}", $"User:{Guid.NewGuid()}"];
+        context.StaffTransporterAssignments.AddRange(creators.Select((creator, i) => new StaffTransporterAssignment(
+            _accountId, _staffId, _transporterId, start.AddDays(-i), start.AddDays(-i).AddHours(1), StaffAssignmentTypes.Regular, StaffAssignmentStatuses.Ended, creator)));
+        await context.SaveChangesAsync();
+
+        var page = await new StaffAssignmentReader(context, Principal()).GetStaffAssignmentHistoryAsync(
+            _accountId, null, null, null, null, 0, 50, CancellationToken.None);
+
+        Assert.That(page.Items.Select(a => a.CreatedByName), Is.EqualTo(new[] { "alice", "Ana", null }));
     }
 
     [Test]

@@ -81,6 +81,12 @@ function ManageOperators() {
   const { columns, rows } = data;
 
   const handleSubmit = async () => {
+    // Same range as the server validator, shown on the field
+    const syncInterval = Number(operatorValues.syncIntervalMinutes ?? 30);
+    if (syncInterval < 15 || syncInterval > 1440) {
+      setOperatorErrors({ syncIntervalMinutes: t('validation.range', { min: 15, max: 1440 }) });
+      return;
+    }
     if (validateOperator(['name', 'protocolTypeId'])) {
       onSave(operatorValues);
     }

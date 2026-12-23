@@ -16,6 +16,7 @@
 using System.Runtime.CompilerServices;
 using Ardalis.GuardClauses;
 using Common.Application.Attributes;
+using Common.Application.Interfaces;
 using Common.Domain.Constants;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
@@ -40,7 +41,7 @@ public readonly record struct GetPositionsByUserQuery(long? GroupId = null, Guid
 public class GetPositionsByUserQueryHandler(
         IConfiguration configuration,
         Application.Gating.IAccountModeResolver modeResolver,
-        IOperatorReader operatorReader,
+        ICurrentPrincipal principal,
         IOperatorSystemReader operatorSystemReader,
         IPositionRegistry positionRegistry,
         IDeviceTransporterReader deviceReader,
@@ -53,26 +54,18 @@ public class GetPositionsByUserQueryHandler(
 
     public async Task<IEnumerable<PositionVm>> Handle(GetPositionsByUserQuery request, CancellationToken cancellationToken)
     {
-        // Visibility is resolved under the caller's identity (Manager applies their account and group
-        // scope). Those rows carry no credential, so the operators the caller may see are then matched
-        // against a service-identity read of the same accounts, which does carry credentials — needed
-        // whenever an account falls on the on-demand branch below and the provider must be contacted.
-        var visibleOperators = (await operatorReader.GetOperatorsAsync(cancellationToken))
-            .Where(o => request.OperatorId is not { } operatorId || o.OperatorId == operatorId)
-            .ToList();
-        if (visibleOperators.Count == 0)
+        // The operators are the caller's account's, read under the service identity (with
+        // credentials, for the on-demand branch), so Positions.Read alone reaches the map,
+        // without Operators.Read. Positions are narrowed to the caller's visible transporters below,
+        // under the caller's own identity.
+        if (principal.AccountId is not { } callerAccountId)
         {
             return [];
         }
 
-        var visibleIds = visibleOperators.Select(o => o.OperatorId).ToHashSet();
-        var operators = new List<OperatorVm>(visibleOperators.Count);
-        foreach (var accountId in visibleOperators.Select(o => o.AccountId).Where(id => id != Guid.Empty).Distinct())
-        {
-            var withCredentials = await operatorSystemReader.GetOperatorsByAccountsAsync(accountId, cancellationToken);
-            operators.AddRange(withCredentials.Where(o => visibleIds.Contains(o.OperatorId)));
-        }
-
+        var operators = (await operatorSystemReader.GetOperatorsByAccountsAsync(callerAccountId, cancellationToken))
+            .Where(o => request.OperatorId is not { } operatorId || o.OperatorId == operatorId)
+            .ToList();
         if (operators.Count == 0)
         {
             return [];

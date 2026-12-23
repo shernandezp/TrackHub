@@ -189,6 +189,7 @@ test.describe('system admin', () => {
       firstName: 'E2E',
       lastName: 'Integration',
     });
+    await users.form.select('roleId', t('roles.user'));
     await users.form.root.locator('input[name="integrationUser"]').check();
     await users.form.saveAndClose();
     await expect(await users.section.findRow(email)).toBeVisible();

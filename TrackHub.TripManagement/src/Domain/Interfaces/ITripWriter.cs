@@ -20,6 +20,9 @@ public interface ITripWriter
 {
     Task<TripVm> CreateTripAsync(TripDto trip, Guid accountId, CancellationToken cancellationToken);
 
+    /// <summary>Saves the trip under the next free code that starts with <paramref name="codeHead"/>.</summary>
+    Task<TripVm> CreateTripWithAssignedCodeAsync(TripDto trip, Guid accountId, string codeHead, CancellationToken cancellationToken);
+
     Task UpdateTripAsync(Guid tripId, TripDto trip, Guid accountId, DateTimeOffset? expectedLastModified, CancellationToken cancellationToken);
 
     /// <summary>

@@ -19,6 +19,7 @@ import { useTranslation } from 'react-i18next';
 import Grid from '@mui/material/Grid';
 import FormDialog from 'controls/Dialogs/FormDialog';
 import CustomTextField from 'controls/Dialogs/CustomTextField';
+import CurrencyField from 'controls/Dialogs/CurrencyField';
 import CustomSelect from 'controls/Dialogs/CustomSelect';
 import ArgonTypography from 'components/ArgonTypography';
 import ArgonBox from 'components/ArgonBox';
@@ -96,18 +97,7 @@ function TollTariffDialog({
             />
           </Grid>
           <Grid size={{ xs: 12, sm: 4 }}>
-            <CustomTextField
-              margin="dense"
-              name="currency"
-              id="currency"
-              label={t('tolls.currency')}
-              type="text"
-              value={values.currency || ''}
-              onChange={handleChange}
-              errorMsg={errors.currency}
-              required
-              slotProps={{ htmlInput: { maxLength: 3 } }}
-            />
+            <CurrencyField id="currency" label={t('tolls.currency')} required value={values.currency} onChange={handleChange} errorMsg={errors.currency} />
           </Grid>
           <Grid size={{ xs: 12, sm: 6 }}>
             <CustomTextField

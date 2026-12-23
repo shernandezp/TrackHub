@@ -25,6 +25,7 @@
     <Project Path="TrackHub.Geofencing/src/Infrastructure/ManagerDB/ManagerDB.csproj" />
     <Project Path="TrackHub.Geofencing/src/Web/Web.csproj" />
     <Project Path="TrackHub.Geofencing/tests/Application.UnitTests/Application.UnitTests.csproj" />
+    <Project Path="TrackHub.Geofencing/tests/Infrastructure.UnitTests/Infrastructure.UnitTests.csproj" />
     <Project Path="TrackHub.Geofencing/tests/Web.UnitTests/Web.UnitTests.csproj" />
   </Folder>
   <Folder Name="/TrackHub.IntegrationTests/">

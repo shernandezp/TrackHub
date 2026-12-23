@@ -73,9 +73,9 @@ Un viaje solo puede seguir las rutas anteriores: no se le ofrecerá un botón pa
 
 Haga clic en **Nuevo viaje** y complete el diálogo:
 
-- **Código del viaje** (obligatorio) — su propia referencia. Debe ser único dentro de la cuenta; repetir un código se rechaza.
+- **Código del viaje** — déjelo vacío y TrackHub asigna el siguiente del día (por ejemplo `VJ-261222-001`; el prefijo es una configuración de la cuenta). Si escribe el suyo, debe ser único dentro de la cuenta.
 - **Cliente** — se muestra al cliente en la página de seguimiento.
-- **Unidad** (obligatorio) y **Personal** — el vehículo que hace el trabajo y quién lo conduce.
+- **Unidad** (obligatorio) y **Personal** — el vehículo que hace el trabajo y quién lo conduce. Elija primero la unidad: **Personal** ofrece solo a quienes están asignados a ella y deja seleccionado a quien la tiene ahora.
 - **Inicio planeado** (obligatorio) y **Fin planeado**.
 
 ![Diálogo Nuevo viaje con la sección Ruta](assets/es/trip-create.png)
@@ -278,7 +278,7 @@ Presione **Compartir** para crear un enlace de solo lectura que su cliente puede
 
 Todas las casillas empiezan **desmarcadas salvo las que son deliberadamente seguras**, y la **ruta planeada** en particular empieza apagada. Dejarla apagada no es un olvido: el cliente recibe la línea de tiempo de paradas y, si la compartió, el marcador en vivo, sin ninguna línea de ruta dibujada. Márquela cuando realmente quiera que el cliente vea el trayecto previsto. El diálogo le indica cuál de las dos cosas producirá el enlace antes de guardar.
 
-Cópielo de inmediato: el token que contiene se muestra al crearlo y nunca se puede volver a obtener. Si lo pierde, revoque el enlace y cree uno nuevo.
+Envíelo desde ahí mismo con **Copiar enlace**, **Enviar por WhatsApp** o **Enviar por correo**: el token que contiene se muestra al crearlo y nunca se puede volver a obtener. Si lo pierde, revoque el enlace y cree uno nuevo.
 
 Todo lo que no marque nunca se le envía al cliente. Los costos, los peajes, las notas internas, los datos de contacto del personal, los archivos de documentos y el historial de posiciones **nunca** se comparten, marque lo que marque. La posición en vivo solo es visible mientras el viaje está efectivamente en curso.
 

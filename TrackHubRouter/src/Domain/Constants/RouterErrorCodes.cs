@@ -21,4 +21,5 @@ public static class RouterErrorCodes
     public const string OperatorDisabled = "OPERATOR_DISABLED";
     public const string ProviderCapabilityNotSupported = "PROVIDER_CAPABILITY_NOT_SUPPORTED";
     public const string GeocoderUnavailable = "GEOCODER_UNAVAILABLE";
+    public const string ProviderHostNotAllowed = "PROVIDER_HOST_NOT_ALLOWED";
 }

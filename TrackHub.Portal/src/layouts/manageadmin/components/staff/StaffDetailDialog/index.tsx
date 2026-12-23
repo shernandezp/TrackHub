@@ -41,7 +41,7 @@ function StaffDetailDialog({ accountId, staff, onClose }: StaffDetailDialogProps
   return (
     <Dialog open={staff !== null} onClose={onClose} fullWidth maxWidth="md">
       <DialogTitle>
-        <ArgonTypography variant="h5">{staff?.name}</ArgonTypography>
+        <ArgonTypography variant="h5" component="span" display="block">{staff?.name}</ArgonTypography>
         <ArgonTypography variant="caption" color="text">
           {[staff?.documentNumber, staff?.phone].filter(Boolean).join(' · ')}
         </ArgonTypography>

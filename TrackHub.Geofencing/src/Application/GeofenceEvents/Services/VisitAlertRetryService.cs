@@ -42,7 +42,7 @@ public class VisitAlertRetryService(
                 {
                     if (visit.AlertOnEntry)
                     {
-                        await alertEmitter.EmitGeofenceEnteredAsync(ToAlertDto(visit, dwellSeconds: null), cancellationToken);
+                        await alertEmitter.EmitGeofenceEnteredAsync(ToAlertDto(visit, dwellSeconds: null, visit.EventDateTime), cancellationToken);
                         emitted++;
                     }
 
@@ -53,7 +53,7 @@ public class VisitAlertRetryService(
                 {
                     if (visit.AlertOnExit)
                     {
-                        await alertEmitter.EmitGeofenceExitedAsync(ToAlertDto(visit, (long)(departure - visit.EventDateTime).TotalSeconds), cancellationToken);
+                        await alertEmitter.EmitGeofenceExitedAsync(ToAlertDto(visit, (long)(departure - visit.EventDateTime).TotalSeconds, departure), cancellationToken);
                         emitted++;
                     }
 
@@ -70,7 +70,7 @@ public class VisitAlertRetryService(
         return emitted;
     }
 
-    private static GeofenceAlertDto ToAlertDto(PendingVisitAlertVm visit, long? dwellSeconds)
+    private static GeofenceAlertDto ToAlertDto(PendingVisitAlertVm visit, long? dwellSeconds, DateTimeOffset occurredAt)
         => new(visit.GeofenceEventId,
             visit.AccountId,
             visit.TransporterId,
@@ -81,5 +81,6 @@ public class VisitAlertRetryService(
             visit.DepartureTimestamp,
             dwellSeconds,
             visit.Latitude,
-            visit.Longitude);
+            visit.Longitude,
+            occurredAt);
 }

@@ -50,6 +50,7 @@ public static class DependencyInjection
         services.AddScoped<IStaffIdentityWriter, StaffIdentityWriter>();
         services.AddScoped<IOutboxReader, OutboxReader>();
         services.AddScoped<IOutboxWriter, OutboxWriter>();
+        services.AddSingleton<IOutboxSignal, NoOutboxSignal>(); // the web host replaces it with the dispatcher's trigger
         services.AddScoped<IPolicyReader, PolicyReader>();
         services.AddScoped<IResourceReader, ResourceReader>();
         services.AddScoped<IResourceActionPolicyWriter, ResourceActionPolicyWriter>();

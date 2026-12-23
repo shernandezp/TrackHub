@@ -44,7 +44,7 @@ Junto al resumen hay una fila de filtros que acotan **lo que muestra el mapa**. 
 
 - **Grupo** — muestra solo las unidades de un grupo elegido (*Todos los grupos* de forma predeterminada).
 - **Tipo de Unidad** — muestra solo un tipo de unidad, por ejemplo Camión o Automóvil (*Todos los tipos* de forma predeterminada).
-- **Operador** — muestra solo las unidades atendidas por un operador GPS elegido (*Todos los operadores* de forma predeterminada).
+- **Conexión GPS** — muestra solo las unidades atendidas por una conexión GPS elegida (*Todas las conexiones GPS* de forma predeterminada).
 - **Estado** — *Todos los estados*, **En Movimiento**, **Detenida** o **Sin Conexión**.
 
 Los chips de capas — **Geocercas** (cuando el geocercado está activado), **Puntos de Interés**, **Seguir** y **Recorrido** — se ubican sobre el propio mapa, en su esquina superior izquierda (explicados en [Capas del mapa](#capas-del-mapa) y [Modo Seguir](#modo-seguir)).
@@ -116,7 +116,7 @@ Haga clic en una fila para seleccionar esa unidad, resaltarla y centrar el mapa 
 
 El mapa muestra **unidades**, no dispositivos. Un dispositivo GPS solo aparece cuando se cumplen dos condiciones, y si falta una el resultado se parece exactamente a una falla de conexión aunque el proveedor esté funcionando con normalidad:
 
-1. **El dispositivo está vinculado a una unidad.** Sincronizar un operador llena la lista de dispositivos, pero un dispositivo por sí solo no tiene nada que dibujar. Vincúlelo en la página de [Integración GPS](topic:gps-integration).
+1. **El dispositivo está vinculado a una unidad.** Sincronizar una conexión GPS llena la lista de dispositivos, pero un dispositivo por sí solo no tiene nada que dibujar. Vincúlelo en la página de [Integración GPS](topic:gps-integration).
 2. **La unidad pertenece a uno de sus grupos.** Usted solo ve las unidades de los grupos a los que pertenece. Una unidad sin grupo, o en un grupo del que usted no es miembro, le resulta invisible por muy bien que funcione su dispositivo: un administrador la ve y usted no.
 
 Revíselo en ese orden. Si la lista de dispositivos tiene datos pero el mapa está vacío, casi siempre es el vínculo o el grupo, y no el proveedor GPS. Un Gerente puede corregir ambos: vincule el dispositivo en Integración GPS y luego coloque la unidad en el grupo correcto desde [Administración de la cuenta](topic:units-devices).

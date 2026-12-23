@@ -28,5 +28,6 @@ public sealed class TransporterDetectionCursorConfiguration : IEntityTypeConfigu
         builder.Property(x => x.TransporterId).HasColumnName("transporterid");
         builder.Property(x => x.AccountId).HasColumnName("accountid");
         builder.Property(x => x.LastFixAt).HasColumnName("lastfixat");
+        builder.Property(x => x.LastFixProcessedAt).HasColumnName("lastfixprocessedat");
     }
 }
