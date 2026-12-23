@@ -40,6 +40,15 @@ public static class RoutingApiDependencyInjection
             OpenRouteServiceRoutingProvider.HttpClientName,
             client => client.Timeout = TimeSpan.FromSeconds(timeoutSeconds));
 
+        // Provider selects the router; Local runs on the road data in the platform's own database
+        if (string.Equals(section["Provider"], RoutePlanProviders.Local, StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddScoped<LocalRoutingProvider>();
+            services.AddScoped<IRoutingProvider>(provider => provider.GetRequiredService<LocalRoutingProvider>());
+            services.AddScoped<IRouteMatrixProvider>(provider => provider.GetRequiredService<LocalRoutingProvider>());
+            return services;
+        }
+
         services.AddScoped<IRoutingProvider, OpenRouteServiceRoutingProvider>();
 
         return services;

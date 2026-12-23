@@ -60,9 +60,8 @@ public sealed class OpenRouteServiceRoutingProvider(
     private static int _interactiveQueued;
     private static readonly TimeSpan InteractiveYieldInterval = TimeSpan.FromMilliseconds(50);
 
-    private static readonly Lock BudgetLock = new();
-    private static DateTimeOffset _budgetWindowStartedAt = DateTimeOffset.MinValue;
-    private static int _budgetUsed;
+    // The rolling window is shared with the other routing provider
+    private static readonly RollingRequestBudget BackgroundBudget = new();
 
     private enum RequestLane
     {
@@ -75,7 +74,7 @@ public sealed class OpenRouteServiceRoutingProvider(
     public bool IsConfigured
         => !string.IsNullOrWhiteSpace(options.Value.BaseUrl) && !string.IsNullOrWhiteSpace(options.Value.ApiKey);
 
-    public async Task<RouteResultVm> GetRouteAsync(IReadOnlyCollection<CoordinateVm> waypoints, CancellationToken cancellationToken)
+    public async Task<RouteResultVm> GetRouteAsync(IReadOnlyCollection<CoordinateVm> waypoints, string profile, CancellationToken cancellationToken)
     {
         var routing = EnsureConfigured();
 
@@ -103,7 +102,7 @@ public sealed class OpenRouteServiceRoutingProvider(
         return new RouteResultVm(geometry, distance, duration, legs);
     }
 
-    public async Task<RouteSummaryVm> GetSummaryAsync(CoordinateVm from, CoordinateVm to, CancellationToken cancellationToken)
+    public async Task<RouteSummaryVm> GetSummaryAsync(CoordinateVm from, double? heading, CoordinateVm to, string profile, CancellationToken cancellationToken)
     {
         var routing = EnsureConfigured();
 
@@ -357,28 +356,7 @@ public sealed class OpenRouteServiceRoutingProvider(
     // and a window that resets on its own also covers overlapping cycles, which is the state this budget
     // exists to survive.
     private static bool TryConsumeBackgroundBudget(RoutingOptions routing)
-    {
-        var window = TimeSpan.FromSeconds(Math.Max(1, routing.BackgroundWindowSeconds));
-        var budget = Math.Max(1, routing.BackgroundRequestsPerWindow);
-
-        lock (BudgetLock)
-        {
-            var now = DateTimeOffset.UtcNow;
-            if (now - _budgetWindowStartedAt >= window)
-            {
-                _budgetWindowStartedAt = now;
-                _budgetUsed = 0;
-            }
-
-            if (_budgetUsed >= budget)
-            {
-                return false;
-            }
-
-            _budgetUsed++;
-            return true;
-        }
-    }
+        => BackgroundBudget.TryConsume(routing.BackgroundRequestsPerWindow, routing.BackgroundWindowSeconds);
 
     // The vendor rate limit is one limit for the whole deployment, so both lanes share this clock.
     private static async Task PaceAsync(int requestsPerSecond, CancellationToken cancellationToken)

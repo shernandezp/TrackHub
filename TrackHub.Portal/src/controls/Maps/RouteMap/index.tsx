@@ -14,6 +14,8 @@
 *  limitations under the License.
 */
 
+import { useTranslation } from 'react-i18next';
+import ArgonTypography from 'components/ArgonTypography';
 import OSMRouteMap from 'controls/Maps/OSM/OSMRouteMap';
 import GoogleRouteMap from 'controls/Maps/Google/GoogleRouteMap';
 import { MAP_PROVIDERS } from 'controls/Maps/core/MapProviderContext';
@@ -27,7 +29,19 @@ export interface RouteMapDispatcherProps extends RouteMapProps {
 }
 
 /** Consumers render this, never a host directly: the provider choice is account configuration. */
-const RouteMap = ({ mapType = MAP_PROVIDERS.OSM, ...props }: RouteMapDispatcherProps) =>
-  mapType === MAP_PROVIDERS.GOOGLE ? <GoogleRouteMap {...props} /> : <OSMRouteMap {...props} />;
+// A drawn planned route carries the attribution its road data requires, on either map provider
+const RouteMap = ({ mapType = MAP_PROVIDERS.OSM, ...props }: RouteMapDispatcherProps) => {
+  const { t } = useTranslation();
+  return (
+    <>
+      {mapType === MAP_PROVIDERS.GOOGLE ? <GoogleRouteMap {...props} /> : <OSMRouteMap {...props} />}
+      {(props.route?.length ?? 0) > 1 && (
+        <ArgonTypography variant="caption" color="secondary" display="block" data-testid="route-attribution">
+          {t('trips.routePlan.attribution')}
+        </ArgonTypography>
+      )}
+    </>
+  );
+};
 
 export default RouteMap;

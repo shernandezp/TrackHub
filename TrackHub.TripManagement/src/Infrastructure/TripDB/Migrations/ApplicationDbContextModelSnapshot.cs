@@ -17,7 +17,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261210034256_TollTariffNoOverlap";
+    public override string LastMigrationId => "20261223232814_Tmp";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -559,6 +559,42 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("route_plans", "trip");
             });
 
+        modelBuilder.Entity("TrackHub.TripManagement.Infrastructure.TripDB.Entities.RoutePlanLeg", b =>
+            {
+                b.Property<Guid>("RoutePlanId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("routeplanid");
+
+                b.Property<int>("LegIndex")
+                    .HasColumnType("integer")
+                    .HasColumnName("legindex");
+
+                b.Property<Guid>("AccountId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("accountid");
+
+                b.Property<double>("DistanceMeters")
+                    .HasColumnType("double precision")
+                    .HasColumnName("distancemeters");
+
+                b.Property<int>("DurationSeconds")
+                    .HasColumnType("integer")
+                    .HasColumnName("durationseconds");
+
+                b.Property<Guid>("TripStopId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tripstopid");
+
+                b.HasKey("RoutePlanId", "LegIndex");
+
+                b.HasIndex("TripStopId");
+
+                b.HasIndex("RoutePlanId", "TripStopId")
+                    .HasDatabaseName("ix_route_plan_legs_routeplanid_tripstopid");
+
+                b.ToTable("route_plan_legs", "trip");
+            });
+
         modelBuilder.Entity("TrackHub.TripManagement.Infrastructure.TripDB.Entities.StaffMember", b =>
             {
                 b.Property<Guid>("StaffId")
@@ -938,6 +974,10 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(80)
                     .HasColumnType("character varying(80)")
                     .HasColumnName("externalreference");
+
+                b.Property<double?>("LastHeading")
+                    .HasColumnType("double precision")
+                    .HasColumnName("lastheading");
 
                 b.Property<DateTimeOffset>("LastModified")
                     .HasColumnType("timestamp with time zone");
@@ -1555,6 +1595,21 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("Trip");
+            });
+
+        modelBuilder.Entity("TrackHub.TripManagement.Infrastructure.TripDB.Entities.RoutePlanLeg", b =>
+            {
+                b.HasOne("TrackHub.TripManagement.Infrastructure.TripDB.Entities.RoutePlan", null)
+                    .WithMany()
+                    .HasForeignKey("RoutePlanId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("TrackHub.TripManagement.Infrastructure.TripDB.Entities.TripStop", null)
+                    .WithMany()
+                    .HasForeignKey("TripStopId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("TrackHub.TripManagement.Infrastructure.TripDB.Entities.TollTariff", b =>

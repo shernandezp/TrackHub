@@ -144,6 +144,8 @@ Each stop also takes:
 
 Drag a stop up or down in the list, or use the up and down arrows on the row. The new order is saved immediately and the stop numbers on the map follow it. Re-plan the route afterwards so the driving line matches the new order.
 
+Where the platform plans routes with its own built-in router, **Suggest order** proposes the order of the pending stops with the least driving time and shows it beside the current one. Nothing changes until you press **Apply**, which reorders the stops and plans the route again. The suggestion only shortens driving time: it does not look at planned arrival windows, and it says so when a stop has one.
+
 ## Planning the route
 
 Set the **corridor width** and press **Plan route**. TrackHub asks the routing service for the driving line through your stops and gets back:

@@ -36,6 +36,8 @@ import type { TollStationFormValues } from './TollStationDialog';
 import TollTariffDialog from './TollTariffDialog';
 import type { TollTariffFormValues } from './TollTariffDialog';
 import TollImportDialog from './TollImportDialog';
+// Stations from the road data
+import TollMapImportButton from './TollMapImportButton';
 import {
   useTollVehicleClasses,
   useTollStations,
@@ -442,6 +444,8 @@ function ManageTollCatalog() {
                 {t('tolls.catalog.stations')}
               </ArgonTypography>
               <ArgonBox display="flex" gap={1}>
+                {/* Stations from the road data */}
+                <TollMapImportButton />
                 <ArgonButton
                   variant="outlined"
                   color="secondary"

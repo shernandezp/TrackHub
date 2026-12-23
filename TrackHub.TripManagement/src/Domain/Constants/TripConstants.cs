@@ -187,8 +187,10 @@ public static class RoutePlanProviders
 {
     public const string OpenRouteService = nameof(OpenRouteService);
     public const string Manual = nameof(Manual);
+    // The router that runs on the road data in the platform's own database
+    public const string Local = nameof(Local);
 
-    public static readonly IReadOnlyCollection<string> All = [OpenRouteService, Manual];
+    public static readonly IReadOnlyCollection<string> All = [OpenRouteService, Manual, Local];
 
     public static bool IsValid(string? value) => value != null && All.Contains(value);
 }
@@ -202,8 +204,10 @@ public static class EtaSources
     public const string Ors = nameof(Ors);
     public const string Planned = nameof(Planned);
     public const string Unavailable = nameof(Unavailable);
+    // Computed by the Local routing provider, from the stored route or a routing call
+    public const string Route = nameof(Route);
 
-    public static readonly IReadOnlyCollection<string> All = [Ors, Planned, Unavailable];
+    public static readonly IReadOnlyCollection<string> All = [Ors, Planned, Unavailable, Route];
 
     public static bool IsValid(string? value) => value != null && All.Contains(value);
 }
@@ -366,6 +370,8 @@ public static class TripErrorCodes
     public const string StaffNotAssignable = "TRIP_STAFF_NOT_ASSIGNABLE";
     public const string RoutingNotConfigured = "ROUTING_NOT_CONFIGURED";
     public const string RoutingUnavailable = "ROUTING_UNAVAILABLE";
+    // A stop order was asked of a deployment whose routing provider cannot compute one
+    public const string StopOrderUnavailable = "STOP_ORDER_UNAVAILABLE";
 
     /// <summary>
     /// The provider answered, but the geometry it returned cannot produce a usable route line or

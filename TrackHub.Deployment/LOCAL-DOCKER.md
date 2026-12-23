@@ -43,6 +43,11 @@ building a parallel one.
 `host all all 172.16.0.0/12` rule in `pg_hba.conf`. Create the `TrackHub` and `TrackHubSecurity`
 databases and the `postgis` and `btree_gist` extensions in `TrackHub` ([QUICKSTART.md step 3](QUICKSTART.md#3-prepare-the-databases)).
 
+**Route planning** runs on the built-in router: `.env.local` sets `ROUTING_PROVIDER=Local` and
+`ROAD_REGIONS=south-america/colombia`, so `db-init` loads Colombia's roads into `TrackHub` the first time
+(about 12 minutes). It needs the `pgrouting` extension in `TrackHub` as well. Leave `ROADS_MEMORY_LIMIT` at
+its `1GB` default: the Docker VM shares its memory with the whole stack, and a larger build freezes it.
+
 **The OpenIddict signing certificate** is expected at `C:\Certificates\certificate.pfx`, password
 `openiddict` — the same file the committed `appsettings.json` files use, so tokens minted in Docker
 validate in a host-run service and vice versa. Create one with the snippet in the

@@ -415,6 +415,7 @@ EOF
 # AppSettings:Routing is the OpenRouteService config: an empty ApiKey degrades route
 # planning to RoutePlan.Failed + ROUTING_NOT_CONFIGURED (trips stay usable, no route
 # is produced). Point ORS_BASE_URL at a self-hosted instance to avoid the public quota.
+# With ROUTING_PROVIDER=Local the built-in router plans the routes and no key is needed.
 # InteractiveTimeoutSeconds / BackgroundRequestsPerWindow / BackgroundWindowSeconds bound the
 # shared request budget: an interactive caller waits at most that long for a slot, while
 # background ETA refreshes are additionally capped per rolling window.

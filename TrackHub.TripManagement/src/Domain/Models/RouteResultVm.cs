@@ -20,7 +20,11 @@ public readonly record struct RouteResultVm(
     IReadOnlyCollection<CoordinateVm> Geometry,
     double DistanceMeters,
     int DurationSeconds,
-    IReadOnlyCollection<RouteLegVm> Legs);
+    IReadOnlyCollection<RouteLegVm> Legs)
+{
+    // Each leg's path with the seconds elapsed along it, when the provider knows them
+    public IReadOnlyCollection<RouteLegPathVm> LegPaths { get; init; } = [];
+}
 
 public readonly record struct RouteLegVm(int Index, double DistanceMeters, int DurationSeconds);
 

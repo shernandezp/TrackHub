@@ -2,7 +2,7 @@
 
 Plans, dispatches and tracks trips: the zero-touch lifecycle (trips arm, start and complete from
 their origin and stop zones), ordered stops and deliveries, route plans and a deviation corridor
-from OpenRouteService, the toll catalog and estimates, proof of delivery, and public tracking links.
+from the built-in router or OpenRouteService, the toll catalog and estimates, proof of delivery, and public tracking links.
 It owns the `trip` schema of the `TrackHub` database; its tenant surface is gated by the
 `trip-management` account feature.
 
@@ -24,9 +24,11 @@ dotnet run --project src/Web          # https://localhost:5006/graphql
 
 Settings in `src/Web/appsettings.json`: `ConnectionStrings:DefaultConnection` (the `TrackHub`
 database), `AppSettings:GraphQLManagerService`, `AppSettings:GraphQLTelemetryService`, and
-`AppSettings:Routing` — provider, base URL, `ApiKey` and profile. Get a free key at
-<https://openrouteservice.org/dev/#/signup> or point `BaseUrl` at a self-hosted instance; without
-one every route plan fails with `ROUTING_NOT_CONFIGURED` while trips keep working.
+`AppSettings:Routing` — provider, base URL, `ApiKey` and profile. Provider `Local` routes on the road
+data in the `TrackHub` database (it needs the `pgrouting` extension and the road import of
+`TrackHub.Deployment`) and needs no key. For `OpenRouteService` get a free key at
+<https://openrouteservice.org/dev/#/signup> or point `BaseUrl` at a self-hosted instance. Without road
+data or a key every route plan fails with `ROUTING_NOT_CONFIGURED` while trips keep working.
 
 ## Gotchas
 
@@ -50,7 +52,7 @@ one every route plan fails with `ROUTING_NOT_CONFIGURED` while trips keep workin
   all false by default.
 - **Toll estimates are never silently understated.** A station with no tariff for the trip's class
   marks the estimate `PartialNoTariff`; an empty catalog gives a null estimate, not zero.
-- **An OpenRouteService failure leaves the route plan `Failed`**; it never blocks a trip command.
+- **A routing failure leaves the route plan `Failed`**; it never blocks a trip command.
 - `trip-eta-refresh` and `trip-schedule-reminder` record a job run only when they did work, so an
   old timestamp is the healthy steady state.
 - After changing the GraphQL surface, run `dotnet test ../TrackHub.IntegrationTests` and then the

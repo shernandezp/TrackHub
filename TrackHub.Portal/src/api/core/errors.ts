@@ -83,6 +83,8 @@ export const ERROR_CODE_I18N: Record<string, string> = {
   ROUTING_NOT_CONFIGURED: 'errors.routingNotConfigured',
   ROUTING_UNAVAILABLE: 'errors.routingUnavailable',
   ROUTING_INVALID_GEOMETRY: 'errors.routingInvalidGeometry',
+  // A stop order was asked of a routing provider that cannot compute one
+  STOP_ORDER_UNAVAILABLE: 'errors.stopOrderUnavailable',
   TOLL_OVERLAPPING_TARIFF: 'errors.tollOverlappingTariff',
   TOLL_DUPLICATE_STATION: 'errors.tollDuplicateStation',
   TOLL_DUPLICATE_VEHICLE_CLASS: 'errors.tollDuplicateVehicleClass',

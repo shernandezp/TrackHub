@@ -80,7 +80,7 @@ public class OpenRouteServiceRoutingProviderTests
         var stub = StubHandler.Returning(Ok(GeoJsonBody));
         var provider = Provider(stub);
 
-        var route = await provider.GetRouteAsync(TwoWaypoints, CancellationToken.None);
+        var route = await provider.GetRouteAsync(TwoWaypoints, RoutingProfiles.Truck, CancellationToken.None);
 
         var geometry = route.Geometry.ToList();
         Assert.Multiple(() =>
@@ -101,7 +101,7 @@ public class OpenRouteServiceRoutingProviderTests
     {
         var provider = Provider(StubHandler.Returning(Ok(GeoJsonBody)));
 
-        var route = await provider.GetRouteAsync(TwoWaypoints, CancellationToken.None);
+        var route = await provider.GetRouteAsync(TwoWaypoints, RoutingProfiles.Truck, CancellationToken.None);
 
         Assert.Multiple(() =>
         {
@@ -117,7 +117,7 @@ public class OpenRouteServiceRoutingProviderTests
     {
         var provider = Provider(StubHandler.Returning(Ok(GeoJsonBody)));
 
-        var route = await provider.GetRouteAsync(TwoWaypoints, CancellationToken.None);
+        var route = await provider.GetRouteAsync(TwoWaypoints, RoutingProfiles.Truck, CancellationToken.None);
 
         var legs = route.Legs.ToList();
         Assert.Multiple(() =>
@@ -140,7 +140,7 @@ public class OpenRouteServiceRoutingProviderTests
         var stub = StubHandler.Returning(Ok(GeoJsonBody));
         var provider = Provider(stub);
 
-        await provider.GetRouteAsync(TwoWaypoints, CancellationToken.None);
+        await provider.GetRouteAsync(TwoWaypoints, RoutingProfiles.Truck, CancellationToken.None);
 
         using var sent = JsonDocument.Parse(stub.LastRequestBody!);
         var first = sent.RootElement.GetProperty("coordinates")[0];
@@ -158,7 +158,7 @@ public class OpenRouteServiceRoutingProviderTests
         var provider = Provider(stub);
 
         var summary = await provider.GetSummaryAsync(
-            new CoordinateVm(4.60971, -74.08175), new CoordinateVm(4.7, -74.1), CancellationToken.None);
+            new CoordinateVm(4.60971, -74.08175), null, new CoordinateVm(4.7, -74.1), RoutingProfiles.Truck, CancellationToken.None);
 
         Assert.Multiple(() =>
         {
@@ -178,7 +178,7 @@ public class OpenRouteServiceRoutingProviderTests
         var provider = Provider(stub, apiKey: null);
 
         var ex = await Assert.ThrowsAsync<RoutingUnavailableException>(
-            () => provider.GetRouteAsync(TwoWaypoints, CancellationToken.None));
+            () => provider.GetRouteAsync(TwoWaypoints, RoutingProfiles.Truck, CancellationToken.None));
 
         Assert.Multiple(() =>
         {
@@ -210,6 +210,7 @@ public class OpenRouteServiceRoutingProviderTests
 
         var ex = await Assert.ThrowsAsync<RoutingUnavailableException>(() => provider.GetRouteAsync(
             [new CoordinateVm(4.6, -74.0), new CoordinateVm(4.7, -74.1), new CoordinateVm(4.8, -74.2)],
+            RoutingProfiles.Truck,
             CancellationToken.None));
 
         Assert.Multiple(() =>
@@ -226,7 +227,7 @@ public class OpenRouteServiceRoutingProviderTests
         var stub = StubHandler.Returning(Ok(GeoJsonBody));
         var provider = Provider(stub, maxWaypoints: 2);
 
-        await Assert.DoesNotThrowAsync(() => provider.GetRouteAsync(TwoWaypoints, CancellationToken.None));
+        await Assert.DoesNotThrowAsync(() => provider.GetRouteAsync(TwoWaypoints, RoutingProfiles.Truck, CancellationToken.None));
         Assert.That(stub.CallCount, Is.EqualTo(1));
     }
 
@@ -237,7 +238,7 @@ public class OpenRouteServiceRoutingProviderTests
         var provider = Provider(stub);
 
         var ex = await Assert.ThrowsAsync<RoutingUnavailableException>(
-            () => provider.GetRouteAsync([new CoordinateVm(4.6, -74.0)], CancellationToken.None));
+            () => provider.GetRouteAsync([new CoordinateVm(4.6, -74.0)], RoutingProfiles.Truck, CancellationToken.None));
 
         Assert.Multiple(() =>
         {
@@ -257,7 +258,7 @@ public class OpenRouteServiceRoutingProviderTests
         var provider = Provider(stub);
 
         var ex = await Assert.ThrowsAsync<RoutingUnavailableException>(
-            () => provider.GetRouteAsync(TwoWaypoints, CancellationToken.None));
+            () => provider.GetRouteAsync(TwoWaypoints, RoutingProfiles.Truck, CancellationToken.None));
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(TripErrorCodes.RoutingUnavailable));
     }
@@ -274,7 +275,7 @@ public class OpenRouteServiceRoutingProviderTests
         var provider = Provider(stub);
 
         var ex = await Assert.ThrowsAsync<RoutingUnavailableException>(
-            () => provider.GetRouteAsync(TwoWaypoints, CancellationToken.None));
+            () => provider.GetRouteAsync(TwoWaypoints, RoutingProfiles.Truck, CancellationToken.None));
 
         Assert.Multiple(() =>
         {
@@ -295,7 +296,7 @@ public class OpenRouteServiceRoutingProviderTests
             Ok(GeoJsonBody));
         var provider = Provider(stub);
 
-        var route = await provider.GetRouteAsync(TwoWaypoints, CancellationToken.None);
+        var route = await provider.GetRouteAsync(TwoWaypoints, RoutingProfiles.Truck, CancellationToken.None);
 
         Assert.Multiple(() =>
         {
@@ -314,7 +315,7 @@ public class OpenRouteServiceRoutingProviderTests
         var provider = Provider(stub);
 
         var ex = await Assert.ThrowsAsync<RoutingUnavailableException>(
-            () => provider.GetRouteAsync(TwoWaypoints, CancellationToken.None));
+            () => provider.GetRouteAsync(TwoWaypoints, RoutingProfiles.Truck, CancellationToken.None));
 
         Assert.Multiple(() =>
         {
@@ -332,7 +333,7 @@ public class OpenRouteServiceRoutingProviderTests
         var provider = Provider(stub);
 
         await Assert.ThrowsAsync<RoutingUnavailableException>(
-            () => provider.GetRouteAsync(TwoWaypoints, CancellationToken.None));
+            () => provider.GetRouteAsync(TwoWaypoints, RoutingProfiles.Truck, CancellationToken.None));
 
         Assert.That(stub.CallCount, Is.EqualTo(1));
     }
@@ -346,7 +347,7 @@ public class OpenRouteServiceRoutingProviderTests
         var provider = Provider(StubHandler.Returning(Ok("{\"features\": [{\"geometry\":")));
 
         var ex = await Assert.ThrowsAsync<RoutingUnavailableException>(
-            () => provider.GetRouteAsync(TwoWaypoints, CancellationToken.None));
+            () => provider.GetRouteAsync(TwoWaypoints, RoutingProfiles.Truck, CancellationToken.None));
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(TripErrorCodes.RoutingUnavailable));
     }
@@ -360,7 +361,7 @@ public class OpenRouteServiceRoutingProviderTests
         var provider = Provider(StubHandler.Returning(Ok("{\"type\":\"FeatureCollection\",\"features\":[]}")));
 
         var ex = await Assert.ThrowsAsync<RoutingUnavailableException>(
-            () => provider.GetRouteAsync(TwoWaypoints, CancellationToken.None));
+            () => provider.GetRouteAsync(TwoWaypoints, RoutingProfiles.Truck, CancellationToken.None));
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(TripErrorCodes.RoutingUnavailable));
     }
@@ -375,7 +376,7 @@ public class OpenRouteServiceRoutingProviderTests
             """)));
 
         var ex = await Assert.ThrowsAsync<RoutingUnavailableException>(
-            () => provider.GetRouteAsync(TwoWaypoints, CancellationToken.None));
+            () => provider.GetRouteAsync(TwoWaypoints, RoutingProfiles.Truck, CancellationToken.None));
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(TripErrorCodes.RoutingUnavailable));
     }
@@ -390,7 +391,7 @@ public class OpenRouteServiceRoutingProviderTests
             """)));
 
         var ex = await Assert.ThrowsAsync<RoutingUnavailableException>(
-            () => provider.GetRouteAsync(TwoWaypoints, CancellationToken.None));
+            () => provider.GetRouteAsync(TwoWaypoints, RoutingProfiles.Truck, CancellationToken.None));
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(TripErrorCodes.RoutingUnavailable));
     }
@@ -405,7 +406,7 @@ public class OpenRouteServiceRoutingProviderTests
              "properties":{"summary":{"distance":1200,"duration":300}}}]}
             """)));
 
-        var route = await provider.GetRouteAsync(TwoWaypoints, CancellationToken.None);
+        var route = await provider.GetRouteAsync(TwoWaypoints, RoutingProfiles.Truck, CancellationToken.None);
 
         Assert.Multiple(() =>
         {

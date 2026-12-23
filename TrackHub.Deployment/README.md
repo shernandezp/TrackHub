@@ -64,5 +64,5 @@ full checkout.
   never run `docker compose down -v`.
 - **Schedule `CALL ops.run_purge();`** — nothing else deletes aged rows.
 
-Requirements: Docker 24+, Compose v2.20+, PostgreSQL 18+ with PostGIS, a domain, and an
-OpenRouteService API key.
+Requirements: Docker 24+, Compose v2.20+, PostgreSQL 18+ with PostGIS, a domain, and for route
+planning either the `pgrouting` extension (built-in router) or an OpenRouteService API key.

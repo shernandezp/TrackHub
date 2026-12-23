@@ -36,11 +36,13 @@ public interface IRoutingProvider
     /// on provider failure; it is the caller's job to record that as a failed plan, never to
     /// propagate it to the trip command's caller.
     /// </summary>
-    Task<RouteResultVm> GetRouteAsync(IReadOnlyCollection<CoordinateVm> waypoints, CancellationToken cancellationToken);
+    // Profile is a RoutingProfiles value; a provider with one configured profile ignores it
+    Task<RouteResultVm> GetRouteAsync(IReadOnlyCollection<CoordinateVm> waypoints, string profile, CancellationToken cancellationToken);
 
     /// <summary>
     /// Distance/duration from a live point to the next stop, for ETA refresh. Cheaper than a
     /// full route: no geometry is requested.
     /// </summary>
-    Task<RouteSummaryVm> GetSummaryAsync(CoordinateVm from, CoordinateVm to, CancellationToken cancellationToken);
+    // Heading is the vehicle's direction of travel at `from`, in degrees clockwise from north, when known
+    Task<RouteSummaryVm> GetSummaryAsync(CoordinateVm from, double? heading, CoordinateVm to, string profile, CancellationToken cancellationToken);
 }

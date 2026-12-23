@@ -642,7 +642,8 @@
     "podRequired": "This stop requires a proof of delivery before it can be departed or the trip completed.",
     "podDocumentInvalid": "The proof-of-delivery attachment is not a valid document for this stop.",
     "tripImportInvalidRow": "Invalid row",
-    "tollImportInvalidRow": "Invalid row"
+    "tollImportInvalidRow": "Invalid row",
+    "stopOrderUnavailable": "Stop order suggestions are not available with this platform's routing service."
   },
   "staff": {
     "name": "Name",
@@ -1864,7 +1865,8 @@
       "computedAt": "Planned at",
       "notPlanned": "No route planned yet. Add at least one stop, then plan the route.",
       "failed": "Route planning failed. The trip is still usable and stop ETAs fall back to the planned schedule.",
-      "ready": "Route ready"
+      "ready": "Route ready",
+      "attribution": "Route data © OpenStreetMap contributors"
     },
     "timeline": {
       "title": "History",
@@ -1993,7 +1995,8 @@
     "etaSources": {
       "Ors": "Live estimate",
       "Planned": "Planned schedule",
-      "Unavailable": "Not available"
+      "Unavailable": "Not available",
+      "Route": "Live estimate"
     },
     "actions": {
       "arrive": "Record arrival",
@@ -2008,7 +2011,18 @@
     "skipMessage": "Give a reason for skipping this stop.",
     "skipReason": "Reason",
     "removeTitle": "Remove stop",
-    "removeMessage": "Remove this stop from the trip?"
+    "removeMessage": "Remove this stop from the trip?",
+    "suggest": {
+      "action": "Suggest order",
+      "title": "Suggested stop order",
+      "current": "Driving time now",
+      "suggested": "Driving time suggested",
+      "moved": "Moved",
+      "keepLast": "Keep the last stop last",
+      "windowsIgnored": "Planned arrival windows are not considered: the suggestion only shortens the driving time.",
+      "alreadyBest": "The current order is already the shortest.",
+      "apply": "Apply"
+    }
   },
   "tripShare": {
     "title": "Share with the customer",
@@ -2184,7 +2198,13 @@
       "row": "Row",
       "errorCode": "Code",
       "message": "Message",
-      "noErrors": "Every row imported successfully."
+      "noErrors": "Every row imported successfully.",
+      "loadFromMap": "Load stations from the map",
+      "loadFromMapTitle": "Load toll stations from the map",
+      "loadFromMapMessage": "This adds the toll plazas found in the road data as stations without prices. No existing station is changed.",
+      "loadFromMapCreated_one": "{{count}} station added. Enter its prices to include it in toll estimates.",
+      "loadFromMapCreated_other": "{{count}} stations added. Enter their prices to include them in toll estimates.",
+      "loadFromMapNone": "No new toll plazas were found in the road data."
     },
     "currency": "Currency"
   },

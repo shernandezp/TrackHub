@@ -46,7 +46,8 @@ const TRIP_STATUSES = ['Created', 'InProgress', 'Paused', 'Completed', 'Cancelle
 const STOP_STATUSES = ['Pending', 'Arrived', 'Departed', 'Skipped'];
 /** Form-only trip shapes (tripWriteForms TRIP_TYPES) — labels are built as `trips.type.${type}`. */
 const TRIP_FORM_TYPES = ['single', 'round', 'multi'];
-const ETA_SOURCES = ['Ors', 'Planned', 'Unavailable'];
+// 'Route' is the built-in router's source
+const ETA_SOURCES = ['Ors', 'Planned', 'Unavailable', 'Route'];
 const TOLL_STATUSES = ['Computed', 'PartialNoTariff', 'NoStations', 'NotComputed'];
 const POD_KINDS = ['Signature', 'Photo', 'Manifest', 'BillOfLading', 'Receipt', 'Other'];
 const DELIVERY_STATUSES = ['Pending', 'Delivered', 'PartiallyDelivered', 'Rejected'];
@@ -84,6 +85,7 @@ const BACKEND_TRIP_ERROR_CODES = [
   'ROUTING_NOT_CONFIGURED',
   'ROUTING_UNAVAILABLE',
   'ROUTING_INVALID_GEOMETRY',
+  'STOP_ORDER_UNAVAILABLE',
   'TOLL_OVERLAPPING_TARIFF',
   'TOLL_DUPLICATE_STATION',
   'TOLL_DUPLICATE_VEHICLE_CLASS',

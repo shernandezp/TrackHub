@@ -214,7 +214,18 @@ echo ""
 echo "=========================================="
 echo "Step 5: Local geocoding schema and data"
 echo "=========================================="
+# The road data serves the built-in router and the geocoder's street names, so it loads first
+install_sql "$DB_CONNECTION_MANAGER" /app/sql/road-schema.sql
 install_sql "$DB_CONNECTION_MANAGER" /app/sql/geocoding-schema.sql
+if [ "${LOCAL_GEOCODING:-false}" = true ] || [ "${ROUTING_PROVIDER:-}" = Local ]; then
+    if ! /app/import-roads.sh; then
+        if [ "${LOCAL_GEOCODING:-false}" = true ]; then
+            print_error "Road data import failed: addresses carry no street until it succeeds; the next deploy retries it."
+        else
+            print_warning "Road data import failed; the next deploy retries it."
+        fi
+    fi
+fi
 if [ "${LOCAL_GEOCODING:-false}" = true ]; then
     /app/import-geocoding.sh || print_warning "Local geocoding import failed; the next deploy retries it."
 fi

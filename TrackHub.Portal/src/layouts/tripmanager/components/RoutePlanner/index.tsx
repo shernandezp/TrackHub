@@ -34,6 +34,9 @@ import type { RoutePoint, RouteStop, RouteTollStation, MapPoi } from 'controls/M
 import { stopColor } from 'controls/Maps/core/RouteLayer/routeStyles';
 import type { RoutePlan, TripStop } from 'api/tripManagement/trips';
 import type { PointOfInterestLookup } from 'api/manager/pointsOfInterest';
+// Stop-order suggestion
+import { useTripRoutingCapabilities } from 'queries/routing';
+import StopOrderDialog from '../StopOrderDialog';
 
 /** Default corridor half-width offered before a trip has a plan of its own. */
 export const DEFAULT_CORRIDOR_METERS = 300;
@@ -54,6 +57,9 @@ interface RoutePlannerProps {
   onPlanRoute: (corridorMeters: number) => void;
   planning: boolean;
   editable: boolean;
+  // With both set, the planner offers a stop-order suggestion when the routing provider computes one
+  tripId?: string;
+  onApplyStopOrder?: (orderedStopIds: string[], corridorMeters: number) => Promise<void>;
 }
 
 /** Provider-agnostic: renders `RouteMap`, and every overlay comes from `controls/Maps/core/RouteLayer`. */
@@ -73,6 +79,8 @@ function RoutePlanner({
   onPlanRoute,
   planning,
   editable,
+  tripId,
+  onApplyStopOrder,
 }: RoutePlannerProps) {
   const { t } = useTranslation();
   // Removing a stop is Trips/Delete, which the default User role does not hold.
@@ -82,6 +90,11 @@ function RoutePlanner({
     routePlan?.corridorMeters ?? DEFAULT_CORRIDOR_METERS
   );
   const [dragIndex, setDragIndex] = useState<number | null>(null);
+  // Stop-order suggestion
+  const offersSuggestion = editable && !!tripId && !!onApplyStopOrder;
+  const capabilities = useTripRoutingCapabilities({ enabled: offersSuggestion });
+  const canSuggestOrder = offersSuggestion && capabilities.data?.stopOrderSuggestion === true;
+  const [suggestOpen, setSuggestOpen] = useState(false);
 
   const ordered = useMemo(
     () => [...stops].sort((a, b) => a.sequence - b.sequence),
@@ -195,6 +208,12 @@ function RoutePlanner({
           <ArgonTypography variant="button" fontWeight="medium">
             {t('tripStops.title')}
           </ArgonTypography>
+          {/* Stop-order suggestion */}
+          {canSuggestOrder && (
+            <ArgonButton variant="outlined" color="secondary" size="small" onClick={() => setSuggestOpen(true)}>
+              <Icon>swap_vert</Icon>&nbsp;{t('tripStops.suggest.action')}
+            </ArgonButton>
+          )}
           {editable && (
             <ArgonButton variant="outlined" color="info" size="small" onClick={onAddStop}>
               <Icon>add_location_alt</Icon>&nbsp;{t('tripStops.add')}
@@ -373,6 +392,18 @@ function RoutePlanner({
             {t('trips.routePlan.corridorHint')}
           </ArgonTypography>
         </ArgonBox>
+        {/* Stop-order suggestion */}
+        {canSuggestOrder && tripId && onApplyStopOrder && (
+          <StopOrderDialog
+            open={suggestOpen}
+            setOpen={setSuggestOpen}
+            tripId={tripId}
+            stops={stops}
+            onApply={(orderedStopIds) =>
+              onApplyStopOrder(orderedStopIds, Number(corridorMeters) || DEFAULT_CORRIDOR_METERS)
+            }
+          />
+        )}
       </Grid>
     </Grid>
   );

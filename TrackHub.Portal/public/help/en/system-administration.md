@@ -131,6 +131,10 @@ Two windows for the same station and class may not overlap; attempting it is rej
 
 The import never fails as a batch. Valid rows are applied and the result panel reports how many rows were read, how many stations were created and updated, and how many tariffs were created. Rows that could not be applied are listed individually with their **row number**, an error **code** and a **message**, so you can correct just those lines and re-import. Re-importing a station that already exists updates it rather than duplicating it.
 
+### Loading stations from the map
+
+**Load stations from the map** adds the toll plazas found in the platform's road data as stations, each named after the plaza or the road it stands on. It adds stations only: no existing station is changed, a plaza already in the catalog is skipped, and pressing it again adds nothing new. The stations arrive without prices, so enter their tariffs before they count in a toll estimate.
+
 ## Roles
 
 Roles bundle permissions that are then assigned to users. This section opens a permission matrix: pick a **Role** from the dropdown, then a grid of **Resources** (rows) and **Actions** (columns — Read, Edit, Export, Execute, Write, Delete, Custom). Tick a checkbox to grant that action on that resource for the role, or untick it to revoke. Each change is saved as you make it.

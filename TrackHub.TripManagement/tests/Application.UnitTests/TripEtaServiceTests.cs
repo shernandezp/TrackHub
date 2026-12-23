@@ -46,6 +46,56 @@ public class TripEtaServiceTests
             StopId, TestFactory.AccountId, It.IsAny<DateTimeOffset?>(), EtaSources.Ors, It.IsAny<CancellationToken>()), Times.Once);
     }
 
+    [Test]
+    public async Task OnThePlannedRoute_TheEtaComesFromTheStoredLegWithoutARoutingCall()
+    {
+        var harness = new EtaHarness();
+        harness.RoutingProvider.SetupGet(p => p.Name).Returns(RoutePlanProviders.Local);
+        harness.WithProgress(new RouteProgressVm(RemainingSeconds: 900, OffRouteMeters: 120, CorridorMeters: 500));
+        harness.WithCandidate(Candidate(fresh: true));
+        var before = DateTimeOffset.UtcNow;
+
+        await harness.Service().RefreshEtasAsync(CancellationToken.None);
+
+        harness.StopWriter.Verify(w => w.UpdateStopEtaAsync(
+            StopId, TestFactory.AccountId,
+            It.Is<DateTimeOffset?>(eta => eta >= before.AddSeconds(900) && eta <= DateTimeOffset.UtcNow.AddSeconds(900)),
+            EtaSources.Route, It.IsAny<CancellationToken>()), Times.Once);
+        harness.RoutingProvider.Verify(p => p.GetSummaryAsync(
+            It.IsAny<CoordinateVm>(), It.IsAny<double?>(), It.IsAny<CoordinateVm>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Test]
+    public async Task OutsideTheCorridor_TheProviderIsAskedWithTheVehiclesProfile()
+    {
+        var harness = new EtaHarness();
+        harness.RoutingProvider.SetupGet(p => p.Name).Returns(RoutePlanProviders.Local);
+        harness.WithProgress(new RouteProgressVm(RemainingSeconds: 900, OffRouteMeters: 501, CorridorMeters: 500));
+        harness.WithCandidate(Candidate(fresh: true));
+
+        await harness.Service().RefreshEtasAsync(CancellationToken.None);
+
+        harness.RoutingProvider.Verify(p => p.GetSummaryAsync(
+            It.IsAny<CoordinateVm>(), 135d, It.IsAny<CoordinateVm>(), RoutingProfiles.Truck, It.IsAny<CancellationToken>()), Times.Once);
+        harness.StopWriter.Verify(w => w.UpdateStopEtaAsync(
+            StopId, TestFactory.AccountId, It.IsAny<DateTimeOffset?>(), EtaSources.Route, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Test]
+    public async Task WithoutAStoredLeg_TheLocalProviderIsAskedAndTheSourceIsRoute()
+    {
+        var harness = new EtaHarness();
+        harness.RoutingProvider.SetupGet(p => p.Name).Returns(RoutePlanProviders.Local);
+        harness.WithCandidate(Candidate(fresh: true));
+
+        await harness.Service().RefreshEtasAsync(CancellationToken.None);
+
+        harness.RoutingProvider.Verify(p => p.GetSummaryAsync(
+            It.IsAny<CoordinateVm>(), It.IsAny<double?>(), It.IsAny<CoordinateVm>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Once);
+        harness.StopWriter.Verify(w => w.UpdateStopEtaAsync(
+            StopId, TestFactory.AccountId, It.IsAny<DateTimeOffset?>(), EtaSources.Route, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
     // A stale position must never leave an Ors-labelled ETA standing.
     [Test]
     public async Task StalePosition_DowngradesTheEtaToThePlannedSchedule()
@@ -66,7 +116,7 @@ public class TripEtaServiceTests
 
         // The stale branch must not spend provider quota on a position it does not trust.
         harness.RoutingProvider.Verify(p => p.GetSummaryAsync(
-            It.IsAny<CoordinateVm>(), It.IsAny<CoordinateVm>(), It.IsAny<CancellationToken>()), Times.Never);
+            It.IsAny<CoordinateVm>(), It.IsAny<double?>(), It.IsAny<CoordinateVm>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
         harness.StopWriter.Verify(w => w.UpdateStopEtaAsync(
             It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<DateTimeOffset?>(), EtaSources.Ors, It.IsAny<CancellationToken>()), Times.Never);
     }
@@ -134,7 +184,7 @@ public class TripEtaServiceTests
         var plannedTo = DateTimeOffset.UtcNow.AddHours(3);
         var harness = new EtaHarness();
         harness.RoutingProvider
-            .Setup(p => p.GetSummaryAsync(It.IsAny<CoordinateVm>(), It.IsAny<CoordinateVm>(), It.IsAny<CancellationToken>()))
+            .Setup(p => p.GetSummaryAsync(It.IsAny<CoordinateVm>(), It.IsAny<double?>(), It.IsAny<CoordinateVm>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new RoutingUnavailableException(TripErrorCodes.RoutingUnavailable, "502 from ORS"));
         harness.WithCandidate(Candidate(fresh: true, plannedArrivalTo: plannedTo));
 
@@ -453,6 +503,7 @@ public class TripEtaServiceTests
             null,
             4.65,
             -74.05,
+            135,
             fresh ? DateTimeOffset.UtcNow.AddMinutes(-2) : DateTimeOffset.UtcNow.AddHours(-2),
             fresh,
             StopId,
@@ -478,8 +529,12 @@ public class TripEtaServiceTests
             RoutingProvider.SetupGet(p => p.IsConfigured).Returns(true);
             RoutingProvider.SetupGet(p => p.Name).Returns(RoutePlanProviders.OpenRouteService);
             RoutingProvider
-                .Setup(p => p.GetSummaryAsync(It.IsAny<CoordinateVm>(), It.IsAny<CoordinateVm>(), It.IsAny<CancellationToken>()))
+                .Setup(p => p.GetSummaryAsync(It.IsAny<CoordinateVm>(), It.IsAny<double?>(), It.IsAny<CoordinateVm>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
                 .ReturnsAsync(new RouteSummaryVm(12000d, 600));
+            Profiles
+                .Setup(p => p.ResolveAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(RoutingProfiles.Truck);
+            WithProgress(null);
 
             DetectionReader
                 .Setup(r => r.GetEtaCandidatesAsync(It.IsAny<Guid>(), It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()))
@@ -518,6 +573,16 @@ public class TripEtaServiceTests
 
         public Mock<IAlertEmitter> AlertEmitter { get; } = new();
 
+        public Mock<IRoutePlanLegStore> LegStore { get; } = new();
+
+        public Mock<IRoutingProfileResolver> Profiles { get; } = new();
+
+        public void WithProgress(RouteProgressVm? progress)
+            => LegStore
+                .Setup(s => s.GetProgressAsync(
+                    It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<double>(), It.IsAny<double>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(progress);
+
         public void WithCandidate(EtaCandidateVm candidate)
             => DetectionReader
                 .Setup(r => r.GetEtaCandidatesAsync(It.IsAny<Guid>(), It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()))
@@ -538,6 +603,6 @@ public class TripEtaServiceTests
 
         public TripEtaService Service()
             => new(AccountFeatureReader.Object, DetectionReader.Object, StopWriter.Object, EventWriter.Object,
-                RoutingProvider.Object, AlertEmitter.Object, TestFactory.Logger<TripEtaService>());
+                RoutingProvider.Object, LegStore.Object, Profiles.Object, AlertEmitter.Object, TestFactory.Logger<TripEtaService>());
     }
 }

@@ -1250,6 +1250,16 @@ function TripManager() {
                     }
                     planning={planRoute.isPending}
                     editable={editable}
+                    // A suggested stop order is applied as a reorder followed by a new plan
+                    tripId={detail.trip.tripId}
+                    onApplyStopOrder={async (orderedStopIds, corridorMeters) => {
+                      await reorderStops.mutateAsync({ tripId: detail.trip.tripId, orderedStopIds });
+                      await planRoute.mutateAsync({
+                        tripId: detail.trip.tripId,
+                        corridorMeters,
+                        tollVehicleClass: detail.trip.tollVehicleClass,
+                      });
+                    }}
                   />
                 )}
 
