@@ -642,7 +642,8 @@
     "podRequired": "Esta parada requiere prueba de entrega antes de registrar la salida o completar el viaje.",
     "podDocumentInvalid": "El adjunto de prueba de entrega no es un documento válido para esta parada.",
     "tripImportInvalidRow": "Fila no válida",
-    "tollImportInvalidRow": "Fila no válida"
+    "tollImportInvalidRow": "Fila no válida",
+    "stopOrderUnavailable": "Las sugerencias de orden de paradas no están disponibles con el servicio de rutas de esta plataforma."
   },
   "staff": {
     "name": "Nombre",
@@ -1864,7 +1865,8 @@
       "computedAt": "Planificada el",
       "notPlanned": "Aún no hay ruta planificada. Agregue al menos una parada y luego planifique la ruta.",
       "failed": "No se pudo planificar la ruta. El viaje sigue siendo utilizable y los ETA de las paradas usan el horario planeado.",
-      "ready": "Ruta lista"
+      "ready": "Ruta lista",
+      "attribution": "Datos de ruta © colaboradores de OpenStreetMap"
     },
     "timeline": {
       "title": "Historial",
@@ -1993,7 +1995,8 @@
     "etaSources": {
       "Ors": "Estimación en vivo",
       "Planned": "Horario planeado",
-      "Unavailable": "No disponible"
+      "Unavailable": "No disponible",
+      "Route": "Estimación en vivo"
     },
     "actions": {
       "arrive": "Registrar llegada",
@@ -2008,7 +2011,18 @@
     "skipMessage": "Indique el motivo por el que se omite esta parada.",
     "skipReason": "Motivo",
     "removeTitle": "Quitar parada",
-    "removeMessage": "¿Quitar esta parada del viaje?"
+    "removeMessage": "¿Quitar esta parada del viaje?",
+    "suggest": {
+      "action": "Sugerir orden",
+      "title": "Orden sugerido de paradas",
+      "current": "Tiempo de conducción actual",
+      "suggested": "Tiempo de conducción sugerido",
+      "moved": "Movida",
+      "keepLast": "Mantener la última parada al final",
+      "windowsIgnored": "No se tienen en cuenta las ventanas de llegada planeadas: la sugerencia solo acorta el tiempo de conducción.",
+      "alreadyBest": "El orden actual ya es el más corto.",
+      "apply": "Aplicar"
+    }
   },
   "tripShare": {
     "title": "Compartir con el cliente",
@@ -2184,7 +2198,13 @@
       "row": "Fila",
       "errorCode": "Código",
       "message": "Mensaje",
-      "noErrors": "Todas las filas se importaron correctamente."
+      "noErrors": "Todas las filas se importaron correctamente.",
+      "loadFromMap": "Cargar estaciones desde el mapa",
+      "loadFromMapTitle": "Cargar estaciones de peaje desde el mapa",
+      "loadFromMapMessage": "Se agregan como estaciones, sin precios, los peajes encontrados en los datos de vías. No se modifica ninguna estación existente.",
+      "loadFromMapCreated_one": "{{count}} estación agregada. Ingrese sus precios para incluirla en las estimaciones de peajes.",
+      "loadFromMapCreated_other": "{{count}} estaciones agregadas. Ingrese sus precios para incluirlas en las estimaciones de peajes.",
+      "loadFromMapNone": "No se encontraron peajes nuevos en los datos de vías."
     },
     "currency": "Moneda"
   },

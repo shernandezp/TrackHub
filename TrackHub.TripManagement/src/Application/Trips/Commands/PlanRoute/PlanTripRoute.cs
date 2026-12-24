@@ -52,6 +52,9 @@ public sealed class PlanTripRouteCommandHandler(
     IUserReader userReader,
     IUser user,
     ILogger<PlanTripRouteCommandHandler> logger,
+    // The vehicle profile to route with, and where a plan's legs are kept for the ETA
+    IRoutingProfileResolver profiles,
+    IRoutePlanLegStore legStore,
     IAccountTimeZoneResolver? zones = null) : IRequestHandler<PlanTripRouteCommand, RoutePlanVm>
 {
     private const int DefaultCorridorMeters = 500;
@@ -84,11 +87,13 @@ public sealed class PlanTripRouteCommandHandler(
         }
 
         var waypoints = BuildWaypoints(trip, detail.Stops);
+        // Routed as the trip's vehicle
+        var profile = await profiles.ResolveAsync(caller.AccountId, trip.TransporterId, cancellationToken);
 
         RouteResultVm route;
         try
         {
-            route = await routingProvider.GetRouteAsync(waypoints, cancellationToken);
+            route = await routingProvider.GetRouteAsync(waypoints, profile, cancellationToken);
         }
         catch (RoutingUnavailableException ex)
         {
@@ -118,7 +123,36 @@ public sealed class PlanTripRouteCommandHandler(
             plan.ComputedAt, TripEventSources.Portal, null,
             $"trip-plan:{plan.RoutePlanId:N}", cancellationToken);
 
+        // The ETA reads these; without them it asks the provider
+        await SaveLegsAsync(plan, caller.AccountId, detail.Stops, route, cancellationToken);
+
         return plan;
+    }
+
+    // Leg i ends at the i-th stop by sequence, the order BuildWaypoints uses
+    private async Task SaveLegsAsync(
+        RoutePlanVm plan, Guid accountId, IReadOnlyCollection<TripStopVm> stops, RouteResultVm route, CancellationToken cancellationToken)
+    {
+        if (plan.Status != RoutePlanStatuses.Ready || stops.Count == 0 || route.LegPaths.Count != stops.Count)
+        {
+            return;
+        }
+
+        try
+        {
+            var ordered = stops.OrderBy(s => s.Sequence).ToArray();
+            var legs = route.LegPaths.OrderBy(p => p.Index).Select((path, position) =>
+            {
+                var leg = route.Legs.First(l => l.Index == path.Index);
+                return new RoutePlanLegDto(path.Index, ordered[position].TripStopId, leg.DistanceMeters, leg.DurationSeconds, path.Points);
+            }).ToArray();
+
+            await legStore.SaveAsync(plan.TripId, plan.RoutePlanId, accountId, legs, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogError(ex, "Could not store the route legs of trip {TripId}; its ETA will ask the routing provider", plan.TripId);
+        }
     }
 
     /// <summary>

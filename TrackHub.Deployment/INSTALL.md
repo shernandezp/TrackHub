@@ -62,14 +62,69 @@ PostgreSQL 18+, installed and reachable from the application server, with two da
 `TrackHubSecurity` (identity, users, roles, policies, OAuth clients) and `TrackHub` (everything
 else, including the `public.logs` table of the log sink). The `TrackHub` database needs the
 `postgis` and `btree_gist` extensions, created by a superuser.
+The built-in router and the local geocoder's street names also need the `pgrouting` extension there.
 
 ---
 
 ## External dependencies
 
-### OpenRouteService (required)
+### Route planning
 
-TripManagement plans routes, distances, ETAs and corridors through OpenRouteService. Get a key from
+TripManagement plans routes, distances, ETAs and corridors with the provider `ROUTING_PROVIDER` names:
+`Local`, the built-in router described here, or `OpenRouteService`, described in the next section. A
+deployment uses one.
+
+**Built-in router (`ROUTING_PROVIDER=Local`).** Routes are computed inside PostgreSQL from OpenStreetMap
+road data loaded into the `road` schema of `TrackHub`. It needs no key and makes no external call per
+route. It needs:
+
+- the `pgrouting` extension in `TrackHub`, created by a superuser ([QUICKSTART.md step 3](QUICKSTART.md#3-prepare-the-databases));
+- outbound access from the application server to `download.geofabrik.de` and `s3.amazonaws.com` while
+  the road data is imported;
+- `ROAD_REGIONS`, the regions to load as comma-separated Geofabrik paths
+  (`https://download.geofabrik.de/<region>-latest.osm.pbf`), for example
+  `south-america/colombia,central-america/costa-rica`.
+
+```bash
+ROUTING_PROVIDER=Local
+ROAD_REGIONS=south-america/colombia
+```
+
+`db-init` imports the road data whenever the loaded regions are not the configured ones. Colombia takes
+about 13 minutes (extraction 1, elevation 5, build 7), uses about 1.5 GB of disk while it runs and leaves
+about 800 MB in the database. The build is capped at `ROADS_MEMORY_LIMIT` (default `1GB`); the current
+data stays in use until the new tables are swapped in, and a failed import changes nothing and is retried
+on the next deploy. A deploy never reloads data that is already there: to follow the map, run the
+update under [Updating the map data](#updating-the-map-data). To refresh the road data alone (add
+`-f docker-compose.backend.yml` on a split deployment):
+
+```bash
+docker compose run --rm --no-deps --entrypoint /app/import-roads.sh db-init --refresh
+```
+
+Each trip is routed as its unit's type: car, truck, bus or motorcycle, with the bans the map carries for
+each. A road closed to trucks is not ruled out for a truck: it costs three times its travel time, because
+the map carries bans on roads that trucks do use. Travel times are free-flow speeds lowered on
+curves, in built-up areas and, for trucks and buses, on slopes, plus the seconds a vehicle loses leaving
+a stop and arriving at the next; there is no traffic. Against real truck trips in Colombia the estimate
+had no bias and was within 20% of the driving time on 62% of trips; it was not checked in other
+countries. With this
+provider the trip planner also suggests a stop order, and the toll catalog can be filled from the map.
+`backup-database.sh` skips the road data; after a restore the next deploy imports it again.
+
+**Data sources.** Road data © OpenStreetMap contributors, under the Open Database License: the
+attribution must be shown where routes are displayed (the portal shows it under every planned route),
+and a copy of the derived database that is distributed must be shared under the same licence
+(<https://osmfoundation.org/wiki/Licence_and_Legal_FAQ>). Elevation comes from the Terrain Tiles open
+dataset on AWS, with the attribution its sources ask for
+(<https://github.com/tilezen/joerd/blob/master/docs/attribution.md>).
+
+The next section applies only with `ROUTING_PROVIDER=OpenRouteService`.
+
+### OpenRouteService
+
+With `ROUTING_PROVIDER=OpenRouteService`, TripManagement plans routes, distances, ETAs and corridors through
+OpenRouteService. Get a key from
 the free plan at <https://openrouteservice.org/dev/#/signup>, or self-host ORS and point
 `ORS_BASE_URL` at it:
 
@@ -113,6 +168,12 @@ docker compose run --rm --no-deps --entrypoint /app/import-geocoding.sh db-init 
 
 `backup-database.sh` skips the geocoding table data (about 500 MB); after a restore the next deploy
 downloads it again.
+
+The street in an address comes from the road data described under *Route planning*: with
+`LOCAL_GEOCODING=true`, `db-init` also imports `ROAD_REGIONS` (which needs the `pgrouting` extension)
+before the geocoding data, and a region left out of `ROAD_REGIONS` gets addresses without a street.
+The refresh command above therefore leaves the streets as they were; the update under
+[Updating the map data](#updating-the-map-data) refreshes both.
 
 ### Toll catalog (empty by design)
 
@@ -525,6 +586,27 @@ delivery references, events of unfinished trips, the newest sync run and health 
 On a partitioned history, run it at least monthly even with nothing to purge, or new rows land in
 the default partition. Document bytes are the exception: Manager reclaims superseded versions itself
 after `DOCUMENT_RETENTION_DAYS`.
+
+### Updating the map data
+
+OpenStreetMap changes every day and nothing reloads the map after the first import: an operator
+decides when to update it and runs the update by hand. One command
+rebuilds what the deployment uses from fresh downloads: the road data when `ROUTING_PROVIDER=Local` or
+`LOCAL_GEOCODING=true`, then the geocoding data when `LOCAL_GEOCODING=true` (add
+`-f docker-compose.backend.yml` on a split deployment):
+
+```bash
+docker compose run --rm --no-deps --entrypoint /app/update-map-data.sh db-init
+```
+
+Routing and addresses keep using the current data until each new set is swapped in. A set that fails
+keeps its current data and the command exits with 1. It needs what the first import needed: outbound
+access, the free disk and, for Colombia, about 13 minutes for the roads and 30 for the geocoding data.
+Planned trips keep their stored route until they are planned again, and new toll plazas are added
+with *Load stations from the map*.
+
+Run one update at a time: two at once would build in the same work tables. Afterwards check the import
+lines it prints, one planned route and one address with its street.
 
 ### Logs and health
 

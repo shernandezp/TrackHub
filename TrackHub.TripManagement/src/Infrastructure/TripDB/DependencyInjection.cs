@@ -72,6 +72,12 @@ public static class DependencyInjection
         services.AddScoped<IRoutePlanReader, RoutePlanReader>();
         services.AddScoped<IRoutePlanWriter, RoutePlanWriter>();
 
+        // The road data in this database, the stored legs, the vehicle profile and the map's toll plazas
+        services.AddScoped<IRoadNetwork, RoadNetworkReader>();
+        services.AddScoped<IRoutePlanLegStore, RoutePlanLegStore>();
+        services.AddScoped<IRoutingProfileResolver, RoutingProfileResolver>();
+        services.AddScoped<IMapTollPlazaReader, MapTollPlazaReader>();
+
         services.AddScoped<ITripShareReader, TripShareReader>();
         services.AddScoped<ITripShareWriter, TripShareWriter>();
 

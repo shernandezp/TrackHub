@@ -52,6 +52,7 @@ public sealed class TripConfiguration : IEntityTypeConfiguration<Trip>
         builder.Property(x => x.Notes).HasColumnName("notes").HasMaxLength(2000);
         builder.Property(x => x.LastPositionAt).HasColumnName("lastpositionat");
         builder.Property(x => x.LastPoint).HasColumnName("lastpoint").HasColumnType("geometry (Point, 4326)");
+        builder.Property(x => x.LastHeading).HasColumnName("lastheading");
         builder.Property(x => x.ActualDistanceMeters).HasColumnName("actualdistancemeters").HasDefaultValue(0d);
         builder.Property(x => x.TollVehicleClass).HasColumnName("tollvehicleclass").HasMaxLength(20);
         builder.Property(x => x.DeviationOpenedAt).HasColumnName("deviationopenedat");

@@ -144,6 +144,8 @@ Cada parada además recibe:
 
 Arrastre una parada hacia arriba o hacia abajo en la lista, o use las flechas de la fila. El nuevo orden se guarda de inmediato y la numeración del mapa lo sigue. Vuelva a planificar la ruta después, para que la línea de conducción corresponda al nuevo orden.
 
+Cuando la plataforma planifica las rutas con su propio enrutador integrado, **Sugerir orden** propone el orden de las paradas pendientes con menor tiempo de conducción y lo muestra junto al actual. Nada cambia hasta que presione **Aplicar**, que reordena las paradas y vuelve a planificar la ruta. La sugerencia solo acorta el tiempo de conducción: no considera las ventanas de llegada planeadas, y lo indica cuando alguna parada tiene una.
+
 ## Planificar la ruta
 
 Fije el **ancho del corredor** y presione **Planificar ruta**. TrackHub le pide al servicio de rutas la línea de conducción que pasa por sus paradas y recibe:

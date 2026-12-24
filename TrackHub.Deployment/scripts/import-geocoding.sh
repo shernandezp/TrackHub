@@ -127,13 +127,6 @@ FROM medellin
 UNION ALL
 SELECT 'bogota', 'bogota:' || CAST(row_number() OVER () AS VARCHAR), 'CO', UPZ, 5, BARRIO, NULL, NULL, NULL, ST_GeomFromWKB(ST_AsWKB(geom))
 FROM bogota);
-CREATE TABLE stage_roadsegment AS
-SELECT id AS sourceid, coalesce(names.primary, routes[1].ref) AS name, class, ST_AsWKB(ST_GeomFromWKB(ST_AsWKB(geometry)))::BLOB AS geom
-FROM read_parquet('s3://overturemaps-us-west-2/release/$release/theme=transportation/type=segment/*', hive_partitioning=1)
-WHERE subtype = 'road' AND coalesce(names.primary, routes[1].ref) IS NOT NULL
-  AND class NOT IN ('footway','steps','path','bridleway','cycleway')
-  AND ((bbox.xmin > -79.1 AND bbox.xmax < -66.8 AND bbox.ymin > -4.3 AND bbox.ymax < 13.5)
-    OR (bbox.xmin > -86 AND bbox.xmax < -82.5 AND bbox.ymin > 8 AND bbox.ymax < 11.3));
 CREATE TABLE stage_place AS
 SELECT id AS sourceid, names.primary AS name, basic_category AS category,
        coalesce(basic_category IN ('hospital','emergency_department','emergency_or_urgent_care_facility','outpatient_care_facility',
@@ -156,7 +149,6 @@ SELECT id AS sourceid, subtype AS kind, names.primary AS name, ST_AsWKB(ST_GeomF
 FROM read_parquet('s3://overturemaps-us-west-2/release/$release/theme=divisions/type=division/*', hive_partitioning=1)
 WHERE country IN ('CO','CR') AND subtype IN ('locality','neighborhood','macrohood','microhood') AND names.primary IS NOT NULL;
 CREATE TABLE pg.geocoding_stage.adminarea AS SELECT * FROM stage_adminarea;
-CREATE TABLE pg.geocoding_stage.roadsegment AS SELECT * FROM stage_roadsegment;
 CREATE TABLE pg.geocoding_stage.place AS SELECT * FROM stage_place;
 CREATE TABLE pg.geocoding_stage.settlement AS SELECT * FROM stage_settlement;
 EOF

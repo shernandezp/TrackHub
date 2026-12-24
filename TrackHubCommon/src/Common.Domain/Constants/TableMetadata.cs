@@ -80,6 +80,7 @@ public static partial class TableMetadata
     public const string TripEvent = "trip_events";
     public const string TripPod = "trip_pods";
     public const string TripRoutePlan = "route_plans";
+    public const string TripRoutePlanLeg = "route_plan_legs";
     public const string TripShare = "trip_shares";
     public const string TripStop = "trip_stops";
     public const string User = "users";

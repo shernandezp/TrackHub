@@ -52,7 +52,7 @@ public class PlanTripRouteCommandHandlerTests
     {
         var harness = new PlanHarness();
         harness.RoutingProvider
-            .Setup(p => p.GetRouteAsync(It.IsAny<IReadOnlyCollection<CoordinateVm>>(), It.IsAny<CancellationToken>()))
+            .Setup(p => p.GetRouteAsync(It.IsAny<IReadOnlyCollection<CoordinateVm>>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new RoutingUnavailableException(TripErrorCodes.RoutingUnavailable, "502 from ORS"));
 
         var plan = await harness.Handler().Handle(
@@ -163,14 +163,85 @@ public class PlanTripRouteCommandHandlerTests
             It.IsAny<CancellationToken>()), Times.Once);
     }
 
+    [Test]
+    public async Task TheRouteIsRequestedWithTheProfileOfTheTripsVehicle()
+    {
+        var harness = new PlanHarness();
+
+        await harness.Handler().Handle(new PlanTripRouteCommand(TestFactory.TripId, null, null), CancellationToken.None);
+
+        harness.Profiles.Verify(p => p.ResolveAsync(TestFactory.AccountId, TestFactory.TransporterId, It.IsAny<CancellationToken>()), Times.Once);
+        harness.RoutingProvider.Verify(p => p.GetRouteAsync(
+            It.IsAny<IReadOnlyCollection<CoordinateVm>>(), RoutingProfiles.Bus, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Test]
+    public async Task LegPaths_AreStoredAgainstTheStopsInSequenceOrder()
+    {
+        var first = Guid.NewGuid();
+        var second = Guid.NewGuid();
+        var harness = new PlanHarness();
+        harness.WithStops(TestFactory.Stop(sequence: 2, stopId: second), TestFactory.Stop(sequence: 1, stopId: first));
+        harness.WithLegPaths(2);
+        IReadOnlyCollection<RoutePlanLegDto>? saved = null;
+        harness.LegStore
+            .Setup(s => s.SaveAsync(TestFactory.TripId, TestFactory.RoutePlanId, TestFactory.AccountId,
+                It.IsAny<IReadOnlyCollection<RoutePlanLegDto>>(), It.IsAny<CancellationToken>()))
+            .Callback((Guid _, Guid _, Guid _, IReadOnlyCollection<RoutePlanLegDto> legs, CancellationToken _) => saved = legs)
+            .Returns(Task.CompletedTask);
+
+        await harness.Handler().Handle(new PlanTripRouteCommand(TestFactory.TripId, null, null), CancellationToken.None);
+
+        Assert.That(saved, Is.Not.Null);
+        Assert.Multiple(() =>
+        {
+            Assert.That(saved!.Select(l => l.TripStopId), Is.EqualTo(new[] { first, second }));
+            Assert.That(saved!.Select(l => l.DurationSeconds), Is.EqualTo(new[] { 240, 360 }));
+            Assert.That(saved!.Select(l => l.Points.Count), Is.All.EqualTo(2));
+        });
+    }
+
+    [Test]
+    public async Task LegPathsThatDoNotMatchTheStops_AreNotStored()
+    {
+        var harness = new PlanHarness();
+        harness.WithLegPaths(2);
+
+        var plan = await harness.Handler().Handle(new PlanTripRouteCommand(TestFactory.TripId, null, null), CancellationToken.None);
+
+        Assert.That(plan.Status, Is.EqualTo(RoutePlanStatuses.Ready));
+        harness.LegStore.Verify(s => s.SaveAsync(
+            It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<IReadOnlyCollection<RoutePlanLegDto>>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task ALegStoreFailure_LeavesTheReadyPlanStanding()
+    {
+        var harness = new PlanHarness();
+        harness.WithStops(TestFactory.Stop(sequence: 1), TestFactory.Stop(sequence: 2, stopId: Guid.NewGuid()));
+        harness.WithLegPaths(2);
+        harness.LegStore
+            .Setup(s => s.SaveAsync(
+                It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<IReadOnlyCollection<RoutePlanLegDto>>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("relation trip.route_plan_legs does not exist"));
+
+        var plan = await harness.Handler().Handle(new PlanTripRouteCommand(TestFactory.TripId, null, null), CancellationToken.None);
+
+        Assert.That(plan.Status, Is.EqualTo(RoutePlanStatuses.Ready));
+    }
+
     private sealed class PlanHarness
     {
         public PlanHarness(bool configured = true)
         {
             RoutingProvider.SetupGet(p => p.Name).Returns(RoutePlanProviders.OpenRouteService);
             RoutingProvider.SetupGet(p => p.IsConfigured).Returns(configured);
+            Profiles
+                .Setup(p => p.ResolveAsync(TestFactory.AccountId, It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(RoutingProfiles.Bus);
             RoutingProvider
-                .Setup(p => p.GetRouteAsync(It.IsAny<IReadOnlyCollection<CoordinateVm>>(), It.IsAny<CancellationToken>()))
+                .Setup(p => p.GetRouteAsync(It.IsAny<IReadOnlyCollection<CoordinateVm>>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
                 .ReturnsAsync(new RouteResultVm(
                     [new CoordinateVm(4.65, -74.05), new CoordinateVm(4.7, -74.0)],
                     1000d,
@@ -213,6 +284,23 @@ public class PlanTripRouteCommandHandlerTests
                 .ReturnsAsync(true);
         }
 
+        public void WithStops(params TripStopVm[] stops)
+            => Reader.Setup(r => r.GetTripDetailAsync(TestFactory.TripId, TestFactory.AccountId, It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new TripDetailVm(TestFactory.Trip(), stops, null, null, [], []));
+
+        public void WithLegPaths(int count)
+            => RoutingProvider
+                .Setup(p => p.GetRouteAsync(It.IsAny<IReadOnlyCollection<CoordinateVm>>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new RouteResultVm(
+                    [new CoordinateVm(4.65, -74.05), new CoordinateVm(4.7, -74.0)],
+                    1000d,
+                    600,
+                    [new RouteLegVm(0, 400d, 240), new RouteLegVm(1, 600d, 360)])
+                {
+                    LegPaths = [.. Enumerable.Range(0, count).Select(i => new RouteLegPathVm(
+                        i, [new TimedCoordinateVm(4.65, -74.05, 0), new TimedCoordinateVm(4.7, -74.0, i == 0 ? 240 : 360)]))],
+                });
+
         public string? WaypointsJson { get; private set; }
 
         public string? LegsJson { get; private set; }
@@ -235,10 +323,14 @@ public class PlanTripRouteCommandHandlerTests
 
         public Mock<IUserReader> UserReader { get; } = TestFactory.UserReader();
 
+        public Mock<IRoutingProfileResolver> Profiles { get; } = new();
+
+        public Mock<IRoutePlanLegStore> LegStore { get; } = new();
+
         public PlanTripRouteCommandHandler Handler()
             => new(Reader.Object, RoutePlanWriter.Object, RoutingProvider.Object, TollEstimationService.Object,
                 EventWriter.Object, AccountFeatureReader.Object, UserReader.Object, User.Object,
-                TestFactory.Logger<PlanTripRouteCommandHandler>());
+                TestFactory.Logger<PlanTripRouteCommandHandler>(), Profiles.Object, LegStore.Object);
 
         private static RoutePlanVm Plan(string status)
             => new(TestFactory.RoutePlanId, TestFactory.AccountId, TestFactory.TripId, RoutePlanProviders.OpenRouteService,

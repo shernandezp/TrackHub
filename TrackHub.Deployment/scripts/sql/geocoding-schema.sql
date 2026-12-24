@@ -22,15 +22,6 @@ CREATE TABLE IF NOT EXISTS geocoding.adminareapart (
 );
 CREATE INDEX IF NOT EXISTS adminareapart_geom_idx ON geocoding.adminareapart USING gist (geom);
 
-CREATE TABLE IF NOT EXISTS geocoding.roadsegment (
-    id serial PRIMARY KEY,
-    sourceid character varying(60) NOT NULL,
-    name character varying(200) NOT NULL,
-    class character varying(30),
-    geom geometry(LineString, 4326) NOT NULL
-);
-CREATE INDEX IF NOT EXISTS roadsegment_geom_idx ON geocoding.roadsegment USING gist (geom);
-
 CREATE TABLE IF NOT EXISTS geocoding.place (
     id serial PRIMARY KEY,
     sourceid character varying(60) NOT NULL,
@@ -55,6 +46,8 @@ CREATE OR REPLACE FUNCTION geocoding.reverse_geocode(p_lat double precision, p_l
  RETURNS TABLE(address character varying, city character varying, state character varying, country character varying)
  LANGUAGE plpgsql
  STABLE PARALLEL SAFE
+ -- Planning each statement again on every call took longer than running it
+ SET plan_cache_mode = force_generic_plan
 AS $function$
 DECLARE
     v_point geometry := ST_SetSRID(ST_MakePoint(p_lon, p_lat), 4326);
@@ -104,9 +97,10 @@ BEGIN
         LIMIT 1;
     END IF;
 
+    -- Street names come from the platform's road data (road-schema.sql)
     SELECT r.name INTO v_road
-    FROM geocoding.roadsegment r
-    WHERE ST_DWithin(r.geom, v_point, 0.003)
+    FROM road.segment r
+    WHERE r.name IS NOT NULL AND ST_DWithin(r.geom, v_point, 0.003)
     ORDER BY r.geom <-> v_point
     LIMIT 1;
 

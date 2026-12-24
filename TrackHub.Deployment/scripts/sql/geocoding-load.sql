@@ -1,6 +1,5 @@
 -- Builds the geocoding tables from the geocoding_stage tables in a side schema, then swaps them in.
 ALTER TABLE geocoding_stage.adminarea ALTER COLUMN geom TYPE geometry USING ST_SetSRID(ST_GeomFromWKB(geom), 4326);
-ALTER TABLE geocoding_stage.roadsegment ALTER COLUMN geom TYPE geometry USING ST_SetSRID(ST_GeomFromWKB(geom), 4326);
 ALTER TABLE geocoding_stage.place ALTER COLUMN geom TYPE geometry USING ST_SetSRID(ST_GeomFromWKB(geom), 4326);
 ALTER TABLE geocoding_stage.settlement ALTER COLUMN geom TYPE geometry USING ST_SetSRID(ST_GeomFromWKB(geom), 4326);
 
@@ -90,21 +89,6 @@ SELECT id, level, ST_Subdivide(geom, 128) FROM geocoding_load.adminarea;
 
 CREATE INDEX ON geocoding_load.adminareapart USING gist (geom);
 
-CREATE TABLE geocoding_load.roadsegment (
-    id serial PRIMARY KEY,
-    sourceid character varying(60) NOT NULL,
-    name character varying(200) NOT NULL,
-    class character varying(30),
-    geom geometry(LineString, 4326) NOT NULL
-);
-
-INSERT INTO geocoding_load.roadsegment (sourceid, name, class, geom)
-SELECT s.sourceid, s.name, s.class, s.geom
-FROM geocoding_stage.roadsegment s
-WHERE EXISTS (SELECT 1 FROM geocoding_load.adminareapart p WHERE p.level = 0 AND p.geom && s.geom AND ST_Intersects(p.geom, s.geom));
-
-CREATE INDEX ON geocoding_load.roadsegment USING gist (geom);
-
 CREATE TABLE geocoding_load.place (
     id serial PRIMARY KEY,
     sourceid character varying(60) NOT NULL,
@@ -137,12 +121,11 @@ SELECT sourceid, kind, name, geom FROM geocoding_stage.settlement;
 
 CREATE INDEX ON geocoding_load.settlement USING gist (geom);
 
-ANALYZE geocoding_load.adminarea, geocoding_load.adminareapart, geocoding_load.roadsegment, geocoding_load.place, geocoding_load.settlement;
+ANALYZE geocoding_load.adminarea, geocoding_load.adminareapart, geocoding_load.place, geocoding_load.settlement;
 
 DO $$
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM geocoding_load.adminarea WHERE level = 2)
-       OR NOT EXISTS (SELECT 1 FROM geocoding_load.roadsegment)
        OR NOT EXISTS (SELECT 1 FROM geocoding_load.place)
        OR NOT EXISTS (SELECT 1 FROM geocoding_load.settlement) THEN
         RAISE EXCEPTION 'The geocoding build produced an empty table; the current data was kept.';
@@ -150,10 +133,9 @@ BEGIN
 END $$;
 
 BEGIN;
-DROP TABLE geocoding.adminareapart, geocoding.adminarea, geocoding.roadsegment, geocoding.place, geocoding.settlement;
+DROP TABLE geocoding.adminareapart, geocoding.adminarea, geocoding.place, geocoding.settlement;
 ALTER TABLE geocoding_load.adminarea SET SCHEMA geocoding;
 ALTER TABLE geocoding_load.adminareapart SET SCHEMA geocoding;
-ALTER TABLE geocoding_load.roadsegment SET SCHEMA geocoding;
 ALTER TABLE geocoding_load.place SET SCHEMA geocoding;
 ALTER TABLE geocoding_load.settlement SET SCHEMA geocoding;
 COMMIT;

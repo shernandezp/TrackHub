@@ -83,6 +83,9 @@ public sealed class Trip : BaseAuditableEntity
     public string? Notes { get; set; }
     public DateTimeOffset? LastPositionAt { get; set; }
     public Point? LastPoint { get; set; }
+
+    // Degrees clockwise from north; null when the last two fixes do not tell it
+    public double? LastHeading { get; set; }
     public double ActualDistanceMeters { get; set; }
     public string? TollVehicleClass { get; set; }
 
@@ -185,10 +188,33 @@ public sealed class Trip : BaseAuditableEntity
             return false;
         }
 
+        // A bearing is a heading only between two fixes of the same stretch of driving: within a minute,
+        // and 50 m apart, because under that the GPS error of the two can turn it around
+        if (LastPoint is { } previous && LastPositionAt is { } previousAt)
+        {
+            if (positionAt - previousAt > TimeSpan.FromMinutes(1))
+            {
+                LastHeading = null;
+            }
+            else if (addedDistanceMeters >= 50)
+            {
+                LastHeading = Bearing(previous, point);
+            }
+        }
+
         LastPoint = point;
         LastPositionAt = positionAt;
         ActualDistanceMeters += Math.Max(addedDistanceMeters, 0d);
         return true;
+    }
+
+    private static double Bearing(Point from, Point to)
+    {
+        var (lat1, lat2, lon) = (double.DegreesToRadians(from.Y), double.DegreesToRadians(to.Y), double.DegreesToRadians(to.X - from.X));
+        var degrees = double.RadiansToDegrees(Math.Atan2(
+            Math.Sin(lon) * Math.Cos(lat2),
+            Math.Cos(lat1) * Math.Sin(lat2) - Math.Sin(lat1) * Math.Cos(lat2) * Math.Cos(lon)));
+        return (degrees + 360) % 360;
     }
 
     /// <summary>

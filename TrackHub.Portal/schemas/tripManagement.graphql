@@ -4,6 +4,9 @@ schema {
 }
 
 type Query {
+  tripRoutingCapabilities: RoutingCapabilitiesVm! @cost(weight: "10")
+  suggestTripStopOrder(tripId: UUID!, keepLastStop: Boolean! = true): StopOrderSuggestionVm!
+    @cost(weight: "10")
   tollStations(query: GetTollStationsQueryInput!): TollStationsPageVm!
     @cost(weight: "10")
   tollStationDetail(query: GetTollStationDetailQueryInput!): TollStationDetailVm!
@@ -65,6 +68,7 @@ type Mutation {
     @cost(weight: "10")
   setTransporterTollClass(command: SetTransporterTollClassCommandInput!): TransporterTollClassVm!
     @cost(weight: "10")
+  importTollStationsFromMap: TollCatalogImportResultVm! @cost(weight: "10")
   createTrip(command: CreateTripCommandInput!): TripVm! @cost(weight: "10")
   updateTrip(command: UpdateTripCommandInput!): Boolean! @cost(weight: "10")
   deleteTrip(id: UUID!): UUID! @cost(weight: "10")
@@ -174,6 +178,19 @@ type RouteReplayPointVm {
 type RouteReplayVm {
   points: [RouteReplayPointVm!]!
   truncated: Boolean!
+}
+
+type RoutingCapabilitiesVm {
+  provider: String!
+  stopOrderSuggestion: Boolean!
+}
+
+type StopOrderSuggestionVm {
+  orderedStopIds: [UUID!]!
+  currentDurationSeconds: Int!
+  suggestedDurationSeconds: Int!
+  improved: Boolean!
+  windowsIgnored: Boolean!
 }
 
 type TollCatalogImportErrorVm {

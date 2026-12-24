@@ -157,6 +157,7 @@ public readonly record struct EtaCandidateVm(
     Guid? StaffId,
     double? LastLatitude,
     double? LastLongitude,
+    double? LastHeading,
     DateTimeOffset? LastPositionAt,
     bool HasFreshPosition,
     Guid NextStopId,

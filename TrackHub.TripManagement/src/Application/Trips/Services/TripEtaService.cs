@@ -35,6 +35,9 @@ public sealed class TripEtaService(
     ITripStopWriter stopWriter,
     ITripEventWriter tripEventWriter,
     IRoutingProvider routingProvider,
+    // The stored route legs and the vehicle profile
+    IRoutePlanLegStore legStore,
+    IRoutingProfileResolver profiles,
     IAlertEmitter alertEmitter,
     ILogger<TripEtaService> logger) : ITripEtaService
 {
@@ -94,16 +97,23 @@ public sealed class TripEtaService(
         {
             try
             {
-                var summary = await routingProvider.GetSummaryAsync(
-                    new CoordinateVm(latitude, longitude),
-                    new CoordinateVm(candidate.NextStopLatitude, candidate.NextStopLongitude),
-                    cancellationToken);
+                // On the planned route the stored leg answers; the provider is asked only off it
+                var progress = await legStore.GetProgressAsync(
+                    candidate.TripId, accountId, candidate.NextStopId, latitude, longitude, cancellationToken);
+                var travelSeconds = progress is { } onRoute && onRoute.OffRouteMeters <= onRoute.CorridorMeters
+                    ? onRoute.RemainingSeconds
+                    : (await routingProvider.GetSummaryAsync(
+                        new CoordinateVm(latitude, longitude),
+                        candidate.LastHeading,
+                        new CoordinateVm(candidate.NextStopLatitude, candidate.NextStopLongitude),
+                        await profiles.ResolveAsync(accountId, candidate.TransporterId, cancellationToken),
+                        cancellationToken)).DurationSeconds;
 
                 // Anchored to NOW, not to the position's timestamp. The travel time still has to be
                 // spent starting from this instant; anchoring it to an old fix would make every
                 // ETA optimistic by the fix's age and bias the TripDelayed threshold with it.
-                etaAt = now.AddSeconds(summary.DurationSeconds);
-                etaSource = EtaSources.Ors;
+                etaAt = now.AddSeconds(travelSeconds);
+                etaSource = routingProvider.Name == RoutePlanProviders.OpenRouteService ? EtaSources.Ors : EtaSources.Route;
 
                 if (candidate.LastPositionAt is { } positionAt)
                 {
@@ -111,7 +121,7 @@ public sealed class TripEtaService(
                         "Trip {TripId} ETA from a position {PositionAgeSeconds}s old plus {DurationSeconds}s of travel",
                         candidate.TripId,
                         (int)(now - positionAt).TotalSeconds,
-                        summary.DurationSeconds);
+                        (int)travelSeconds);
                 }
             }
             catch (RoutingUnavailableException ex)

@@ -131,6 +131,10 @@ Dos ventanas de la misma estación y clase no pueden superponerse; el intento se
 
 La importación nunca falla en bloque. Las filas válidas se aplican y el panel de resultado informa cuántas filas se leyeron, cuántas estaciones se crearon y actualizaron y cuántas tarifas se crearon. Las filas que no se pudieron aplicar se listan una por una con su **número de fila**, un **código** de error y un **mensaje**, para que corrija solo esas líneas y vuelva a importar. Reimportar una estación que ya existe la actualiza en lugar de duplicarla.
 
+### Cargar estaciones desde el mapa
+
+**Cargar estaciones desde el mapa** agrega como estaciones los peajes encontrados en los datos de vías de la plataforma, cada una con el nombre del peaje o de la vía donde se encuentra. Solo agrega estaciones: no modifica ninguna existente, omite los peajes que ya están en el catálogo y, si se presiona de nuevo, no agrega nada. Las estaciones llegan sin precios, así que ingrese sus tarifas antes de que cuenten en una estimación de peajes.
+
 ## Roles
 
 Los roles agrupan permisos que luego se asignan a los usuarios. Esta sección abre una matriz de permisos: elija un **Rol** del menú desplegable y luego una cuadrícula de **Recursos** (filas) y **Acciones** (columnas — Lectura, Edición, Exportar, Ejecutar, Escribir, Eliminar, Personalizado). Marque una casilla para otorgar esa acción sobre ese recurso al rol, o desmárquela para revocarla. Cada cambio se guarda a medida que lo hace.

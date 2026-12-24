@@ -40,4 +40,9 @@ COPY TrackHub.Deployment/scripts/import-geocoding.sh ./import-geocoding.sh
 COPY TrackHub.Deployment/scripts/sql/purge-functions.sql TrackHub.Deployment/scripts/sql/geocoding-schema.sql TrackHub.Deployment/scripts/sql/geocoding-load.sql ./sql/
 RUN chmod +x ./init-databases.sh ./import-geocoding.sh
 
+# Road data for the built-in router and the geocoder's street names
+COPY TrackHub.Deployment/scripts/import-roads.sh TrackHub.Deployment/scripts/update-map-data.sh ./
+COPY TrackHub.Deployment/scripts/sql/road-schema.sql TrackHub.Deployment/scripts/sql/road-load.sql ./sql/
+RUN chmod +x ./import-roads.sh ./update-map-data.sh
+
 ENTRYPOINT ["./init-databases.sh"]

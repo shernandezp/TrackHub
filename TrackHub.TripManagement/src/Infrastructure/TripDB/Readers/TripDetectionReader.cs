@@ -116,6 +116,7 @@ public sealed class TripDetectionReader(IApplicationDbContext context) : ITripDe
                 t.TransporterId,
                 t.StaffId,
                 t.LastPoint,
+                t.LastHeading,
                 t.LastPositionAt,
                 NextStop = context.TripStops
                     .Where(s => s.TripId == t.TripId && s.Status == TripStopStatuses.Pending)
@@ -144,6 +145,7 @@ public sealed class TripDetectionReader(IApplicationDbContext context) : ITripDe
                 r.StaffId,
                 r.LastPoint?.Y,
                 r.LastPoint?.X,
+                r.LastHeading,
                 r.LastPositionAt,
                 r.LastPoint is not null && r.LastPositionAt is { } at && at >= positionFreshnessCutoff,
                 r.NextStop!.TripStopId,
