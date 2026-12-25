@@ -32,8 +32,7 @@ public sealed class LoginPasswordService(ILoginPasswordStore store) : ILoginPass
 
         if (!login.PasswordHash.VerifyHashedPassword(currentPassword))
         {
-            var (loginAttempts, lockedUntil) = LoginLockout.AfterFailure(login.LoginAttempts, login.LockedUntil, now);
-            await store.RecordFailureAsync(login.LoginId, loginAttempts, lockedUntil, cancellationToken);
+            await store.RecordFailureAsync(login.LoginId, now, cancellationToken);
             return false;
         }
 

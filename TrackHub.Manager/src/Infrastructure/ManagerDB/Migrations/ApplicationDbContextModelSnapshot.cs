@@ -17,7 +17,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222190510_AccountRegions";
+    public override string LastMigrationId => "20261225192258_NotificationRecipientLength";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1511,8 +1511,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("Recipient")
                     .IsRequired()
-                    .HasMaxLength(200)
-                    .HasColumnType("character varying(200)")
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)")
                     .HasColumnName("recipient");
 
                 b.Property<string>("RecipientPrincipalType")

@@ -125,12 +125,15 @@ function Sidenav({
         <ArgonTypography
           key={key}
           component="div"
-          display={miniSidenav ? { xs: "block", xl: "none" } : "block"}
           variant="caption"
           fontWeight="bold"
           textTransform="uppercase"
           color="secondary"
-          sx={{ letterSpacing: "0.06em", px: 2.75, pt: 2.5, pb: 0.75 }}
+          // The heading keeps its space when collapsed, so no item moves under the pointer as the menu expands.
+          sx={{
+            letterSpacing: "0.06em", px: 2.75, pt: 2.5, pb: 0.75, whiteSpace: "nowrap", overflow: "hidden",
+            visibility: miniSidenav ? { xs: "visible", xl: "hidden" } : "visible",
+          }}
         >
           {t(title as never)}
         </ArgonTypography>

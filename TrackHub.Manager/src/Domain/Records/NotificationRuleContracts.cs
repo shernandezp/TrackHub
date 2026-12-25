@@ -24,6 +24,8 @@ namespace TrackHub.Manager.Domain.Records;
 /// </summary>
 public static partial class NotificationRuleContracts
 {
+    public const int MaxWebhookUrlLength = 2000;
+
     private static readonly JsonSerializerOptions Options = new()
     {
         PropertyNameCaseInsensitive = true,

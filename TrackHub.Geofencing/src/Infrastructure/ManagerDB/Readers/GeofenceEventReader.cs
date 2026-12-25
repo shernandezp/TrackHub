@@ -90,7 +90,7 @@ public sealed class GeofenceEventReader(IApplicationDbContext context) : IGeofen
                      where evt.EventDateTime >= fromDate && evt.EventDateTime <= toDate
                      where transporterId == null || evt.TransporterId == transporterId
                      where geofenceId == null || evt.GeofenceId == geofenceId
-                     where !openOnly || evt.DepartureTimestamp == null
+                     where !openOnly || (evt.DepartureTimestamp == null && t.Geom != null) // a retired unit has no position and is inside nothing
                      select new { evt, g, t };
 
         // Group visibility as an EXISTS predicate, never a join: the view repeats a

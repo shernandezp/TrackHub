@@ -89,9 +89,11 @@ public class AlertResourceNameTests
     public async Task ASynchronizedDevice_IsNamedByItsDevice_ElseItsSerial()
     {
         var operatorId = Guid.NewGuid();
-        await _context.Devices.AddAsync(new Device("Tracker ABC123", 13701, "487", 1, null, null, null, null, 0, operatorId, _accountId));
+        var device = new Device("Tracker ABC123", 13701, "487", 1, null, null, null, null, 0, operatorId, _accountId);
+        await _context.Devices.AddAsync(device);
         await _context.SaveChangesAsync();
 
+        Assert.That(await NameOf("SynchronizedDevice", device.DeviceId.ToString(), $$"""{"OperatorId":"{{operatorId}}","Identifier":13701,"Serial":"487"}"""), Is.EqualTo("Tracker ABC123"));
         Assert.That(await NameOf("SynchronizedDevice", "13701", $$"""{"OperatorId":"{{operatorId}}","Identifier":13701,"Serial":"487"}"""), Is.EqualTo("Tracker ABC123"));
         Assert.That(await NameOf("SynchronizedDevice", "99", $$"""{"OperatorId":"{{operatorId}}","Identifier":99,"Serial":"900"}"""), Is.EqualTo("900"));
     }

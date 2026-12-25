@@ -278,6 +278,22 @@ public class ZeroTouchEndToEndTests
         });
     }
 
+    [Test]
+    public async Task AnArrivalWhoseSaveFails_LeavesNothingStaged_AndTheNextFixRecordsIt()
+    {
+        using var harness = await SeededAsync();
+        await harness.FixAsync(OriginLat, OriginLng, Start);
+        await harness.FixAsync(4.66, -74.04, Start.AddMinutes(20));
+        await harness.FixAsync(4.67, -74.03, Start.AddMinutes(21));
+
+        harness.Context.FailNextSave();
+        await harness.FixAsync(StopLat, StopLng, Start.AddMinutes(60));
+        Assert.That(harness.Context.ChangeTracker.HasChanges(), Is.False, "the refused arrival would be saved with the next trip of the batch");
+
+        await harness.FixAsync(StopLat, StopLng, Start.AddMinutes(61));
+        Assert.That((await harness.StopAsync()).Status, Is.EqualTo(TripStopStatuses.Arrived));
+    }
+
     /// <summary>
     /// The account-level kill switch: with <c>autoLifecycle</c> off the working set is
     /// <c>InProgress</c> only, so a fleet without reliable GPS runs the manual flow untouched.

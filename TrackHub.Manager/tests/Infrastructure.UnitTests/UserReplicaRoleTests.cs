@@ -78,4 +78,23 @@ public class UserReplicaRoleTests
 
         await Assert.ThrowsAsync<NotFoundException>(() => writer.UpdateUserAsync(new UpdateUserDto(Guid.NewGuid(), "ghost", true), CancellationToken.None));
     }
+
+    [Test]
+    public async Task ARepeatedCreate_AndARepeatedDelete_LeaveTheSameRows()
+    {
+        await using var context = NewContext(nameof(ARepeatedCreate_AndARepeatedDelete_LeaveTheSameRows));
+        var writer = new UserWriter(context, Service());
+        var user = new UserDto(Guid.NewGuid(), "ana", true, Guid.NewGuid(), "Manager");
+
+        await writer.CreateUserAsync(user, CancellationToken.None);
+        await writer.CreateUserAsync(user with { Username = "ana.r" }, CancellationToken.None);
+
+        Assert.That(context.Users.Single().Username, Is.EqualTo("ana.r"));
+        Assert.That(context.UserSettings.Single().UserId, Is.EqualTo(user.UserId));
+
+        await writer.DeleteUserAsync(user.UserId, CancellationToken.None);
+        await writer.DeleteUserAsync(user.UserId, CancellationToken.None);
+
+        Assert.That(context.Users.Any() || context.UserSettings.Any(), Is.False);
+    }
 }

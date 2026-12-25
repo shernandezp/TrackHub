@@ -117,6 +117,13 @@ public sealed class StaffIdentityWriter(IApplicationDbContext context, ICurrentP
         entity.Active = false;
         entity.RevokedAt = DateTimeOffset.UtcNow;
         entity.RevokedBy = revokedBy;
+
+        // The session of a lost phone lives in its refresh token, and only the credential's stamp ends that.
+        var credentials = await Context.StaffCredentials
+            .AsTracking()
+            .Where(x => x.StaffId == entity.StaffId && x.AccountId == entity.AccountId && x.Active)
+            .ToListAsync(cancellationToken);
+        credentials.ForEach(x => x.SecurityStamp = Guid.NewGuid());
         await Context.SaveChangesAsync(cancellationToken);
     }
 

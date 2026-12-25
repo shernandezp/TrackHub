@@ -51,7 +51,7 @@ public sealed class TransporterPositionWriter(IApplicationDbContext context, ICu
 
         // The freshness test runs inside the write, so a concurrent batch can never be overwritten
         // with an older fix. ON CONFLICT may touch a row once per statement: the handler sends one
-        // position per transporter.
+        // position per transporter. A parked unit repeats its last fix without the address resolved for it since.
         await Context.Database.ExecuteSqlRawAsync(
             """
             INSERT INTO telemetry.transporter_position AS latest
@@ -63,6 +63,13 @@ public sealed class TransporterPositionWriter(IApplicationDbContext context, ICu
                 AS p(transporterid, geometryid, latitude, longitude, altitude, datetime, speed, course,
                      eventid, address, city, state, country, attributes)
             ON CONFLICT (transporterid) DO UPDATE SET
+                (address, city, state, country) = (
+                    SELECT CASE WHEN known THEN latest.address ELSE excluded.address END,
+                           CASE WHEN known THEN latest.city ELSE excluded.city END,
+                           CASE WHEN known THEN latest.state ELSE excluded.state END,
+                           CASE WHEN known THEN latest.country ELSE excluded.country END
+                    FROM (SELECT latest.datetime = excluded.datetime AND latest.latitude = excluded.latitude
+                              AND latest.longitude = excluded.longitude AND coalesce(excluded.address, '') = '') AS same_fix(known)),
                 geometryid = excluded.geometryid,
                 latitude = excluded.latitude,
                 longitude = excluded.longitude,
@@ -71,10 +78,6 @@ public sealed class TransporterPositionWriter(IApplicationDbContext context, ICu
                 speed = excluded.speed,
                 course = excluded.course,
                 "eventId" = excluded."eventId",
-                address = excluded.address,
-                city = excluded.city,
-                state = excluded.state,
-                country = excluded.country,
                 attributes = excluded.attributes
             WHERE latest.datetime <= excluded.datetime
             """,

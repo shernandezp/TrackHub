@@ -13,6 +13,7 @@
 //  limitations under the License.
 //
 
+using TrackHub.Security.Application.Outbox;
 using Common.Application.Exceptions;
 using Common.Application.Interfaces;
 using Common.Domain.Helpers;
@@ -26,6 +27,7 @@ namespace TrackHub.Security.Application.Users.Commands.Update;
 // Enforcement: UserWriter.UpdateUserAsync loads the row and calls RequireAccountAccess on its
 // owning account before mutating it.
 [AccountScopeEnforcedInHandler]
+[SavedWithItsMessages]
 public readonly record struct UpdateUserCommand(UpdateUserDto User) : IRequest;
 public class UpdateUserCommandHandler(IUserWriter writer, IUserReader reader, IMembershipReader memberships, IPublisher publisher, ICurrentPrincipal principal) : IRequestHandler<UpdateUserCommand>
 {

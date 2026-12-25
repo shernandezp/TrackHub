@@ -24,14 +24,20 @@ public sealed class WorkforceExpirationStore(IApplicationDbContext context) : IW
 {
     private const string JobKey = BackgroundJobKeys.WorkforceExpirationScan;
 
-    // Revoked qualifications are already dead — expiry alerting would be noise.
+    // Only what the staff still depends on: not revoked, not replaced by a later one, not of someone who left.
     public async Task<IReadOnlyCollection<ExpiringQualificationVm>> GetExpiringAsync(
         IReadOnlyCollection<Guid> accountIds, DateOnly horizon, CancellationToken cancellationToken)
         => await context.StaffQualifications
             .Where(q => accountIds.Contains(q.AccountId)
                 && q.Status != StaffQualificationStatuses.Revoked
                 && q.ExpiresAt != null
-                && q.ExpiresAt <= horizon)
+                && q.ExpiresAt <= horizon
+                && context.StaffMembers.Any(m => m.StaffId == q.StaffId && m.Active)
+                && !context.StaffQualifications.Any(later => later.StaffId == q.StaffId
+                    && later.QualificationType == q.QualificationType
+                    && later.Category == q.Category
+                    && later.Status != StaffQualificationStatuses.Revoked
+                    && (later.ExpiresAt == null || later.ExpiresAt > q.ExpiresAt)))
             .Select(q => new ExpiringQualificationVm(
                 q.StaffQualificationId, q.AccountId, q.StaffId, q.QualificationType, q.ExpiresAt!.Value))
             .ToListAsync(cancellationToken);

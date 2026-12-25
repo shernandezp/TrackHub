@@ -20,7 +20,8 @@ public readonly record struct AddedUserVm(Guid UserId, string? TemporaryPassword
 
 public readonly record struct MembershipVm(Guid AccountId, Guid UserId, string? Role);
 
-public readonly record struct MembershipLookupVm(Guid? LoginId, Guid? UserId, bool LinkPending);
+/// <summary><c>OpensNothing</c>: no membership of the login is usable, so its owner cannot sign in to redeem a code.</summary>
+public readonly record struct MembershipLookupVm(Guid? LoginId, Guid? UserId, bool LinkPending, bool OpensNothing = false);
 
 public sealed record PendingAccessCodeVm(Guid UserId, Guid AccountId, string CodeHash, DateTimeOffset? ExpiresAt);
 

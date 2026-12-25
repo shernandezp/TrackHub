@@ -393,7 +393,7 @@ public sealed class TripDetectionService(
 
             if (stop.DelayAlertedAt is not null)
             {
-                await ResolveAlertAsync(TripEventTypes.TripDelayed, TripAlertSeverities.Warning, $"trip-delayed:{stop.TripStopId:N}",
+                await ResolveAlertAsync(TripEventTypes.TripDelayed, TripAlertSeverities.Warning, TripAlerts.DelayKey(stop.TripStopId),
                     new TripAlertDto(accountId, state.TripId, stop.TripStopId, state.Code, state.TransporterId, state.StaffId,
                         stop.Name, position.DeviceDateTime, null, stop.PlannedArrivalTo, null, position.Latitude, position.Longitude), cancellationToken);
             }

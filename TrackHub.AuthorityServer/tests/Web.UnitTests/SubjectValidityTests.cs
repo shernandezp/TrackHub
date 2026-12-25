@@ -89,6 +89,21 @@ public class SubjectValidityTests
     }
 
     [Test]
+    public async Task ASessionPastItsMaximumLength_EndsWhateverItsKind()
+    {
+        Credential();
+        User();
+        Login();
+
+        foreach (var principal in new[] { StaffPrincipal(), UserPrincipal(), CookiePrincipal() })
+        {
+            Assert.That(await _validity.IsStillValidAsync(principal, CancellationToken.None), Is.True);
+            SessionLifetime.Begin(principal, DateTimeOffset.UtcNow - SessionLifetime.Maximum);
+            Assert.That(await _validity.IsStillValidAsync(principal, CancellationToken.None), Is.False);
+        }
+    }
+
+    [Test]
     public async Task ARevokedCredentialEndsItsOwnSession()
     {
         Credential(active: false);

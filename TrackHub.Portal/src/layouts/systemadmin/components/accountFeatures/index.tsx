@@ -32,6 +32,7 @@ import AccountFeatureDialog from "layouts/systemadmin/components/accountFeatures
 import { getAccountFeaturesMaster, setAccountFeatureMaster } from "api/manager/accountFeatures";
 import type { AccountFeature, AccountFeatureDtoInput } from "api/manager/accountFeatures";
 import { notifyApiError } from "api/core/errors";
+import { configFieldKey } from "layouts/systemadmin/components/accountFeatures/configFieldKey";
 import { parseJson } from 'utils/jsonUtils';
 import { featureLabel, sourceLabel, tierLabel } from "utils/featureLabels";
 import { LoadingContext } from 'LoadingContext';
@@ -42,12 +43,6 @@ import { LoadingContext } from 'LoadingContext';
  * numeric value, policy opt-ins (e.g. workforce's `blockAssignmentOnExpiredLicense`) carry a boolean.
  */
 export interface ConfigFieldDef { name: string; labelKey: string; kind: 'number' | 'boolean' | 'text'; default: number | boolean | string }
-
-/**
- * The form key a config field is edited under. Values are held as `config.<name>` rather than in a
- * nested object because `useForm` writes flat keys straight off `event.target.name`.
- */
-export const configFieldKey = (field: ConfigFieldDef): string => `config.${field.name}`;
 
 /** Loose until the add-mode guard / save. */
 export interface FeatureFormValues {

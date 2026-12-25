@@ -184,7 +184,7 @@ public sealed class TripEtaService(
             await alertEmitter.EmitAsync(
                 TripEventTypes.TripDelayed,
                 TripAlertSeverities.Warning,
-                $"trip-delayed:{candidate.NextStopId:N}",
+                TripAlerts.DelayKey(candidate.NextStopId),
                 new TripAlertDto(accountId, candidate.TripId, candidate.NextStopId, candidate.Code, candidate.TransporterId,
                     candidate.StaffId, candidate.NextStopName, alertedAt, eta, plannedTo, delayMinutes, null, null),
                 cancellationToken);

@@ -17,7 +17,7 @@ namespace TrackHub.AuthorityServer.Domain.Interfaces;
 
 public interface ILoginWriter
 {
-    Task RecordLoginFailureAsync(Guid loginId, int loginAttempts, DateTimeOffset? lockedUntil, CancellationToken cancellationToken);
+    Task RecordLoginFailureAsync(Guid loginId, DateTimeOffset now, CancellationToken cancellationToken);
 
     Task RecordLoginSuccessAsync(Guid loginId, CancellationToken cancellationToken);
 }

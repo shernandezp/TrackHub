@@ -23,6 +23,11 @@ public sealed class StaffQualificationWriter(IApplicationDbContext context, ICur
         entity.AddDomainEvent(new StaffQualificationCreatedEvent(accountId, entity.StaffQualificationId, entity.StaffId, entity.QualificationType, entity.ExpiresAt));
         AddAuditEvent(accountId, "CreateStaffQualification", "StaffQualification", entity.StaffQualificationId.ToString(), null, AuditValues(entity));
         await Context.SaveChangesAsync(cancellationToken);
+        if (entity.Status != StaffQualificationStatuses.Revoked)
+        {
+            await CloseReplacedAlertsAsync(entity, cancellationToken);
+        }
+
         return ToVm(entity, staffName);
     }
 
@@ -39,7 +44,7 @@ public sealed class StaffQualificationWriter(IApplicationDbContext context, ICur
         await RequireDocumentInAccountAsync(qualification.DocumentId, entity.AccountId, cancellationToken);
 
         var oldValues = AuditValues(entity);
-        var renewed = entity.ExpiresAt != qualification.ExpiresAt;
+        var settled = entity.ExpiresAt != qualification.ExpiresAt || qualification.Status == StaffQualificationStatuses.Revoked;
         entity.StaffId = qualification.StaffId;
         entity.QualificationType = qualification.QualificationType;
         entity.Category = qualification.Category;
@@ -54,12 +59,29 @@ public sealed class StaffQualificationWriter(IApplicationDbContext context, ICur
         AddAuditEvent(entity.AccountId, "UpdateStaffQualification", "StaffQualification", entity.StaffQualificationId.ToString(), oldValues, AuditValues(entity));
         await Context.SaveChangesAsync(cancellationToken);
 
-        if (renewed)
+        if (settled)
         {
-            await alerts.ResolveOpenAsync(entity.AccountId, "StaffQualification", entity.StaffQualificationId.ToString(),
-                [AlertEventTypes.StaffQualificationExpiring, AlertEventTypes.StaffQualificationExpired], cancellationToken);
+            await CloseAlertsAsync(entity.AccountId, entity.StaffQualificationId, cancellationToken);
         }
     }
+
+    private async Task CloseReplacedAlertsAsync(StaffQualification entity, CancellationToken cancellationToken)
+    {
+        var replaced = await Context.StaffQualifications
+            .Where(q => q.StaffId == entity.StaffId && q.QualificationType == entity.QualificationType && q.Category == entity.Category
+                && q.StaffQualificationId != entity.StaffQualificationId
+                && q.ExpiresAt != null && (entity.ExpiresAt == null || q.ExpiresAt < entity.ExpiresAt))
+            .Select(q => q.StaffQualificationId)
+            .ToListAsync(cancellationToken);
+        foreach (var id in replaced)
+        {
+            await CloseAlertsAsync(entity.AccountId, id, cancellationToken);
+        }
+    }
+
+    private Task CloseAlertsAsync(Guid accountId, Guid staffQualificationId, CancellationToken cancellationToken)
+        => alerts.ResolveOpenAsync(accountId, "StaffQualification", staffQualificationId.ToString(),
+            [AlertEventTypes.StaffQualificationExpiring, AlertEventTypes.StaffQualificationExpired], cancellationToken);
 
     // Hard delete: the before-image is preserved in the audit event, which is the record of history.
     public async Task DeleteStaffQualificationAsync(Guid staffQualificationId, CancellationToken cancellationToken)
@@ -70,6 +92,7 @@ public sealed class StaffQualificationWriter(IApplicationDbContext context, ICur
         Context.StaffQualifications.Remove(entity);
         AddAuditEvent(entity.AccountId, "DeleteStaffQualification", "StaffQualification", entity.StaffQualificationId.ToString(), oldValues, null);
         await Context.SaveChangesAsync(cancellationToken);
+        await CloseAlertsAsync(entity.AccountId, staffQualificationId, cancellationToken);
     }
 
     private async Task<StaffQualification> GetForWriteAsync(Guid staffQualificationId, CancellationToken cancellationToken)

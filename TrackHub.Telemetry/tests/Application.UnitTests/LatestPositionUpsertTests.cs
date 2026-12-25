@@ -76,6 +76,20 @@ public class LatestPositionUpsertTests
         Assert.That((await ReadAsync(transporterId)).Latitude, Is.EqualTo(77));
     }
 
+    [TestCase(0, 10, "Main St")]
+    [TestCase(1, 10, null)]
+    [TestCase(0, 11, null)]
+    public async Task A_repeated_fix_keeps_the_address_resolved_for_it(int minutesLater, double latitude, string? expected)
+    {
+        var transporterId = await SeedTransporterAsync(Guid.NewGuid());
+        var fixAt = new DateTimeOffset(2026, 12, 1, 10, 0, 0, TimeSpan.Zero);
+        await WriteAsync(ServicePrincipal(), Position(transporterId, 10, fixAt) with { Address = "Main St" });
+
+        await WriteAsync(ServicePrincipal(), Position(transporterId, latitude, fixAt.AddMinutes(minutesLater)));
+
+        Assert.That((await ReadAsync(transporterId)).Address, Is.EqualTo(expected));
+    }
+
     [Test]
     public async Task One_batch_inserts_new_transporters_and_updates_known_ones()
     {

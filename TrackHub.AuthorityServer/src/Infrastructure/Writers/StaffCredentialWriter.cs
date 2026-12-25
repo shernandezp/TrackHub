@@ -13,28 +13,35 @@
 //  limitations under the License.
 //
 
+using TrackHub.AuthorityServer.Infrastructure.Entities;
+using Common.Infrastructure;
+using Common.Domain.Logins;
 using TrackHub.AuthorityServer.Domain.Interfaces;
 
 namespace TrackHub.AuthorityServer.Infrastructure.Writers;
 
 public sealed class StaffCredentialWriter(SecurityDbContext context) : IStaffCredentialWriter
 {
-    public async Task RecordStaffCredentialLoginSuccessAsync(Guid staffCredentialId, CancellationToken cancellationToken)
-    {
-        var credential = await context.StaffCredentials.FirstAsync(x => x.StaffCredentialId == staffCredentialId, cancellationToken);
-        credential.FailedAttempts = 0;
-        credential.LockedUntil = null;
-        credential.LastLoginAt = DateTimeOffset.UtcNow;
-        credential.LastModified = DateTimeOffset.UtcNow;
-        await context.SaveChangesAsync(cancellationToken);
-    }
+    public Task RecordStaffCredentialLoginSuccessAsync(Guid staffCredentialId, CancellationToken cancellationToken)
+        => SaveAsync(staffCredentialId, credential =>
+        {
+            credential.FailedAttempts = 0;
+            credential.LockedUntil = null;
+            credential.LastLoginAt = DateTimeOffset.UtcNow;
+        }, cancellationToken);
 
-    public async Task RecordStaffCredentialLoginFailureAsync(Guid staffCredentialId, int failedAttempts, DateTimeOffset? lockedUntil, CancellationToken cancellationToken)
+    public Task RecordStaffCredentialLoginFailureAsync(Guid staffCredentialId, DateTimeOffset now, CancellationToken cancellationToken)
+        => SaveAsync(staffCredentialId, credential =>
+            (credential.FailedAttempts, credential.LockedUntil) = LoginLockout.AfterFailure(credential.FailedAttempts, credential.LockedUntil, now), cancellationToken);
+
+    private async Task SaveAsync(Guid staffCredentialId, Action<StaffCredential> change, CancellationToken cancellationToken)
     {
         var credential = await context.StaffCredentials.FirstAsync(x => x.StaffCredentialId == staffCredentialId, cancellationToken);
-        credential.FailedAttempts = failedAttempts;
-        credential.LockedUntil = lockedUntil;
-        credential.LastModified = DateTimeOffset.UtcNow;
-        await context.SaveChangesAsync(cancellationToken);
+        await ConcurrentSave.OnLatestAsync(async () =>
+        {
+            change(credential);
+            credential.LastModified = DateTimeOffset.UtcNow;
+            await context.SaveChangesAsync(cancellationToken);
+        }, cancellationToken);
     }
 }

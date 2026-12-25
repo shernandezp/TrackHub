@@ -188,7 +188,7 @@ public class TripVisibilityEnforcementTests
 
         var writer = new Mock<ITripStopWriter>();
         var handler = new RemoveTripStopCommandHandler(
-            writer.Object, reader.Object, TestFactory.UserReader().Object, TestFactory.User(Roles.User).Object);
+            writer.Object, TestFactory.Transaction(), reader.Object, TestFactory.UserReader().Object, TestFactory.User(Roles.User).Object);
 
         await Assert.ThrowsAsync<Ardalis.GuardClauses.NotFoundException>(async () =>
             await handler.Handle(new RemoveTripStopCommand(TestFactory.StopId), CancellationToken.None));

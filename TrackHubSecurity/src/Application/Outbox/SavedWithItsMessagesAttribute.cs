@@ -1,4 +1,4 @@
-﻿// Copyright (c) 2026 Sergio Hernandez. All rights reserved.
+// Copyright (c) 2026 Sergio Hernandez. All rights reserved.
 //
 //  Licensed under the Apache License, Version 2.0 (the "License").
 //  You may not use this file except in compliance with the License.
@@ -13,16 +13,8 @@
 //  limitations under the License.
 //
 
-namespace TrackHub.Manager.Application.Users.Events;
+namespace TrackHub.Security.Application.Outbox;
 
-public sealed class UserCreated
-{
-    public readonly record struct Notification(Guid UserId) : INotification
-    {
-        public class EventHandler(IUserSettingsWriter writer) : INotificationHandler<Notification>
-        {
-            public async Task Handle(Notification notification, CancellationToken cancellationToken)
-                => await writer.CreateUserSettingsAsync(notification.UserId, cancellationToken);
-        }
-    }
-}
+/// <summary>The command's own change and the outbox messages it queues are committed together or not at all.</summary>
+[AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct)]
+public sealed class SavedWithItsMessagesAttribute : Attribute;

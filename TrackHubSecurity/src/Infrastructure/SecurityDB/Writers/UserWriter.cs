@@ -165,10 +165,4 @@ public sealed class UserWriter(IApplicationDbContext context, ICurrentPrincipal 
 
         await Context.SaveChangesAsync(cancellationToken);
     }
-
-    private async Task<Login> LoginWithMembershipsAsync(Guid loginId, CancellationToken cancellationToken)
-        => await Context.Logins
-            .AsTracking()
-            .Include(l => l.Memberships)
-            .FirstAsync(l => l.LoginId == loginId, cancellationToken);
 }

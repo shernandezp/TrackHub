@@ -30,7 +30,7 @@ public sealed class StaffCredentialConfiguration : IEntityTypeConfiguration<Staf
         builder.Property(x => x.AccountId).HasColumnName("accountid");
         builder.Property(x => x.NormalizedLogin).HasColumnName("normalizedlogin");
         builder.Property(x => x.PasswordHash).HasColumnName("passwordhash");
-        builder.Property(x => x.FailedAttempts).HasColumnName("failedattempts");
+        builder.Property(x => x.FailedAttempts).HasColumnName("failedattempts").IsConcurrencyToken();
         builder.Property(x => x.LockedUntil).HasColumnName("lockeduntil");
         builder.Property(x => x.VerifiedAt).HasColumnName("verifiedat");
         builder.Property(x => x.LastLoginAt).HasColumnName("lastloginat");

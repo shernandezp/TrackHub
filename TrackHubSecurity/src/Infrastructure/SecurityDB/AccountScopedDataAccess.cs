@@ -64,6 +64,12 @@ public abstract class AccountScopedDataAccess(IApplicationDbContext context, ICu
 
     // A user outside the caller's reach is NotFound, so an id cannot be probed; a user holding a role
     // at or above the caller's own may only be changed by themselves.
+    protected async Task<Login> LoginWithMembershipsAsync(Guid loginId, CancellationToken cancellationToken)
+        => await Context.Logins
+            .AsTracking()
+            .Include(l => l.Memberships)
+            .FirstAsync(l => l.LoginId == loginId, cancellationToken);
+
     protected async Task<User> RequireUserForChangeAsync(Guid userId, CancellationToken cancellationToken)
     {
         var user = await Context.Users.FindAsync([userId], cancellationToken);

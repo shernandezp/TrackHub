@@ -71,12 +71,12 @@ public static class FeedDrain
             var (items, hasMore, nextSkip) = await fetch(skip, PageSize);
             all.AddRange(items ?? []);
 
-            // A producer that reports more without advancing is a producer bug; stopping beats hanging.
-            if (!hasMore || nextSkip <= skip)
+            if (!hasMore)
             {
                 break;
             }
 
+            RequireProgress(nextSkip > skip);
             skip = nextSkip;
         }
 
@@ -93,15 +93,25 @@ public static class FeedDrain
             var (items, hasMore, nextCursor) = await fetch(cursor);
             all.AddRange(items ?? []);
 
-            if (!hasMore || string.IsNullOrEmpty(nextCursor) || nextCursor == cursor)
+            if (!hasMore)
             {
                 break;
             }
 
+            RequireProgress(!string.IsNullOrEmpty(nextCursor) && nextCursor != cursor);
             cursor = nextCursor;
         }
 
         return WithinLimit(all);
+    }
+
+    // Stopping quietly would hand over a partial file as the whole one.
+    private static void RequireProgress(bool advanced)
+    {
+        if (!advanced)
+        {
+            throw new InvalidOperationException("The feed reports more rows but does not advance.");
+        }
     }
 
     private static IReadOnlyCollection<T> WithinLimit<T>(List<T> rows)

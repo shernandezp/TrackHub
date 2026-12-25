@@ -13,6 +13,7 @@
 //  limitations under the License.
 //
 
+using Common.Domain.Time;
 using TrackHub.Router.Domain.Models;
 
 namespace TrackHub.Router.Domain.Helpers;
@@ -23,10 +24,6 @@ namespace TrackHub.Router.Domain.Helpers;
 /// </summary>
 public static class PositionValidity
 {
-    // A fix dated further ahead than this is the device's clock, not the truth. Stored, it would win
-    // the latest-position comparison permanently and freeze that transporter's map pin.
-    private static readonly TimeSpan MaxClockSkewAhead = TimeSpan.FromMinutes(15);
-
     public static bool IsStorable(PositionVm position)
         => position.TransporterId != Guid.Empty
            && HasCoordinates(position.Latitude, position.Longitude)
@@ -47,6 +44,6 @@ public static class PositionValidity
 
         // Only the future is bounded: a vehicle parked for a week still reports that week-old fix as
         // its last known position, and that is a legitimate latest position.
-        return deviceDateTime <= DateTimeOffset.UtcNow + MaxClockSkewAhead;
+        return DeviceClock.IsPlausible(deviceDateTime, DateTimeOffset.UtcNow);
     }
 }

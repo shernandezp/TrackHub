@@ -39,6 +39,14 @@ internal static class TestFactory
         return user;
     }
 
+    public static ITripTransaction Transaction()
+    {
+        var transaction = new Mock<ITripTransaction>();
+        transaction.Setup(t => t.ExecuteAsync(It.IsAny<Func<CancellationToken, Task>>(), It.IsAny<CancellationToken>()))
+            .Returns<Func<CancellationToken, Task>, CancellationToken>((work, token) => work(token));
+        return transaction.Object;
+    }
+
     public static Mock<IUserReader> UserReader()
     {
         var reader = new Mock<IUserReader>();

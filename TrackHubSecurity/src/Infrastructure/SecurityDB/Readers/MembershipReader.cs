@@ -38,7 +38,9 @@ public sealed class MembershipReader(IApplicationDbContext context) : IMembershi
             .Select(u => new { u.UserId, u.LinkPending })
             .FirstOrDefaultAsync(cancellationToken);
 
-        return new MembershipLookupVm(loginId, membership?.UserId, membership?.LinkPending ?? false);
+        var states = await context.Users.Where(u => u.LoginId == loginId).Select(u => new { u.Active, u.LinkPending }).ToListAsync(cancellationToken);
+        return new MembershipLookupVm(
+            loginId, membership?.UserId, membership?.LinkPending ?? false, !states.Exists(m => LoginMembershipRule.IsUsable(m.Active, m.LinkPending)));
     }
 
     // The role is the most privileged one: the seeded hierarchy gives it the lowest id.

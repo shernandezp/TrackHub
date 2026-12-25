@@ -113,14 +113,14 @@ public class HandlerTests
             .Returns(Task.CompletedTask);
         var handler = new CreateTransporterCommandHandler(writer.Object);
 
-        await handler.Handle(new BulkTransporterPositionCommand([older, newer]), CancellationToken.None);
+        await handler.Handle(new BulkTransporterPositionCommand([older, newer, newer with { DeviceDateTime = DateTimeOffset.UtcNow.AddDays(2) }]), CancellationToken.None);
 
         Assert.That(captured, Is.Not.Null);
         var list = captured!.ToList();
         using (Assert.EnterMultipleScope())
         {
             Assert.That(list, Has.Count.EqualTo(1), "one fix per transporter");
-            Assert.That(list[0].DeviceDateTime, Is.EqualTo(newer.DeviceDateTime), "freshest fix wins");
+            Assert.That(list[0].DeviceDateTime, Is.EqualTo(newer.DeviceDateTime), "freshest fix wins, and one from a wrong clock never does");
         }
     }
 }

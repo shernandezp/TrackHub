@@ -64,12 +64,8 @@ export const DELIVERY_STATUSES = [
   'Expired',
 ] as const;
 
-/** Template keys: one per alert event type plus the system template keys. */
-export const TEMPLATE_KEYS = [
-  ...ALERT_EVENT_TYPES,
-  'TestNotification',
-  'NotificationDigest',
-] as const;
+/** Templates the engine itself uses, besides one per alert event type. */
+export const SYSTEM_TEMPLATE_KEYS = ['TestNotification', 'NotificationDigest'] as const;
 
 export const DIGEST_MODES = ['None', 'Hourly', 'Daily'] as const;
 

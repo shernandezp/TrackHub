@@ -94,7 +94,7 @@ public class LoginController(ISender sender, IStringLocalizer<LoginController> l
                     new(SubjectValidity.SecurityStampClaim, staff.SecurityStamp.ToString())
                 };
 
-                await HttpContext.SignInAsync(new ClaimsPrincipal(new ClaimsIdentity(staffClaims, CookieAuthenticationDefaults.AuthenticationScheme)));
+                await SignInAsync(staffClaims);
                 return Redirect(model.ReturnUrl);
             }
 
@@ -109,9 +109,7 @@ public class LoginController(ISender sender, IStringLocalizer<LoginController> l
                 new(SubjectValidity.SecurityStampClaim, $"{login.SecurityStamp}")
             };
 
-            var claimsIdentity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
-
-            await HttpContext.SignInAsync(new ClaimsPrincipal(claimsIdentity));
+            await SignInAsync(claims);
 
             return Redirect(model.ReturnUrl);
         }
@@ -136,6 +134,13 @@ public class LoginController(ISender sender, IStringLocalizer<LoginController> l
 
         model.AuthenticationFailed = true;
         return View(model);
+    }
+
+    private Task SignInAsync(IEnumerable<Claim> claims)
+    {
+        var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme));
+        SessionLifetime.Begin(principal, DateTimeOffset.UtcNow);
+        return HttpContext.SignInAsync(principal);
     }
 
     // Parses client_id instead of a substring match, which would also hit the text inside a state or

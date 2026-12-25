@@ -13,6 +13,7 @@
 //  limitations under the License.
 //
 
+using TrackHub.Security.Application.Outbox;
 using Common.Application.Interfaces;
 using TrackHub.Security.Application.Audit.Events;
 using TrackHub.Security.Application.Users.Events;
@@ -20,6 +21,7 @@ using TrackHub.Security.Application.Users.Events;
 namespace TrackHub.Security.Application.Users.Commands.Create;
 
 [Authorize(Resource = Resources.Users, Action = Actions.Write)]
+[SavedWithItsMessages]
 public readonly record struct CreateUserCommand(CreateUserDto User) : IRequest<UserVm>;
 
 public class CreateUserCommandHandler(IUserWriter writer, IUserReader reader, IUser user, IPublisher publisher, ICurrentPrincipal principal) : IRequestHandler<CreateUserCommand, UserVm>

@@ -62,6 +62,16 @@ public class FeedDrainTests
     }
 
     [Test]
+    public async Task AFeedThatStopsAdvancing_FailsTheExport_InsteadOfEndingIt()
+        => await Assert.MultipleAsync(async () =>
+        {
+            await Assert.ThrowsAsync<InvalidOperationException>(() => FeedDrain.DrainByNextSkipAsync<int>((skip, take) =>
+                Task.FromResult<(IReadOnlyCollection<int>?, bool, int)>((Page(0, take), true, 0))));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => FeedDrain.DrainByCursorAsync<int>(cursor =>
+                Task.FromResult<(IReadOnlyCollection<int>?, bool, string?)>((Page(0, 1), true, null))));
+        });
+
+    [Test]
     public async Task EveryVariant_RaisesPastTheLimit_InsteadOfTruncating()
     {
         await Assert.MultipleAsync(async () =>

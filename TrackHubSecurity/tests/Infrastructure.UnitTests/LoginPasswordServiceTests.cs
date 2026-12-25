@@ -117,6 +117,21 @@ internal class LoginPasswordServiceTests : SecurityStoreTests
     }
 
     [Test]
+    public async Task FailuresThatOverlap_AreAllCounted()
+    {
+        await SeedLoginAsync();
+        await using var first = NewContext();
+        await using var second = NewContext();
+        await first.Logins.AsTracking().FirstAsync();
+        await second.Logins.AsTracking().FirstAsync();
+
+        await new LoginPasswordStore(first, _signal.Object).RecordFailureAsync(_loginId, DateTimeOffset.UtcNow, CancellationToken.None);
+        await new LoginPasswordStore(second, _signal.Object).RecordFailureAsync(_loginId, DateTimeOffset.UtcNow, CancellationToken.None);
+
+        Assert.That((await LoginAsync(_loginId)).LoginAttempts, Is.EqualTo(2));
+    }
+
+    [Test]
     public async Task AnUnknownAddress_IsRefused()
     {
         await SeedLoginAsync();

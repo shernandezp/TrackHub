@@ -13,6 +13,8 @@
 //  limitations under the License.
 //
 
+using Common.Infrastructure;
+using Common.Domain.Logins;
 using TrackHub.AuthorityServer.Domain.Interfaces;
 using TrackHub.AuthorityServer.Infrastructure.Entities;
 
@@ -20,20 +22,21 @@ namespace TrackHub.AuthorityServer.Infrastructure.Writers;
 
 public sealed class LoginWriter(SecurityDbContext context) : ILoginWriter
 {
-    public Task RecordLoginFailureAsync(Guid loginId, int loginAttempts, DateTimeOffset? lockedUntil, CancellationToken cancellationToken)
-        => SetLockoutAsync(loginId, loginAttempts, lockedUntil, cancellationToken);
+    public Task RecordLoginFailureAsync(Guid loginId, DateTimeOffset now, CancellationToken cancellationToken)
+        => SaveAsync(loginId, login => (login.LoginAttempts, login.LockedUntil) = LoginLockout.AfterFailure(login.LoginAttempts, login.LockedUntil, now), cancellationToken);
 
     public Task RecordLoginSuccessAsync(Guid loginId, CancellationToken cancellationToken)
-        => SetLockoutAsync(loginId, 0, null, cancellationToken);
+        => SaveAsync(loginId, login => (login.LoginAttempts, login.LockedUntil) = (0, null), cancellationToken);
 
-    private async Task SetLockoutAsync(Guid loginId, int loginAttempts, DateTimeOffset? lockedUntil, CancellationToken cancellationToken)
+    private async Task SaveAsync(Guid loginId, Action<Login> change, CancellationToken cancellationToken)
     {
         var login = await context.Logins.FindAsync([loginId], cancellationToken)
             ?? throw new NotFoundException(nameof(Login), $"{loginId}");
 
-        login.LoginAttempts = loginAttempts;
-        login.LockedUntil = lockedUntil;
-
-        await context.SaveChangesAsync(cancellationToken);
+        await ConcurrentSave.OnLatestAsync(async () =>
+        {
+            change(login);
+            await context.SaveChangesAsync(cancellationToken);
+        }, cancellationToken);
     }
 }

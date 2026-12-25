@@ -13,6 +13,8 @@
 //  limitations under the License.
 //
 
+using Common.Infrastructure;
+using Common.Domain.Logins;
 using Common.Application.Interfaces;
 using Common.Domain.Helpers;
 using System.Text.Json;
@@ -32,11 +34,14 @@ public sealed class LoginPasswordStore(IApplicationDbContext context, IOutboxSig
             .FirstOrDefaultAsync(cancellationToken);
     }
 
-    public async Task RecordFailureAsync(Guid loginId, int loginAttempts, DateTimeOffset? lockedUntil, CancellationToken cancellationToken)
+    public async Task RecordFailureAsync(Guid loginId, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var login = await context.Logins.AsTracking().FirstAsync(l => l.LoginId == loginId, cancellationToken);
-        (login.LoginAttempts, login.LockedUntil) = (loginAttempts, lockedUntil);
-        await context.SaveChangesAsync(cancellationToken);
+        await ConcurrentSave.OnLatestAsync(async () =>
+        {
+            (login.LoginAttempts, login.LockedUntil) = LoginLockout.AfterFailure(login.LoginAttempts, login.LockedUntil, now);
+            await context.SaveChangesAsync(cancellationToken);
+        }, cancellationToken);
     }
 
     public async Task CompleteResetAsync(Guid loginId, string passwordHash, CancellationToken cancellationToken)

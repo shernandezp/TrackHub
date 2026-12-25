@@ -6,4 +6,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
+  <!-- The complexity limit CA1502 enforces; absent from the image build contexts. -->
+  <ItemGroup Condition="Exists('$(MSBuildThisFileDirectory)CodeMetricsConfig.txt')">
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)CodeMetricsConfig.txt" />
+  </ItemGroup>
 </Project>

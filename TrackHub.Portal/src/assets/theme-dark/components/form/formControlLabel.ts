@@ -43,6 +43,7 @@ const formControlLabel = {
       display: "block",
       minHeight: pxToRem(24),
       marginBottom: pxToRem(2),
+      marginLeft: 0,
     },
 
     label: {

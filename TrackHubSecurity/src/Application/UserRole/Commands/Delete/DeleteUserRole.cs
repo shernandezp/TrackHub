@@ -14,6 +14,7 @@
 //
 
 
+using TrackHub.Security.Application.Outbox;
 using Common.Application.Interfaces;
 using TrackHub.Security.Application.Audit.Events;
 using TrackHub.Security.Application.Users.Events;
@@ -24,6 +25,7 @@ namespace TrackHub.Security.Application.UserRole.Commands.Delete;
 // Enforcement: UserRoleWriter loads the TARGET user and calls RequireAccountAccess on its owning
 // account before removing the grant.
 [AccountScopeEnforcedInHandler]
+[SavedWithItsMessages]
 public readonly record struct DeleteUserRoleCommand(Guid UserId, int RoleId) : IRequest;
 
 public class DeleteUserRoleCommandHandler(IUserRoleWriter writer, IUserReader reader, IPublisher publisher, ICurrentPrincipal principal) : IRequestHandler<DeleteUserRoleCommand>

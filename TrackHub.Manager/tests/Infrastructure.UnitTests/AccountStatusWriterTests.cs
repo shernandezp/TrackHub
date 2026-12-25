@@ -94,4 +94,14 @@ public class AccountStatusWriterTests
         Assert.That(found, Is.EqualTo(AccountStatus.Suspended));
         Assert.That(missing, Is.Null);
     }
+
+    [Test]
+    public async Task ChangeStatusAsync_RefusesATransitionThatIsNotAllowed()
+    {
+        await using var context = NewContext(nameof(ChangeStatusAsync_RefusesATransitionThatIsNotAllowed));
+        var accountId = await SeedAccountAsync(context, AccountStatus.Archived);
+
+        await Assert.ThrowsAsync<ConflictException>(() =>
+            new AccountStatusWriter(context, Principal(accountId)).ChangeStatusAsync(accountId, AccountStatus.Active, null, CancellationToken.None));
+    }
 }

@@ -13,6 +13,7 @@
 //  limitations under the License.
 //
 
+using TrackHub.Security.Application.Outbox;
 using Common.Application.Interfaces;
 using TrackHub.Security.Application.Audit.Events;
 using TrackHub.Security.Application.Users.Events;
@@ -21,6 +22,7 @@ namespace TrackHub.Security.Application.Users.Commands.CreateManager;
 
 [Authorize(Resource = Resources.Administrative, Action = Actions.Write)]
 [AllowCrossAccount("Platform onboarding: Manager's CreateAccountCommand relays the Administrator's account-creation to provision the NEW tenant's first Manager user, under the Administrator's own token — so the target account is by definition not the caller's own. The Administrative/Write gate restricts this to the platform operator.")]
+[SavedWithItsMessages]
 public readonly record struct CreateManagerCommand(CreateUserDto User, Guid AccountId) : IRequest<UserVm>;
 
 public class CreateManagerCommandHandler(IUserWriter writer, IPublisher publisher, ICurrentPrincipal principal) : IRequestHandler<CreateManagerCommand, UserVm>

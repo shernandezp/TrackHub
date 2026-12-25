@@ -56,8 +56,7 @@ public sealed class AuthenticateStaffQueryHandler(IStaffCredentialReader reader,
 
         if (!credential.PasswordHash.VerifyHashedPassword(request.Password))
         {
-            var (failedAttempts, lockedUntil) = LoginLockout.AfterFailure(credential.FailedAttempts, credential.LockedUntil, now);
-            await writer.RecordStaffCredentialLoginFailureAsync(credential.StaffCredentialId, failedAttempts, lockedUntil, cancellationToken);
+            await writer.RecordStaffCredentialLoginFailureAsync(credential.StaffCredentialId, now, cancellationToken);
             throw new AuthenticationException(CredentialsRejected);
         }
 

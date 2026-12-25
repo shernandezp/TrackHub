@@ -92,8 +92,7 @@ public class AuthenticateLoginQueryHandlerTests
 
         _writer.Verify(w => w.RecordLoginFailureAsync(
             LoginId,
-            LoginLockout.MaximumFailedAttempts,
-            It.Is<DateTimeOffset?>(d => d > DateTimeOffset.UtcNow.AddMinutes(10)),
+            It.IsAny<DateTimeOffset>(),
             It.IsAny<CancellationToken>()), Times.Once);
     }
 

@@ -47,18 +47,28 @@ public sealed class UserWriter(IApplicationDbContext context, ICurrentPrincipal 
     {
         RequireReplicaAccess(userDto.AccountId);
 
-        var user = new User(
-            userDto.UserId,
-            userDto.Username,
-            userDto.Active,
-            userDto.AccountId)
+        // Security repeats a message whose answer was lost, so a row that is already here is brought up to date.
+        var user = await context.Users.AsTracking().FirstOrDefaultAsync(u => u.UserId == userDto.UserId, cancellationToken);
+        var previous = user is null ? null : Describe(user);
+        if (user is null)
         {
-            Role = userDto.Role
-        };
+            user = new User(userDto.UserId, userDto.Username, userDto.Active, userDto.AccountId);
+            context.Users.Add(user);
+        }
+        else
+        {
+            RequireReplicaAccess(user.AccountId);
+            user.Username = userDto.Username;
+            user.Active = userDto.Active;
+        }
 
-        await context.Users.AddAsync(user, cancellationToken);
-        AddAuditEvent(user.AccountId, "CreateUserReplica", $"{user.UserId}", null,
-            $$"""{"username":{{AuditJson.Quote(user.Username)}},"active":{{user.Active.ToString().ToLowerInvariant()}}}""");
+        user.Role = userDto.Role;
+        if (!await context.UserSettings.AnyAsync(s => s.UserId == userDto.UserId, cancellationToken))
+        {
+            context.UserSettings.Add(new UserSettings(userDto.UserId));
+        }
+
+        AddAuditEvent(user.AccountId, "CreateUserReplica", $"{user.UserId}", previous, Describe(user));
         await context.SaveChangesAsync(cancellationToken);
 
         return new UserVm(
@@ -88,29 +98,35 @@ public sealed class UserWriter(IApplicationDbContext context, ICurrentPrincipal 
 
         context.Users.Attach(user);
 
-        var previous = $$"""{"username":{{AuditJson.Quote(user.Username)}},"active":{{user.Active.ToString().ToLowerInvariant()}}}""";
+        var previous = Describe(user);
         user.Username = userDto.Username;
         user.Active = userDto.Active;
         user.Role = userDto.Role;
 
         AddAuditEvent(user.AccountId, "UpdateUserReplica", $"{user.UserId}", previous,
-            $$"""{"username":{{AuditJson.Quote(user.Username)}},"active":{{user.Active.ToString().ToLowerInvariant()}}}""");
+            Describe(user));
         await context.SaveChangesAsync(cancellationToken);
     }
 
     public async Task DeleteUserAsync(Guid userId, CancellationToken cancellationToken)
     {
-        var user = await context.Users.FindAsync([userId], cancellationToken)
-            ?? throw new NotFoundException(nameof(User), $"{userId}");
+        var user = await context.Users.AsTracking().FirstOrDefaultAsync(u => u.UserId == userId, cancellationToken);
+        if (user is null)
+        {
+            return;
+        }
+
         RequireReplicaAccess(user.AccountId);
 
-        context.Users.Attach(user);
-
+        context.UserSettings.RemoveRange(await context.UserSettings.AsTracking().Where(s => s.UserId == userId).ToListAsync(cancellationToken));
         AddAuditEvent(user.AccountId, "DeleteUserReplica", $"{user.UserId}",
-            $$"""{"username":{{AuditJson.Quote(user.Username)}},"active":{{user.Active.ToString().ToLowerInvariant()}}}""", null);
+            Describe(user), null);
         context.Users.Remove(user);
         await context.SaveChangesAsync(cancellationToken);
     }
+
+    private static string Describe(User user)
+        => $$"""{"username":{{AuditJson.Quote(user.Username)}},"active":{{user.Active.ToString().ToLowerInvariant()}}}""";
 
     private void AddAuditEvent(Guid accountId, string action, string userId, string? oldValuesJson, string? newValuesJson)
         => context.AuditEvents.Add(AuditTrail.Create(principal, accountId, action, "User", userId, oldValuesJson, newValuesJson));

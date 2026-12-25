@@ -94,7 +94,6 @@ test.describe('system admin', () => {
     page,
     shell,
     t,
-    api,
   }) => {
     test.skip(
       !flag('E2E_CREATE_ACCOUNT'),

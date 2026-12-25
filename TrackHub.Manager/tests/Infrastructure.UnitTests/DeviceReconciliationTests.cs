@@ -64,7 +64,7 @@ public class DeviceReconciliationTests
         await using var context = NewContext(nameof(AMissingDevice_IsRetiredAndItsAssignmentEnded_TheTransporterSurvives));
         var (accountId, op, device, transporter, assignment) = await SeedAsync(context);
 
-        var result = await Writer(context).ReconcileSynchronizedDevicesAsync(op.OperatorId, [Dto(accountId, op.OperatorId, 2)], false, CancellationToken.None);
+        var result = await Writer(context).ReconcileSynchronizedDevicesAsync(op.OperatorId, [Dto(accountId, op.OperatorId, 2)], false, true, CancellationToken.None);
 
         var stored = await context.Devices.AsNoTracking().SingleAsync(d => d.DeviceId == device.DeviceId);
         var storedAssignment = await context.TransporterDeviceAssignments.AsNoTracking().SingleAsync(a => a.TransporterDeviceAssignmentId == assignment.TransporterDeviceAssignmentId);
@@ -86,16 +86,16 @@ public class DeviceReconciliationTests
         var (accountId, op, device, _, _) = await SeedAsync(context);
         var writer = Writer(context);
 
-        await writer.ReconcileSynchronizedDevicesAsync(op.OperatorId, [Dto(accountId, op.OperatorId, 2)], false, CancellationToken.None);
-        var second = await writer.ReconcileSynchronizedDevicesAsync(op.OperatorId, [Dto(accountId, op.OperatorId, 2)], false, CancellationToken.None);
-        var revived = await writer.ReconcileSynchronizedDevicesAsync(op.OperatorId, [Dto(accountId, op.OperatorId, 1), Dto(accountId, op.OperatorId, 2)], false, CancellationToken.None);
+        await writer.ReconcileSynchronizedDevicesAsync(op.OperatorId, [Dto(accountId, op.OperatorId, 2)], false, true, CancellationToken.None);
+        var second = await writer.ReconcileSynchronizedDevicesAsync(op.OperatorId, [Dto(accountId, op.OperatorId, 2)], false, true, CancellationToken.None);
+        var revived = await writer.ReconcileSynchronizedDevicesAsync(op.OperatorId, [Dto(accountId, op.OperatorId, 1), Dto(accountId, op.OperatorId, 2)], false, true, CancellationToken.None);
 
         var stored = await context.Devices.AsNoTracking().SingleAsync(d => d.DeviceId == device.DeviceId);
         Assert.Multiple(() =>
         {
             Assert.That(second.Retired, Is.Empty, "an already retired device is not reported again");
             Assert.That(revived.Added.Select(d => d.DeviceId), Is.EquivalentTo(new[] { device.DeviceId }), "the same row comes back, no duplicate is created");
-            Assert.That(stored.DetectedStatus, Is.EqualTo((int)DetectedStatus.Available));
+            Assert.That(stored.DetectedStatus, Is.EqualTo((int)DetectedStatus.New), "it is owed an assignment again");
             Assert.That(stored.RemovedAt, Is.Null);
         });
     }
@@ -106,7 +106,7 @@ public class DeviceReconciliationTests
         await using var context = NewContext(nameof(AnEmptyCatalog_ForAPopulatedOperator_IsRefusedAndChangesNothing));
         var (_, op, device, _, _) = await SeedAsync(context);
 
-        await Assert.ThrowsAsync<ConflictException>(() => Writer(context).ReconcileSynchronizedDevicesAsync(op.OperatorId, [], false, CancellationToken.None));
+        await Assert.ThrowsAsync<ConflictException>(() => Writer(context).ReconcileSynchronizedDevicesAsync(op.OperatorId, [], false, true, CancellationToken.None));
         Assert.That((await context.Devices.AsNoTracking().SingleAsync(d => d.DeviceId == device.DeviceId)).DetectedStatus, Is.EqualTo((int)DetectedStatus.Assigned));
     }
 
@@ -120,14 +120,14 @@ public class DeviceReconciliationTests
         tracked.IgnoredAt = DateTimeOffset.UtcNow;
         await context.SaveChangesAsync(CancellationToken.None);
 
-        await Writer(context).ReconcileSynchronizedDevicesAsync(op.OperatorId, [Dto(accountId, op.OperatorId, 1)], false, CancellationToken.None);
+        await Writer(context).ReconcileSynchronizedDevicesAsync(op.OperatorId, [Dto(accountId, op.OperatorId, 1)], false, true, CancellationToken.None);
         Assert.That((await context.Devices.AsNoTracking().SingleAsync(d => d.DeviceId == device.DeviceId)).DetectedStatus, Is.EqualTo((int)DetectedStatus.Ignored), "a plain sync respects the operator's ignore decision");
 
-        await Writer(context).ReconcileSynchronizedDevicesAsync(op.OperatorId, [Dto(accountId, op.OperatorId, 1)], true, CancellationToken.None);
+        await Writer(context).ReconcileSynchronizedDevicesAsync(op.OperatorId, [Dto(accountId, op.OperatorId, 1)], true, true, CancellationToken.None);
         var stored = await context.Devices.AsNoTracking().SingleAsync(d => d.DeviceId == device.DeviceId);
         Assert.Multiple(() =>
         {
-            Assert.That(stored.DetectedStatus, Is.EqualTo((int)DetectedStatus.Available));
+            Assert.That(stored.DetectedStatus, Is.EqualTo((int)DetectedStatus.New));
             Assert.That(stored.IgnoredAt, Is.Null);
         });
     }
@@ -143,8 +143,8 @@ public class DeviceReconciliationTests
         var writer = Writer(context);
         DeviceDto[] catalog = [Dto(accountId, op.OperatorId, 1), Unnumbered(accountId, op.OperatorId, "IMEI-A"), Unnumbered(accountId, op.OperatorId, "IMEI-B")];
 
-        var first = await writer.ReconcileSynchronizedDevicesAsync(op.OperatorId, catalog, false, CancellationToken.None);
-        var second = await writer.ReconcileSynchronizedDevicesAsync(op.OperatorId, catalog.Reverse().ToArray(), false, CancellationToken.None);
+        var first = await writer.ReconcileSynchronizedDevicesAsync(op.OperatorId, catalog, false, true, CancellationToken.None);
+        var second = await writer.ReconcileSynchronizedDevicesAsync(op.OperatorId, catalog.Reverse().ToArray(), false, true, CancellationToken.None);
 
         var stored = await context.Devices.AsNoTracking().Where(d => d.OperatorId == op.OperatorId).ToListAsync();
         Assert.Multiple(() =>
@@ -168,6 +168,7 @@ public class DeviceReconciliationTests
             op.OperatorId,
             [Dto(accountId, op.OperatorId, 1), Unnumbered(accountId, op.OperatorId, "IMEI-A"), Dto(accountId, op.OperatorId, 2)],
             false,
+            true,
             CancellationToken.None);
 
         var stored = await context.Devices.AsNoTracking().Where(d => d.OperatorId == op.OperatorId).ToListAsync();

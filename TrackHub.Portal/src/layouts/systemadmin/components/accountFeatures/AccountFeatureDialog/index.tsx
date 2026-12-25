@@ -26,7 +26,7 @@ import type { SearchOption } from 'edition/SearchSelect';
 import { useAccountOptions } from 'edition/pickerOptions';
 import type { FormChangeHandler } from 'controls/Dialogs/useForm';
 import { featureLabel } from 'utils/featureLabels';
-import { configFieldKey } from 'layouts/systemadmin/components/accountFeatures';
+import { configFieldKey } from 'layouts/systemadmin/components/accountFeatures/configFieldKey';
 import type {
   FeatureFormValues,
   ConfigFieldDef,

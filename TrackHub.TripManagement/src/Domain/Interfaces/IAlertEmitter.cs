@@ -32,4 +32,7 @@ public interface IAlertEmitter
 
     /// <summary>Closes the alert this service raised under <paramref name="deduplicationKey"/>; a no-op when nothing is open.</summary>
     Task ResolveAsync(string eventType, string severity, string deduplicationKey, TripAlertDto alert, CancellationToken cancellationToken);
+
+    /// <summary>Closes every open alert of these types on the trip, whatever key raised them.</summary>
+    Task ResolveForTripAsync(Guid accountId, Guid tripId, IReadOnlyCollection<string> eventTypes, CancellationToken cancellationToken);
 }

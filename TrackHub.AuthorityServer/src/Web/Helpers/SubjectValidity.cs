@@ -56,6 +56,11 @@ public sealed class SubjectValidity(
 
         var now = DateTimeOffset.UtcNow;
 
+        if (SessionLifetime.HasEnded(principal, now))
+        {
+            return false;
+        }
+
         if (TokenClaims.IsOfKind(principal, TokenClaims.Staff))
         {
             if (!Guid.TryParse(principal.FindFirst(TokenClaims.StaffCredentialId)?.Value, out var credentialId))

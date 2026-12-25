@@ -45,8 +45,9 @@ public class SynchronizeOperatorDevicesCommandHandler(
 
         // One unit of work for the whole catalog, retirements included; a device the provider lists
         // again comes back as Added and is re-assigned below rather than duplicated.
+        var provision = request.AutoAssignNewDevices ?? true;
         var reconciliation = await deviceWriter.ReconcileSynchronizedDevicesAsync(
-            request.OperatorId, request.Devices, request.ResetDeviceCatalog, cancellationToken);
+            request.OperatorId, request.Devices, request.ResetDeviceCatalog, provision, cancellationToken);
         var addedIds = reconciliation.Added.Select(d => d.DeviceId).ToHashSet();
 
         foreach (var (incoming, upserted) in request.Devices.Zip(reconciliation.Devices))
@@ -66,14 +67,14 @@ public class SynchronizeOperatorDevicesCommandHandler(
 
             // Still New = never assigned nor ignored, whether it arrived now or an earlier provisioning
             // failed part-way: the state, not this run's diff, decides what is left to provision.
-            if (upserted.DetectedStatus == DetectedStatus.New)
+            if (upserted.DetectedStatus == DetectedStatus.New && awaitingProvision.TrueForAll(a => a.Device.DeviceId != upserted.DeviceId))
                 awaitingProvision.Add((incoming, upserted));
         }
 
         var removed = reconciliation.Retired;
 
         var autoAssign = default(AutoAssignOutcome);
-        if (request.AutoAssignNewDevices ?? true)
+        if (provision)
         {
             autoAssign = await AutoAssignNewDevicesAsync(request.AccountId, awaitingProvision, cancellationToken);
         }
@@ -89,7 +90,7 @@ public class SynchronizeOperatorDevicesCommandHandler(
             duplicates = dupRows.Select(d => (d.Serial, d.OperatorId)).ToList();
         }
 
-        await EmitDeviceAlertsAsync(request, newlyAdded, removed, duplicates, autoAssign, cancellationToken);
+        await EmitDeviceAlertsAsync(request, reconciliation.Added, removed, duplicates, autoAssign, cancellationToken);
 
         var finishedAt = DateTimeOffset.UtcNow;
         var triggerType = ResolveTriggerType(request.TriggerType);
@@ -121,7 +122,7 @@ public class SynchronizeOperatorDevicesCommandHandler(
 
     private async Task EmitDeviceAlertsAsync(
         SynchronizeOperatorDevicesCommand request,
-        IReadOnlyCollection<DeviceDto> newlyAdded,
+        IReadOnlyCollection<DeviceVm> newlyAdded,
         IReadOnlyCollection<DeviceVm> removed,
         IReadOnlyCollection<(string Serial, Guid OtherOperatorId)> duplicates,
         AutoAssignOutcome autoAssign,
@@ -132,14 +133,14 @@ public class SynchronizeOperatorDevicesCommandHandler(
             foreach (var device in newlyAdded)
             {
                 // A device the provider lists again closes the alert its disappearance raised.
-                await alertRecorder.ResolveOpenAsync(request.AccountId, "SynchronizedDevice", device.Identifier.ToString(), [AlertEventTypes.GpsDeviceRemoved], cancellationToken);
+                await alertRecorder.ResolveOpenAsync(request.AccountId, "SynchronizedDevice", device.DeviceId.ToString(), [AlertEventTypes.GpsDeviceRemoved], cancellationToken);
                 await alertRecorder.RecordAsync(new AlertEventDto(
                     request.AccountId,
                     EventType: AlertEventTypes.GpsDeviceDetected,
                     Severity: AlertSeverities.Info,
                     SourceModule: "GpsIntegration",
                     ResourceType: "SynchronizedDevice",
-                    ResourceId: device.Identifier.ToString(),
+                    ResourceId: device.DeviceId.ToString(),
                     Status: "Open",
                     PayloadJson: JsonSerializer.Serialize(new { request.OperatorId, device.Identifier, device.Serial, request.CorrelationId }),
                     DeduplicationKey: $"gps-device-detected:{device.Identifier}:{request.OperatorId:N}"),
@@ -153,7 +154,7 @@ public class SynchronizeOperatorDevicesCommandHandler(
                     Severity: AlertSeverities.Warning,
                     SourceModule: "GpsIntegration",
                     ResourceType: "SynchronizedDevice",
-                    ResourceId: device.Identifier.ToString(),
+                    ResourceId: device.DeviceId.ToString(),
                     Status: "Open",
                     PayloadJson: JsonSerializer.Serialize(new { request.OperatorId, device.Identifier, device.Serial, request.CorrelationId }),
                     DeduplicationKey: $"gps-device-removed:{device.Identifier}:{request.OperatorId:N}"),

@@ -62,6 +62,22 @@ public class ExcelHelperTests
         Assert.That(workbook.Worksheet(1).Cell(2, 1).GetString(), Is.EqualTo("Status"));
     }
 
+    private readonly record struct CountRow(int Trips);
+
+    [Test]
+    public void Export_WritesZero()
+    {
+        var dataset = ReportDataset.Create(new FilterDto { Name = "Trips", Language = "en" }, [new CountRow(0)]);
+
+        using var workbook = new XLWorkbook(new MemoryStream(new ExcelHelper(new ReportingLimitsOptions()).Export(dataset, CultureInfo.InvariantCulture)));
+
+        Assert.That(workbook.Worksheet(1).Cell(3, 1).GetFormattedString(), Is.EqualTo("0"));
+    }
+
+    [Test]
+    public void UniqueNames_NumbersARepeatedHeader()
+        => Assert.That(UniqueNames.Of(["Trips", "Status", "Trips"]), Is.EqualTo(new[] { "Trips", "Status", "Trips (2)" }));
+
     private readonly record struct TripRow([property: ReportValues("TripStatus")] string TripStatus, string TripCode);
 
     [TestCase("en", "In progress")]

@@ -260,10 +260,10 @@ public class TripReportReaderPagingTests
 
     /// <summary>
     /// A producer that claims <c>HasMore</c> without advancing its cursor is a producer-side bug.
-    /// The loop must break rather than spin, or a report request hangs instead of failing.
+    /// The report fails: it neither hangs nor presents the first page as if it were everything.
     /// </summary>
     [Test]
-    public async Task ProducerReportsHasMoreButDoesNotAdvance_BreaksInsteadOfLoopingForever()
+    public async Task ProducerReportsHasMoreButDoesNotAdvance_FailsInsteadOfLoopingOrHidingRows()
     {
         var requests = 0;
         _client
@@ -278,13 +278,9 @@ public class TripReportReaderPagingTests
                 });
             });
 
-        var trips = await _reader.GetTripsAsync(From, To, null, null, CancellationToken.None);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _reader.GetTripsAsync(From, To, null, null, CancellationToken.None));
 
-        Assert.Multiple(() =>
-        {
-            Assert.That(requests, Is.EqualTo(1));
-            Assert.That(trips, Has.Count.EqualTo(10));
-        });
+        Assert.That(requests, Is.EqualTo(1));
     }
 
     // The account id is never taken from the caller's filters — it comes from the propagated token,

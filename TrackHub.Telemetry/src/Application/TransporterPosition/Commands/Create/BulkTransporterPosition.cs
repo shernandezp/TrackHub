@@ -13,6 +13,8 @@
 //  limitations under the License.
 //
 
+using Common.Domain.Time;
+
 namespace TrackHub.Telemetry.Application.TransporterPosition.Commands.Create;
 
 // Gating matrix: the latest-position projection write is CORE — authorized only,
@@ -34,7 +36,13 @@ public class CreateTransporterCommandHandler(
 {
     public async Task Handle(BulkTransporterPositionCommand request, CancellationToken cancellationToken)
     {
-        var positions = request.Positions as IList<TransporterPositionDto> ?? [.. request.Positions];
+        // A partner's wrong clock costs its own fix, not the rest of the batch.
+        var now = DateTimeOffset.UtcNow;
+        var positions = request.Positions.Where(p => DeviceClock.IsPlausible(p.DeviceDateTime, now)).ToList();
+        if (positions.Count == 0)
+        {
+            return;
+        }
 
         // When several devices report for the same transporter in the same batch, keep only the
         // most recent position per TransporterId so the latest snapshot reflects the freshest fix.

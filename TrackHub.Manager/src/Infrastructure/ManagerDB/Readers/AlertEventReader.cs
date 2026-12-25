@@ -76,7 +76,7 @@ public sealed class AlertEventReader(IApplicationDbContext context, ICurrentPrin
 
     private static string NameKey(AlertEventVm item, IReadOnlyDictionary<string, string> payload) => item.ResourceType switch
     {
-        DeviceResource => $"{DeviceResource}:{payload.GetValueOrDefault("operatorid")}:{item.ResourceId}",
+        DeviceResource => $"{DeviceResource}:{payload.GetValueOrDefault("operatorid")}:{payload.GetValueOrDefault("identifier")}",
         LegacyQualificationResource => $"{StaffQualificationResource}:{item.ResourceId}",
         _ => $"{item.ResourceType}:{item.ResourceId}",
     };
@@ -133,7 +133,7 @@ public sealed class AlertEventReader(IApplicationDbContext context, ICurrentPrin
 
         var devices = items.Where(x => x.ResourceType == DeviceResource)
             .Select(x => (Operator: Guid.TryParse(payloads[x.AlertEventId].GetValueOrDefault("operatorid"), out var o) ? o : Guid.Empty,
-                Identifier: int.TryParse(x.ResourceId, out var i) ? i : (int?)null))
+                Identifier: int.TryParse(payloads[x.AlertEventId].GetValueOrDefault("identifier"), out var i) ? i : (int?)null))
             .Where(d => d.Operator != Guid.Empty && d.Identifier is not null)
             .Distinct()
             .ToList();

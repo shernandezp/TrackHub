@@ -13,6 +13,7 @@
 //  limitations under the License.
 //
 
+using TrackHub.Security.Application.Outbox;
 using Common.Application.Interfaces;
 using TrackHub.Security.Application.Audit.Events;
 using TrackHub.Security.Application.Users.Events;
@@ -23,6 +24,7 @@ namespace TrackHub.Security.Application.Users.Commands.Delete;
 // Enforcement: UserWriter.DeleteUserAsync loads the row and calls RequireAccountAccess on its
 // owning account before removing it (the handler additionally forbids self-delete).
 [AccountScopeEnforcedInHandler]
+[SavedWithItsMessages]
 public readonly record struct DeleteUserCommand(Guid Id) : IRequest;
 
 public class DeleteUserCommandHandler(IUserWriter writer, IUser user, IPublisher publisher, ICurrentPrincipal principal) : IRequestHandler<DeleteUserCommand>

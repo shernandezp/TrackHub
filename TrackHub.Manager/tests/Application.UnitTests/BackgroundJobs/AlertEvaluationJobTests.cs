@@ -101,6 +101,20 @@ public class AlertEvaluationJobTests
     }
 
     [Test]
+    public async Task CommunicationLoss_ARuleWithoutAThreshold_CountsAsTheDefaultBesideALongerOne()
+    {
+        NotificationsEnabledFor(AccountId);
+        _store.Setup(s => s.GetEnabledRulesAsync(It.IsAny<IReadOnlyCollection<Guid>>(),
+                It.Is<IReadOnlyCollection<string>>(e => e.Contains(AlertEventTypes.CommunicationLoss)), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([Rule(AlertEventTypes.CommunicationLoss, null), Rule(AlertEventTypes.CommunicationLoss, "{\"thresholdMinutes\":240}")]);
+
+        await CreateJob().RunOnceAsync(Now, CancellationToken.None);
+
+        _store.Verify(s => s.GetStaleTransportersAsync(
+            AccountId, Now.AddMinutes(-AlertEvaluationJob.DefaultCommunicationLossThresholdMinutes), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Test]
     public async Task CommunicationLoss_EpisodeAlreadyRecorded_IsNotRaisedAgainAndRecordsNoRun()
     {
         NotificationsEnabledFor(AccountId);
@@ -170,11 +184,28 @@ public class AlertEvaluationJobTests
     public async Task Escalation_RuleWithoutEscalateAfterMinutes_DoesNothing()
     {
         OneOpenCritical(Now.AddDays(-7), null);
+        var logger = new Mock<ILogger<AlertEvaluationJob>>();
 
-        await CreateJob().RunOnceAsync(Now, CancellationToken.None);
+        await new AlertEvaluationJob(_features.Object, _store.Object, _recorder.Object, logger.Object).RunOnceAsync(Now, CancellationToken.None);
+
+        Assert.That(logger.Invocations.Where(i => i.Arguments.Contains(LogLevel.Error)), Is.Empty);
 
         _store.Verify(s => s.EscalateToAdministratorsAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>(),
             It.IsAny<string>(), It.IsAny<string>(), It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Test]
+    public async Task Escalation_AnotherRuleWithoutAWindow_DoesNotHideTheOneThatHasIt()
+    {
+        OneOpenCritical(Now.AddMinutes(-31), null);
+        _store.Setup(s => s.GetEnabledRulesAsync(It.IsAny<IReadOnlyCollection<Guid>>(),
+                It.Is<IReadOnlyCollection<string>>(e => e.Contains(AlertEventTypes.CommunicationLoss)), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([Rule(AlertEventTypes.CommunicationLoss, null), Rule(AlertEventTypes.CommunicationLoss, "{\"escalateAfterMinutes\":30}")]);
+
+        await CreateJob().RunOnceAsync(Now, CancellationToken.None);
+
+        _store.Verify(s => s.EscalateToAdministratorsAsync(AccountId, It.IsAny<Guid>(), It.IsAny<Guid>(),
+            It.IsAny<string>(), It.IsAny<string>(), Now, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Test]

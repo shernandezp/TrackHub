@@ -42,27 +42,11 @@ export interface BackgroundJobsTableProps {
   jobs: BackgroundJobRow[];
 }
 
-/** Known JobKeys get a friendly localized name; anything else falls back to the raw key. */
-const FRIENDLY_KEYS = new Set([
-  'alert-evaluation',
-  'notification-dispatch',
-  'notification-digest',
-  'document-scan',
-  'document-expiration',
-  'document-retention-cleanup',
-  'trial-expiration',
-  'geofence-dwell-evaluation',
-  'workforce-expiration-scan',
-  'trip-eta-refresh',
-  'trip-schedule-reminder',
-  'router-sync-worker',
-]);
-
 const BackgroundJobsTable = ({ jobs }: BackgroundJobsTableProps) => {
   const { t } = useTranslation();
 
   const friendlyName = (jobKey: string): string =>
-    FRIENDLY_KEYS.has(jobKey) ? t(`platformStatus.jobs.names.${jobKey}` as never) : jobKey;
+    t(`platformStatus.jobs.names.${jobKey}` as never, jobKey);
 
   const lastActivity = (startedAt: string): string => {
     const age = relativeAge(startedAt);

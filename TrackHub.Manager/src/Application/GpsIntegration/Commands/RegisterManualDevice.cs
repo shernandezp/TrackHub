@@ -33,10 +33,14 @@ public class RegisterManualDeviceCommandHandler(
     IGroupReader groupReader,
     IGroupWriter groupWriter,
     ITransporterGroupWriter transporterGroupWriter,
-    ITransporterDeviceAssignmentWriter assignmentWriter)
+    ITransporterDeviceAssignmentWriter assignmentWriter,
+    IAtomicWrite atomicWrite)
     : IRequestHandler<RegisterManualDeviceCommand, DeviceVm>
 {
-    public async Task<DeviceVm> Handle(RegisterManualDeviceCommand request, CancellationToken cancellationToken)
+    public Task<DeviceVm> Handle(RegisterManualDeviceCommand request, CancellationToken cancellationToken)
+        => atomicWrite.RunAsync(() => RegisterAsync(request, cancellationToken), cancellationToken);
+
+    private async Task<DeviceVm> RegisterAsync(RegisterManualDeviceCommand request, CancellationToken cancellationToken)
     {
         var device = await deviceWriter.CreateManualDeviceAsync(request.Device, cancellationToken);
 

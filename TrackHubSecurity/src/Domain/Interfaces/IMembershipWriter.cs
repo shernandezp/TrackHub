@@ -19,6 +19,12 @@ public interface IMembershipWriter
 {
     Task<Guid> CreateWithLoginAsync(NewMembershipDto membership, string temporaryPassword, CancellationToken cancellationToken);
 
+    /// <summary>For a login that opens nothing: its password is replaced, because an administrator of another account may know it.</summary>
+    Task<Guid> CreateLinkedAsync(NewMembershipDto membership, Guid loginId, string temporaryPassword, CancellationToken cancellationToken);
+
+    /// <inheritdoc cref="CreateLinkedAsync"/>
+    Task LinkAsync(Guid userId, string temporaryPassword, CancellationToken cancellationToken);
+
     Task<Guid> CreatePendingAsync(NewMembershipDto membership, Guid loginId, AccessCodeDto accessCode, CancellationToken cancellationToken);
 
     /// <summary>False when the membership already held the role.</summary>

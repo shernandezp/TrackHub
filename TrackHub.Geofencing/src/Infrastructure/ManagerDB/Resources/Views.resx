@@ -124,8 +124,8 @@
     transporters.name,
     st_setsrid(st_makepoint(transporter_position.longitude, transporter_position.latitude), 4326) AS geom,
     transporters.accountid
-   FROM telemetry.transporter_position
-     JOIN app.transporters ON transporter_position.transporterid = transporters.id;</value>
+   FROM app.transporters
+     LEFT JOIN telemetry.transporter_position ON transporter_position.transporterid = transporters.id;</value>
   </data>
   <data name="vw_visible_transporter" xml:space="preserve">
     <value>CREATE OR REPLACE VIEW geofencing.vw_visible_transporter

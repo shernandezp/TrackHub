@@ -29,11 +29,11 @@ public class BasicReports : EndpointGroupBase
 
     // POST /api/BasicReports — streams the rendered report file (xlsx by default, pdf when requested).
     // The `format` field is optional; existing portal payloads without it keep working.
-    public async Task<IResult> GetReport(ISender sender, GetReportQuery query)
+    public async Task<IResult> GetReport(ISender sender, GetReportQuery query, CancellationToken cancellationToken)
     {
         try
         {
-            var result = await sender.Send(query);
+            var result = await sender.Send(query, cancellationToken);
             return Results.File(result.Content, result.ContentType, $"{query.ReportCode}{result.FileExtension}");
         }
         catch (Exception ex) when (ReportEndpointErrors.TryMap(ex, out var mapped))
@@ -43,11 +43,11 @@ public class BasicReports : EndpointGroupBase
     }
 
     // POST /api/BasicReports/preview — returns the JSON preview (first PreviewRows rows + totals).
-    public async Task<IResult> GetReportPreview(ISender sender, GetReportPreviewQuery query)
+    public async Task<IResult> GetReportPreview(ISender sender, GetReportPreviewQuery query, CancellationToken cancellationToken)
     {
         try
         {
-            var result = await sender.Send(query);
+            var result = await sender.Send(query, cancellationToken);
             return Results.Json(result);
         }
         catch (Exception ex) when (ReportEndpointErrors.TryMap(ex, out var mapped))

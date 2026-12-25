@@ -1,3 +1,4 @@
+using Common.Application.Exceptions;
 using Common.Application.Interfaces;
 using Moq;
 using TrackHub.Manager.Domain.Constants;
@@ -129,7 +130,7 @@ public class DocumentWriterTests
         var created = await writer.RegisterUploadedDocumentAsync(Guid.NewGuid(), Dto(accountId), CancellationToken.None);
 
         var vm = await writer.ReplaceDocumentVersionAsync(created.DocumentId,
-            new DocumentVersionDto(created.DocumentId, "local", "key2", "hash2", 20, "application/pdf", "soat-v2.pdf", "renewal"),
+            new DocumentVersionDto(created.DocumentId, "local", $"{accountId:N}/key2", "hash2", 20, "application/pdf", "soat-v2.pdf", "renewal"),
             CancellationToken.None);
 
         Assert.That(vm.CurrentVersion, Is.EqualTo(2));
@@ -171,6 +172,36 @@ public class DocumentWriterTests
     }
 
     [Test]
+    public async Task AVoidedDocument_StaysVoided()
+    {
+        await using var context = NewContext(nameof(AVoidedDocument_StaysVoided));
+        var accountId = Guid.NewGuid();
+        SeedDocumentType(context, accountId);
+        var writer = new DocumentWriter(context, Principal(accountId), PrivilegedPolicy(), Mock.Of<IAlertRecorder>());
+        var doc = await writer.RegisterUploadedDocumentAsync(Guid.NewGuid(), Dto(accountId), CancellationToken.None);
+        await writer.VoidDocumentAsync(doc.DocumentId, "superseded", CancellationToken.None);
+
+        await Assert.ThrowsAsync<ConflictException>(() => writer.ReplaceDocumentVersionAsync(doc.DocumentId,
+            new DocumentVersionDto(doc.DocumentId, "local", $"{accountId:N}/key2", "hash2", 20, "application/pdf", "soat-v2.pdf", null), CancellationToken.None));
+        await Assert.ThrowsAsync<ConflictException>(() => writer.ExpireDocumentAsync(doc.DocumentId, DateTimeOffset.UtcNow, CancellationToken.None));
+
+        Assert.That(context.Documents.Single().Status, Is.EqualTo(DocumentStatuses.Voided));
+    }
+
+    [Test]
+    public async Task ANewVersion_CannotPointAtAnotherAccountsFile()
+    {
+        await using var context = NewContext(nameof(ANewVersion_CannotPointAtAnotherAccountsFile));
+        var accountId = Guid.NewGuid();
+        SeedDocumentType(context, accountId);
+        var writer = new DocumentWriter(context, Principal(accountId), PrivilegedPolicy(), Mock.Of<IAlertRecorder>());
+        var doc = await writer.RegisterUploadedDocumentAsync(Guid.NewGuid(), Dto(accountId), CancellationToken.None);
+
+        await Assert.ThrowsAsync<ForbiddenAccessException>(() => writer.ReplaceDocumentVersionAsync(doc.DocumentId,
+            new DocumentVersionDto(doc.DocumentId, "local", $"{Guid.NewGuid():N}/key", "hash", 20, "application/pdf", "x.pdf", null), CancellationToken.None));
+    }
+
+    [Test]
     public async Task ConfigureDocumentTypeAsync_UpsertsSingleRow()
     {
         await using var context = NewContext(nameof(ConfigureDocumentTypeAsync_UpsertsSingleRow));
@@ -185,8 +216,8 @@ public class DocumentWriterTests
         Assert.That(context.DocumentTypes.Count(t => t.AccountId == accountId && t.Category == "SOAT"), Is.EqualTo(1));
     }
 
-    private static DocumentVersionDto Version(Guid documentId, DateTimeOffset? expiresAt = null)
-        => new(documentId, "local", $"key-{Guid.NewGuid():N}", "hash-2", 20, "application/pdf", "renewed.pdf", null, expiresAt);
+    private static DocumentVersionDto Version(Guid accountId, Guid documentId, DateTimeOffset? expiresAt = null)
+        => new(documentId, "local", $"{accountId:N}/key-{Guid.NewGuid():N}", "hash-2", 20, "application/pdf", "renewed.pdf", null, expiresAt);
 
     [Test]
     public async Task ReplaceDocumentVersionAsync_ExpiredDocumentWithoutANewExpiry_StaysExpired()
@@ -200,7 +231,7 @@ public class DocumentWriterTests
         await writer.RegisterUploadedDocumentAsync(documentId, Dto(accountId), CancellationToken.None);
         await writer.ExpireDocumentAsync(documentId, DateTimeOffset.UtcNow.AddDays(-1), CancellationToken.None);
 
-        var vm = await writer.ReplaceDocumentVersionAsync(documentId, Version(documentId), CancellationToken.None);
+        var vm = await writer.ReplaceDocumentVersionAsync(documentId, Version(accountId, documentId), CancellationToken.None);
 
         Assert.That(vm.Status, Is.EqualTo(DocumentStatuses.Expired));
         alerts.Verify(a => a.ResolveOpenAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IReadOnlyCollection<string>>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -219,7 +250,7 @@ public class DocumentWriterTests
         await writer.ExpireDocumentAsync(documentId, DateTimeOffset.UtcNow.AddDays(-1), CancellationToken.None);
         var renewedUntil = DateTimeOffset.UtcNow.AddYears(1);
 
-        var vm = await writer.ReplaceDocumentVersionAsync(documentId, Version(documentId, renewedUntil), CancellationToken.None);
+        var vm = await writer.ReplaceDocumentVersionAsync(documentId, Version(accountId, documentId, renewedUntil), CancellationToken.None);
 
         Assert.Multiple(() =>
         {

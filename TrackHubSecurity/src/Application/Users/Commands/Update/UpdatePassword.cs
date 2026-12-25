@@ -13,6 +13,7 @@
 //  limitations under the License.
 //
 
+using Common.Application.Exceptions;
 using Common.Application.Interfaces;
 using TrackHub.Security.Application.Audit.Events;
 using TrackHub.Security.Application.Logins;
@@ -24,7 +25,7 @@ namespace TrackHub.Security.Application.Users.Commands.Update;
 // UserWriter additionally calls RequireAccountAccess on the loaded row.
 [AccountScopeEnforcedInHandler]
 public readonly record struct UpdatePasswordCommand(UserPasswordDto User) : IRequest;
-public class UpdatePasswordCommandHandler(IUserWriter writer, IUserReader reader, IUser user, IPublisher publisher, ICurrentPrincipal principal) : IRequestHandler<UpdatePasswordCommand>
+public class UpdatePasswordCommandHandler(IUserWriter writer, IUserReader reader, IMembershipReader memberships, IUser user, IPublisher publisher, ICurrentPrincipal principal) : IRequestHandler<UpdatePasswordCommand>
 {
     private Guid UserId { get; } = Guid.TryParse(user.Id, out var userId) ? userId : throw new UnauthorizedAccessException();
 
@@ -37,7 +38,14 @@ public class UpdatePasswordCommandHandler(IUserWriter writer, IUserReader reader
         }
         else if (await reader.IsManagerAsync(request.User.UserId, UserId, cancellationToken))
         {
-            PendingAccess.Refuse(await reader.GetUserAsync(request.User.UserId, cancellationToken));
+            var target = await reader.GetUserAsync(request.User.UserId, cancellationToken);
+            PendingAccess.Refuse(target);
+            // A reset suspends the person's access to every other account, which an account they have left must not do.
+            if (!target.Active && await memberships.IsLoginSharedAsync(target.UserId, cancellationToken))
+            {
+                throw ConflictException.WithCode(LoginErrorCodes.LoginShared);
+            }
+
             await writer.ResetPasswordAsync(request.User, cancellationToken);
         }
         else
