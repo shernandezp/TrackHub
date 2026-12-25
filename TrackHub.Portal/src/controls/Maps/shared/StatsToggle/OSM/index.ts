@@ -45,7 +45,7 @@ const OSMStatsToggle = ({ position = 'topleft', toggleStats, showStats }: OSMSta
         L.DomEvent.on(button, 'click', (e) => {
           L.DomEvent.stopPropagation(e);
           L.DomEvent.preventDefault(e);
-          toggleStats && toggleStats();
+          toggleStats?.();
         });
 
         return container;

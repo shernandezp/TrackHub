@@ -22,8 +22,7 @@ namespace TrackHub.Manager.Infrastructure.ManagerDB.Writers;
 
 // UpdateUserSettingsAsync is the [Authorize(Profile/Edit)] SELF surface: the row key is a UserId off the wire, so the
 // caller is bound to their own row here (the enforcement point UpdateUserSettingsCommand's
-// [AccountScopeEnforcedInHandler] marker cites). Create/Delete run inside the user provisioning
-// and deletion flows, which are guarded upstream by the user replica writer.
+// [AccountScopeEnforcedInHandler] marker cites). The rows are created and removed by UserWriter with their user.
 public sealed class UserSettingsWriter(IApplicationDbContext context, ICurrentPrincipal principal) : IUserSettingsWriter
 {
     private void RequireSelf(Guid userId)
@@ -35,20 +34,6 @@ public sealed class UserSettingsWriter(IApplicationDbContext context, ICurrentPr
         }
 
         throw new ForbiddenAccessException("Insufficient permissions. Settings may only be changed for the calling user.");
-    }
-
-    public async Task<UserSettingsVm> CreateUserSettingsAsync(Guid userId, CancellationToken cancellationToken)
-    {
-        var userSettings = new UserSettings(userId);
-
-        await context.UserSettings.AddAsync(userSettings, cancellationToken);
-        await context.SaveChangesAsync(cancellationToken);
-
-        return new UserSettingsVm(
-            userSettings.Language,
-            userSettings.Style,
-            userSettings.Navbar,
-            userSettings.UserId);
     }
 
     public async Task UpdateUserSettingsAsync(UserSettingsDto userSettingsDto, CancellationToken cancellationToken)
@@ -64,17 +49,6 @@ public sealed class UserSettingsWriter(IApplicationDbContext context, ICurrentPr
         userSettings.Style = userSettingsDto.Style;
         userSettings.Navbar = userSettingsDto.Navbar;
 
-        await context.SaveChangesAsync(cancellationToken);
-    }
-
-    public async Task DeleteUserSettingsAsync(Guid userId, CancellationToken cancellationToken)
-    {
-        var userSettings = await context.UserSettings.FindAsync([userId], cancellationToken)
-            ?? throw new NotFoundException(nameof(UserSettings), $"{userId}");
-
-        context.UserSettings.Attach(userSettings);
-
-        context.UserSettings.Remove(userSettings);
         await context.SaveChangesAsync(cancellationToken);
     }
 }

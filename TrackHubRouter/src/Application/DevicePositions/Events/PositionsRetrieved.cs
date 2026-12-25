@@ -194,7 +194,7 @@ public sealed class PositionsRetrieved
                         DevicesIgnored: 0,
                         PositionsRead: positionsRead,
                         PositionsAccepted: positionsAccepted,
-                        PositionsRejected: positionsRead - positionsAccepted,
+                        PositionsRejected: positionsAccepted == 0 ? positionsRead : invalidPositionCount, // An older fix of the same unit is not a rejected one
                         ErrorCode: errorCode,
                         ErrorMessage: errorMessage,
                         CorrelationId: notification.CorrelationId), cancellationToken);

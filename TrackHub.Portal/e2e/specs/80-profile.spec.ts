@@ -164,7 +164,6 @@ test.describe('profile', () => {
   test('switching the language changes the UI and survives a reload', async ({
     shell,
     page,
-    t,
     lang,
   }) => {
     const loaded = userSettingsLoaded(page);

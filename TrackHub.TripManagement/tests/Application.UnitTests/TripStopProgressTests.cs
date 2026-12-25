@@ -189,6 +189,22 @@ public class TripStopProgressTests
     private static RecordStopArrivalCommand Arrival()
         => new(TestFactory.TripId, TestFactory.StopId, DateTimeOffset.UtcNow, 4.7, -74.0, ClientEventId);
 
+    [TestCase(true, 1)]
+    [TestCase(false, 0)]
+    public async Task AnArrivalRecordedByHand_ClosesTheDelayAlert_OnlyWhenOneWasRaised(bool delayed, int closed)
+    {
+        var harness = new ProgressHarness();
+        harness.Reader.Setup(r => r.GetTripDetailAsync(TestFactory.TripId, TestFactory.AccountId, It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new TripDetailVm(
+                TestFactory.Trip(), [TestFactory.Stop() with { DelayAlertedAt = delayed ? DateTimeOffset.UtcNow : null }], null, null, [], []));
+
+        await harness.ArrivalHandler().Handle(Arrival(), CancellationToken.None);
+
+        harness.AlertEmitter.Verify(e => e.ResolveAsync(
+            TripEventTypes.TripDelayed, It.IsAny<string>(), TripAlerts.DelayKey(TestFactory.StopId),
+            It.IsAny<TripAlertDto>(), It.IsAny<CancellationToken>()), Times.Exactly(closed));
+    }
+
     private sealed class ProgressHarness
     {
         public ProgressHarness(bool recorded = true, string tripStatus = TripStatuses.InProgress)

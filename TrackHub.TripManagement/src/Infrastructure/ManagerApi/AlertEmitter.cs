@@ -30,6 +30,11 @@ public class AlertEmitter(IGraphQLClientFactory graphQLClient)
                     recordAlertEvent(command: $command) { alertEventId }
                 }";
 
+    internal const string ResolveAlertEventsMutation = @"
+                mutation($command: ResolveAlertEventsCommandInput!) {
+                    resolveAlertEvents(command: $command)
+                }";
+
     private static readonly JsonSerializerOptions PayloadOptions = new(JsonSerializerDefaults.Web);
 
     public Task EmitAsync(string eventType, string severity, string deduplicationKey, TripAlertDto alert, CancellationToken cancellationToken)
@@ -37,6 +42,13 @@ public class AlertEmitter(IGraphQLClientFactory graphQLClient)
 
     public Task ResolveAsync(string eventType, string severity, string deduplicationKey, TripAlertDto alert, CancellationToken cancellationToken)
         => SendAsync(eventType, severity, deduplicationKey, alert, "Resolved", cancellationToken);
+
+    public async Task ResolveForTripAsync(Guid accountId, Guid tripId, IReadOnlyCollection<string> eventTypes, CancellationToken cancellationToken)
+        => await MutationAsync<object>(new GraphQLRequest
+        {
+            Query = ResolveAlertEventsMutation,
+            Variables = new { command = new { accountId, resourceType = TripSharing.ResourceType, resourceId = tripId.ToString(), eventTypes } }
+        }, cancellationToken);
 
     private async Task SendAsync(string eventType, string severity, string deduplicationKey, TripAlertDto alert, string status, CancellationToken cancellationToken)
     {
@@ -77,6 +89,7 @@ public class AlertEmitter(IGraphQLClientFactory graphQLClient)
                 }
             }
         };
-        await MutationAsync<object>(request, cancellationToken);
+        // The change is already saved, so its alert goes out even if the caller has left.
+        await MutationAsync<object>(request, CancellationToken.None);
     }
 }

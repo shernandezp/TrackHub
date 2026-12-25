@@ -19,7 +19,7 @@ public interface ILoginPasswordStore
 {
     Task<LoginPasswordVm?> FindAsync(string emailAddress, CancellationToken cancellationToken);
 
-    Task RecordFailureAsync(Guid loginId, int loginAttempts, DateTimeOffset? lockedUntil, CancellationToken cancellationToken);
+    Task RecordFailureAsync(Guid loginId, DateTimeOffset now, CancellationToken cancellationToken);
 
     /// <summary>Saves the password and the audit of the change together.</summary>
     Task CompleteResetAsync(Guid loginId, string passwordHash, CancellationToken cancellationToken);

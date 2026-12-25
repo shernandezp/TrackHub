@@ -725,7 +725,7 @@
       "appVersion": "Versión de la App",
       "pushToken": "Token Push (enmascarado)",
       "lastSeenAt": "Última Actividad",
-      "revokeConfirm": "¿Revocar este registro de dispositivo? El dispositivo deberá registrarse nuevamente desde la aplicación del personal.",
+      "revokeConfirm": "¿Revocar este registro de dispositivo? La sesión del personal se cerrará en ese teléfono y deberá iniciar sesión de nuevo para usar la aplicación.",
       "empty": "Este miembro del personal no tiene dispositivos registrados."
     },
     "qualifications": {

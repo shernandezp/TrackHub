@@ -725,7 +725,7 @@
       "appVersion": "App Version",
       "pushToken": "Push Token (masked)",
       "lastSeenAt": "Last Seen",
-      "revokeConfirm": "Revoke this device registration? The device must be enrolled again from the staff app.",
+      "revokeConfirm": "Revoke this device registration? The staff member is signed out of that phone and must sign in again to use the app.",
       "empty": "This staff member has no registered devices."
     },
     "qualifications": {

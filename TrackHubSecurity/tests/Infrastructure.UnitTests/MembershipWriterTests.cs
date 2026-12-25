@@ -110,6 +110,40 @@ internal class MembershipWriterTests : SecurityStoreTests
         });
     }
 
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task LinkingALoginThatOpensNothing_ReplacesThePasswordAnotherAdministratorMayKnow(bool alreadyInvited)
+    {
+        const string Temporary = "Temp-Passw0rd";
+        var login = new Login(EmailAddress, "known-by-A".HashPassword(), resetRequired: false);
+        var inA = Membership(login, AccountA, active: false);
+        var invited = Membership(login, AccountB);
+        invited.IssueAccessCode(OneTimeCode.Hash(Code), Tomorrow);
+        await SeedAsync(alreadyInvited ? [inA, invited] : [inA]);
+
+        var userId = invited.UserId;
+        if (alreadyInvited)
+        {
+            await Writer(AccountB).LinkAsync(userId, Temporary, CancellationToken.None);
+        }
+        else
+        {
+            userId = await Writer(AccountB).CreateLinkedAsync(NewMembership(AccountB), login.LoginId, Temporary, CancellationToken.None);
+        }
+
+        var stored = NewContext().Logins.Single();
+        var linked = await UserAsync(userId);
+        var former = await UserAsync(inA.UserId);
+        Assert.Multiple(() =>
+        {
+            Assert.That(stored.Password.VerifyHashedPassword("known-by-A"), Is.False);
+            Assert.That(stored.Password.VerifyHashedPassword(Temporary), Is.True);
+            Assert.That(stored.ResetRequired, Is.True);
+            Assert.That(linked.LinkPending, Is.False);
+            Assert.That(former.LinkPending, Is.True, "the former account hands over a code before it is open again");
+        });
+    }
+
     [Test]
     public async Task IssueAccessCodeAsync_ReplacesTheStoredCode()
     {

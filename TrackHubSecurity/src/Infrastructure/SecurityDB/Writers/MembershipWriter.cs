@@ -33,6 +33,25 @@ public sealed class MembershipWriter(IApplicationDbContext context, ICurrentPrin
         return user.UserId;
     }
 
+    public async Task<Guid> CreateLinkedAsync(NewMembershipDto membership, Guid loginId, string temporaryPassword, CancellationToken cancellationToken)
+    {
+        var login = await LoginWithMembershipsAsync(loginId, cancellationToken);
+        var user = await AddMembershipAsync(membership, login, cancellationToken);
+        login.ResetByAdministrator(temporaryPassword.HashPassword(), membership.AccountId);
+        await Context.SaveChangesAsync(cancellationToken);
+        return user.UserId;
+    }
+
+    public async Task LinkAsync(Guid userId, string temporaryPassword, CancellationToken cancellationToken)
+    {
+        var user = await RequireUserForChangeAsync(userId, cancellationToken);
+        var login = await LoginWithMembershipsAsync(user.LoginId, cancellationToken);
+
+        login.ResetByAdministrator(temporaryPassword.HashPassword(), user.AccountId);
+        login.Memberships.Single(m => m.UserId == userId).RedeemAccessCode();
+        await Context.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task<Guid> CreatePendingAsync(NewMembershipDto membership, Guid loginId, AccessCodeDto accessCode, CancellationToken cancellationToken)
     {
         var login = await Context.Logins.AsTracking().FirstAsync(l => l.LoginId == loginId, cancellationToken);

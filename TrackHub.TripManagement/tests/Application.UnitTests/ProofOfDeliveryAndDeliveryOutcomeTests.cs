@@ -265,7 +265,7 @@ public class ProofOfDeliveryAndDeliveryOutcomeTests
         public Mock<IUserReader> UserReader { get; } = TestFactory.UserReader();
 
         public RecordProofOfDeliveryCommandHandler Handler()
-            => new(Writer.Object, DeliveryWriter.Object, Reader.Object, EventWriter.Object, DocumentClient.Object,
+            => new(Writer.Object, DeliveryWriter.Object, Reader.Object, EventWriter.Object, TestFactory.Transaction(), DocumentClient.Object,
                 AlertEmitter.Object, UserReader.Object, User.Object, TestFactory.Logger<RecordProofOfDeliveryCommandHandler>());
     }
 

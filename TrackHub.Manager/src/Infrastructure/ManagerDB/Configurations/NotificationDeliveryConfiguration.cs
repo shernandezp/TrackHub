@@ -15,7 +15,7 @@ public class NotificationDeliveryConfiguration : IEntityTypeConfiguration<Notifi
         builder.Property(x => x.AlertEventId).HasColumnName("alerteventid");
         builder.Property(x => x.Channel).HasColumnName("channel").HasMaxLength(ColumnMetadata.DefaultNameLength).IsRequired();
         builder.Property(x => x.RecipientPrincipalType).HasColumnName("recipientprincipaltype").HasMaxLength(ColumnMetadata.DefaultNameLength).IsRequired();
-        builder.Property(x => x.Recipient).HasColumnName("recipient").HasMaxLength(ColumnMetadata.DefaultNameLength).IsRequired();
+        builder.Property(x => x.Recipient).HasColumnName("recipient").HasMaxLength(NotificationRuleContracts.MaxWebhookUrlLength).IsRequired();
         builder.Property(x => x.Status).HasColumnName("status").HasMaxLength(ColumnMetadata.DefaultNameLength).IsRequired();
         builder.Property(x => x.Attempts).HasColumnName("attempts");
         builder.Property(x => x.ProviderMessageId).HasColumnName("providermessageid").HasMaxLength(ColumnMetadata.DefaultNameLength);

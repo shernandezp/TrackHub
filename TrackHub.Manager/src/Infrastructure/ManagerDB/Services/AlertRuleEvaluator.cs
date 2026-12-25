@@ -62,17 +62,23 @@ public sealed class AlertRuleEvaluator(IApplicationDbContext context, ILogger<Al
         {
             try
             {
-                created += await EvaluateRuleAsync(rule, alertEvent, emailEnabled, whatsAppEnabled, ReferenceEquals(rule, subscriptionCarrier), now, cancellationToken);
+                var deliveries = await EvaluateRuleAsync(rule, alertEvent, emailEnabled, whatsAppEnabled, ReferenceEquals(rule, subscriptionCarrier), now, cancellationToken);
+                if (deliveries > 0)
+                {
+                    await context.SaveChangesAsync(cancellationToken);
+                    created += deliveries;
+                }
             }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
             catch (Exception ex)
             {
+                foreach (var refused in context.ChangeTracker.Entries<NotificationDelivery>().Where(e => e.State == EntityState.Added).ToList())
+                {
+                    refused.State = EntityState.Detached;
+                }
+
                 logger.LogError(ex, "Evaluation of rule {RuleKey} failed for alert event {AlertEventId}.", rule.RuleKey, alertEvent.AlertEventId);
             }
-        }
-
-        if (created > 0)
-        {
-            await context.SaveChangesAsync(cancellationToken);
         }
 
         return created;

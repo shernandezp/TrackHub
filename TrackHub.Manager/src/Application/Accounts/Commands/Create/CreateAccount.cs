@@ -20,12 +20,14 @@ namespace TrackHub.Manager.Application.Accounts.Commands.Create;
 [Authorize(Resource = Resources.Administrative, Action = Actions.Write)]
 public readonly record struct CreateAccountCommand(AccountDto Account) : IRequest<AccountVm>;
 
-public class CreateAccountCommandHandler(IAccountWriter writer, ISecurityWriter securityWriter, IPublisher publisher) : IRequestHandler<CreateAccountCommand, AccountVm>
+public class CreateAccountCommandHandler(
+    IAccountWriter writer, IAccountReader reader, ISecurityWriter securityWriter, IAtomicWrite atomicWrite, IPublisher publisher) : IRequestHandler<CreateAccountCommand, AccountVm>
 {
     public async Task<AccountVm> Handle(CreateAccountCommand request, CancellationToken cancellationToken)
     { 
-        var account = await writer.CreateAccountAsync(request.Account, cancellationToken);
-        await publisher.Publish(new AccountCreated.Notification(account.AccountId), cancellationToken);
+        var account = await writer.FindWithoutUsersAsync(request.Account.Name, cancellationToken) is { } unfinished
+            ? await ResumeAsync(unfinished, request.Account, cancellationToken)
+            : await atomicWrite.RunAsync(() => CreateAsync(request.Account, cancellationToken), cancellationToken);
         await securityWriter.CreateUserAsync(new CreateUserDto
         (
             account.AccountId,
@@ -40,5 +42,18 @@ public class CreateAccountCommandHandler(IAccountWriter writer, ISecurityWriter 
         ), cancellationToken);
 
         return account;
+    }
+
+    private async Task<AccountVm> CreateAsync(AccountDto dto, CancellationToken cancellationToken)
+    {
+        var account = await writer.CreateAccountAsync(dto, cancellationToken);
+        await publisher.Publish(new AccountCreated.Notification(account.AccountId), cancellationToken);
+        return account;
+    }
+
+    private async Task<AccountVm> ResumeAsync(Guid accountId, AccountDto dto, CancellationToken cancellationToken)
+    {
+        await writer.UpdateAccountAsync(new UpdateAccountDto(accountId, dto.Name, dto.Description, dto.TypeId, dto.Active, dto.TimeZoneId, Region: dto.Region), cancellationToken);
+        return await reader.GetAccountAsync(accountId, cancellationToken);
     }
 }

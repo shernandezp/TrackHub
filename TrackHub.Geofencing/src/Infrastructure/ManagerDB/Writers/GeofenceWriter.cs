@@ -136,16 +136,22 @@ public sealed class GeofenceWriter(IApplicationDbContext context, IUser user) : 
             : [];
         var insideIds = inside.Select(t => t.TransporterId).ToHashSet();
         var openIds = open.Select(v => v.TransporterId).ToHashSet();
+        // Visits run on each unit's own timeline, which can lag the wall clock; its next fix must not predate what is written here.
+        var affected = openIds.Union(insideIds).ToList();
+        var lastFixes = await context.TransporterDetectionCursors
+            .Where(c => affected.Contains(c.TransporterId))
+            .ToDictionaryAsync(c => c.TransporterId, c => c.LastFixAt, cancellationToken);
 
         foreach (var visit in open.Where(v => !insideIds.Contains(v.TransporterId)))
         {
-            visit.DepartureTimestamp = now;
+            var lastFix = lastFixes.GetValueOrDefault(visit.TransporterId, now);
+            visit.DepartureTimestamp = lastFix > visit.EventDateTime ? lastFix : visit.EventDateTime;
             visit.ExitAlertedAt = now;
         }
 
         foreach (var transporter in inside.Where(t => !openIds.Contains(t.TransporterId)))
         {
-            context.GeofenceEvents.Add(new GeofenceEvent(transporter.TransporterId, geofence.GeofenceId, geofence.AccountId, now, transporter.Geom.Y, transporter.Geom.X)
+            context.GeofenceEvents.Add(new GeofenceEvent(transporter.TransporterId, geofence.GeofenceId, geofence.AccountId, lastFixes.GetValueOrDefault(transporter.TransporterId, now), transporter.Geom!.Y, transporter.Geom.X)
             {
                 EntryAlertedAt = now,
             });

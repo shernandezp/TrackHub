@@ -67,18 +67,9 @@ public class GetPositionsByOperatorCommandHandler(
         {
             var startedAt = DateTimeOffset.UtcNow;
             var correlationId = request.CorrelationId ?? Guid.NewGuid().ToString();
-            var reader = positionRegistry.GetReader((ProtocolType)request.Operator.ProtocolTypeId);
-            await reader.Init(request.Operator.Credential.Value.Decrypt(EncryptionKey), cancellationToken);
-            // The device→transporter catalog changes rarely; serve it from a short-TTL cache so the
-            // 10-second position loop does not re-fetch it from Manager every cycle per operator.
-            // A device sync moves LastDeviceSyncAt, which invalidates it.
-            var devices = await deviceCatalogCache.GetOrLoadAsync(
-                request.Settings.AccountId,
-                request.Operator.OperatorId,
-                request.Operator.LastDeviceSyncAt,
-                ct => deviceReader.GetDeviceTransporterAsync(request.Settings.AccountId, request.Operator.OperatorId, ct),
-                cancellationToken);
-            var (positions, errorCode, errorMessage) = await TryGetPositionsAsync(reader, request.Operator, devices, cancellationToken);
+            // A refused login or an unreadable device catalog is a failed run too
+            var (positions, errorCode, errorMessage) = await TryGetPositionsAsync(
+                request.Operator, token => ReadPositionsAsync(request, token), cancellationToken);
             await publisher.Publish(
                 new PositionsRetrieved.Notification(
                     positions,
@@ -94,18 +85,33 @@ public class GetPositionsByOperatorCommandHandler(
         return true;
     }
 
+    private async Task<IEnumerable<PositionVm>> ReadPositionsAsync(GetPositionsByOperatorCommand request, CancellationToken cancellationToken)
+    {
+        var reader = positionRegistry.GetReader((ProtocolType)request.Operator.ProtocolTypeId);
+        await reader.Init(request.Operator.Credential!.Value.Decrypt(EncryptionKey!), cancellationToken);
+        // The device→transporter catalog changes rarely; serve it from a short-TTL cache so the
+        // 10-second position loop does not re-fetch it from Manager every cycle per operator.
+        // A device sync moves LastDeviceSyncAt, which invalidates it.
+        var devices = await deviceCatalogCache.GetOrLoadAsync(
+            request.Settings.AccountId,
+            request.Operator.OperatorId,
+            request.Operator.LastDeviceSyncAt,
+            ct => deviceReader.GetDeviceTransporterAsync(request.Settings.AccountId, request.Operator.OperatorId, ct),
+            cancellationToken);
+        return await reader.GetDevicePositionAsync(devices, cancellationToken);
+    }
+
     // A provider position-fetch failure must NOT masquerade as a successful sync with zero fixes:
     // the error is returned so PositionsRetrieved records the run as FAILED and raises the
     // sync-failed alert. Not throwing keeps the failure isolated to this operator.
     private async Task<(IEnumerable<PositionVm> Positions, string? ErrorCode, string? ErrorMessage)> TryGetPositionsAsync(
-        IPositionReader reader,
         OperatorVm @operator,
-        IEnumerable<DeviceTransporterVm> devices,
+        Func<CancellationToken, Task<IEnumerable<PositionVm>>> read,
         CancellationToken cancellationToken)
     {
         try
         {
-            var positions = await reader.GetDevicePositionAsync(devices, cancellationToken);
+            var positions = await read(cancellationToken);
             return (positions, null, null);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

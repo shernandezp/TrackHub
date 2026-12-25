@@ -117,10 +117,37 @@ public static class TripStopProgress
             }
         }
 
+        // Detection closes the delay alert on arrival; a stop recorded by hand must too.
+        if (!string.Equals(toStatus, TripStopStatuses.Departed, StringComparison.Ordinal))
+            await CloseDelayAsync(reader, alertEmitter, logger, trip, tripStopId, scopeUserId, occurredAt, cancellationToken);
+
         await TryCompleteAsync(autoCompletion, accountFeatureReader, logger, accountId, tripId, trip.Status, occurredAt, cancellationToken);
 
         // Reached only when the event WAS recorded, so this is unconditionally a success.
         return true;
+    }
+
+    private static async Task CloseDelayAsync(
+        ITripReader reader, IAlertEmitter alertEmitter, ILogger logger, TripVm trip, Guid tripStopId, Guid? scopeUserId,
+        DateTimeOffset occurredAt, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var detail = await reader.GetTripDetailAsync(trip.TripId, trip.AccountId, scopeUserId, cancellationToken);
+            var delayed = detail.Stops.FirstOrDefault(s => s.TripStopId == tripStopId && s.DelayAlertedAt is not null);
+            if (delayed.TripStopId == Guid.Empty)
+                return;
+
+            await alertEmitter.ResolveAsync(
+                TripEventTypes.TripDelayed, TripAlertSeverities.Warning, TripAlerts.DelayKey(tripStopId),
+                new TripAlertDto(trip.AccountId, trip.TripId, tripStopId, trip.Code, trip.TransporterId, trip.StaffId, delayed.Name,
+                    occurredAt, null, delayed.PlannedArrivalTo, null, null, null),
+                cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed to close the delay alert of stop {TripStopId}", tripStopId);
+        }
     }
 
     /// <summary>

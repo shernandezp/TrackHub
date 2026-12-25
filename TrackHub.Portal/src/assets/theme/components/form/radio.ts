@@ -35,8 +35,8 @@ import colors from "assets/theme/base/colors";
 import pxToRem from "assets/theme/functions/pxToRem";
 import linearGradient from "assets/theme/functions/linearGradient";
 
-const { borderWidth, borderColor } = borders;
-const { transparent, gradients, info } = colors;
+const { borderWidth } = borders;
+const { grey, transparent, gradients, info } = colors;
 
 const radio = {
   styleOverrides: {
@@ -49,7 +49,7 @@ const radio = {
       marginRight: pxToRem(6),
       padding: 0,
       color: transparent.main,
-      border: `${borderWidth[1]} solid ${borderColor}`,
+      border: `${borderWidth[1]} solid ${grey[600]}`,
       borderRadius: "50%",
       transition: "all 250ms ease",
 

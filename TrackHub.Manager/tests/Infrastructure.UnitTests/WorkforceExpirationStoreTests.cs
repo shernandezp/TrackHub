@@ -34,7 +34,7 @@ public class WorkforceExpirationStoreTests
             Qualification(account, null),
             Qualification(account, Horizon.AddDays(1)),
             Qualification(Guid.NewGuid(), Horizon.AddDays(-10)));
-        await context.SaveChangesAsync();
+        await AddStaffAsync(context, account);
 
         var expiring = await new WorkforceExpirationStore(context).GetExpiringAsync([account], Horizon, CancellationToken.None);
 
@@ -45,5 +45,33 @@ public class WorkforceExpirationStoreTests
             Assert.That(expiring.Single(q => q.StaffQualificationId == dueOnHorizon.StaffQualificationId),
                 Is.EqualTo(new ExpiringQualificationVm(dueOnHorizon.StaffQualificationId, account, dueOnHorizon.StaffId, StaffQualificationTypes.MedicalExam, Horizon)));
         });
+    }
+
+    [Test]
+    public async Task GetExpiring_LeavesOutARenewedQualification_AndAStaffWhoLeft()
+    {
+        await using var context = NewContext(nameof(GetExpiring_LeavesOutARenewedQualification_AndAStaffWhoLeft));
+        var account = Guid.NewGuid();
+        var old = Qualification(account, Horizon.AddDays(-60));
+        var renewed = new StaffQualification(account, old.StaffId, old.QualificationType, old.Category, "2", null, Horizon.AddDays(300), null, old.Status, null, null);
+        var ofFormerStaff = Qualification(account, Horizon.AddDays(-5));
+        context.StaffQualifications.AddRange(old, renewed, ofFormerStaff);
+        await AddStaffAsync(context, account, inactive: ofFormerStaff.StaffId);
+
+        var expiring = await new WorkforceExpirationStore(context).GetExpiringAsync([account], Horizon, CancellationToken.None);
+
+        Assert.That(expiring, Is.Empty);
+    }
+
+    private static async Task AddStaffAsync(ApplicationDbContext context, Guid account, Guid? inactive = null)
+    {
+        foreach (var staffId in context.StaffQualifications.Local.Select(q => q.StaffId).Distinct().ToList())
+        {
+            var staff = new StaffMember(account, "Ana", null, null, null, staffId != inactive, null, null, null, null);
+            context.Entry(staff).Property(s => s.StaffId).CurrentValue = staffId;
+            context.StaffMembers.Add(staff);
+        }
+
+        await context.SaveChangesAsync();
     }
 }

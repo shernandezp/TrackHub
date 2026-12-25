@@ -13,13 +13,12 @@
 //  limitations under the License.
 //
 
+using Common.Domain.Time;
+
 namespace TrackHub.Telemetry.Domain.Helpers;
 
 public static class OnlineWindow
 {
-    // Device clocks drift; a position further ahead than this comes from a wrong clock, not a fresh report.
-    private static readonly TimeSpan MaxClockSkew = TimeSpan.FromMinutes(5);
-
     public static DateTimeOffset? Until(
         DateTimeOffset lastPositionAt,
         bool ignitionOn,
@@ -29,7 +28,7 @@ public static class OnlineWindow
         TimeSpan floor,
         DateTimeOffset now)
     {
-        if (lastPositionAt > now + MaxClockSkew)
+        if (!DeviceClock.IsPlausible(lastPositionAt, now))
         {
             return null;
         }

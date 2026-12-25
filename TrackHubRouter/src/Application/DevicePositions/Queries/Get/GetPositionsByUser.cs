@@ -222,25 +222,25 @@ public class GetPositionsByUserQueryHandler(
                 throw new ArgumentNullException(nameof(@operator), "Credential is null");
             Guard.Against.Null(EncryptionKey, message: "Credential key not found.");
 
-            var devices = await deviceReader.GetVisibleDeviceTransportersByOperatorAsync(@operator.OperatorId, cancellationToken);
+            var devices = (await deviceReader.GetVisibleDeviceTransportersByOperatorAsync(@operator.OperatorId, cancellationToken)).ToList();
             var credential = @operator.Credential.Value.Decrypt(EncryptionKey);
             await reader.Init(credential, cancellationToken);
-            var read = await ReadProviderPositionsAsync(reader, @operator, devices, cancellationToken);
-            if (read.Positions.Count > 0)
+            var positions = await ReadProviderPositionsAsync(reader, @operator, devices, cancellationToken);
+            if (positions.Length > 0)
             {
                 // On-demand mode: the account has no background sync, so the Router API keeps
                 // the latest-position projection current with what it just read from the provider.
-                await PersistLatestPositionsAsync(read.Positions, cancellationToken);
-                if (!read.Partial)
-                {
-                    return read.Positions;
-                }
-
-                var fresh = read.Positions.Select(p => p.TransporterId).ToHashSet();
-                var stored = await GetStoredPositionsAsync(@operator.OperatorId, cancellationToken);
-                return [.. read.Positions, .. stored.Where(p => !fresh.Contains(p.TransporterId))];
+                await PersistLatestPositionsAsync(positions, cancellationToken);
             }
-            return await GetStoredPositionsAsync(@operator.OperatorId, cancellationToken);
+
+            var located = positions.Select(p => p.TransporterId).ToHashSet();
+            if (devices.TrueForAll(d => located.Contains(d.TransporterId)))
+            {
+                return positions;
+            }
+
+            var stored = await GetStoredPositionsAsync(@operator.OperatorId, cancellationToken);
+            return [.. positions, .. stored.Where(p => !located.Contains(p.TransporterId))];
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -249,7 +249,7 @@ public class GetPositionsByUserQueryHandler(
         }
     }
 
-    private async Task<(IReadOnlyCollection<PositionVm> Positions, bool Partial)> ReadProviderPositionsAsync(
+    private async Task<PositionVm[]> ReadProviderPositionsAsync(
         IPositionReader reader,
         OperatorVm @operator,
         IEnumerable<DeviceTransporterVm> devices,
@@ -257,12 +257,12 @@ public class GetPositionsByUserQueryHandler(
     {
         try
         {
-            return ([.. await reader.GetDevicePositionAsync(devices, cancellationToken)], false);
+            return [.. (await reader.GetDevicePositionAsync(devices, cancellationToken)).Where(PositionValidity.IsStorable)];
         }
         catch (PartialPositionReadException ex)
         {
             logger.LogWarning(ex, "Partial provider read for operator {OperatorId}; unread units fall back to stored positions.", @operator.OperatorId);
-            return (ex.Positions, true);
+            return [.. ex.Positions.Where(PositionValidity.IsStorable)];
         }
     }
 
@@ -290,15 +290,9 @@ public class GetPositionsByUserQueryHandler(
         IReadOnlyCollection<PositionVm> positions,
         CancellationToken cancellationToken)
     {
-        var validPositions = positions.Where(PositionValidity.IsStorable).ToArray();
-        if (validPositions.Length == 0)
-        {
-            return;
-        }
-
         try
         {
-            await positionSystemWriter.AddOrUpdatePositionAsync(validPositions, cancellationToken);
+            await positionSystemWriter.AddOrUpdatePositionAsync(positions, cancellationToken);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

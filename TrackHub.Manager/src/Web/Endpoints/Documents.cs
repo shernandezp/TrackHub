@@ -96,7 +96,7 @@ public sealed class Documents : Common.Web.Infrastructure.EndpointGroupBase
         {
             // Authorization/validation failed after the bytes landed: best-effort cleanup, then rethrow
             // so the exception handler maps the real status (403/400/…).
-            await storage.DeleteAsync(storageKey, cancellationToken);
+            await storage.DeleteAsync(storageKey, CancellationToken.None); // An aborted upload must not leave its file behind
             throw;
         }
     }
@@ -140,7 +140,7 @@ public sealed class Documents : Common.Web.Infrastructure.EndpointGroupBase
         }
         catch
         {
-            await storage.DeleteAsync(storageKey, cancellationToken);
+            await storage.DeleteAsync(storageKey, CancellationToken.None); // An aborted upload must not leave its file behind
             throw;
         }
     }

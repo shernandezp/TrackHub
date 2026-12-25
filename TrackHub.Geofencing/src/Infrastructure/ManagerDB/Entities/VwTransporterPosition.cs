@@ -20,14 +20,14 @@ namespace TrackHub.Geofencing.Infrastructure.Entities;
 public class VwTransporterPosition(
     Guid transporterId,
     string name,
-    Point geom,
+    Point? geom,
     Guid accountId
     )
 {
 
     public Guid TransporterId { get; set; } = transporterId;
     public string Name { get; set; } = name;
-    public Point Geom { get; set; } = geom;
+    public Point? Geom { get; set; } = geom;
     public Guid AccountId { get; set; } = accountId;
 
 }

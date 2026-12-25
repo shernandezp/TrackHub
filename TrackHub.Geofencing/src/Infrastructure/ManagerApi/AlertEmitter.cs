@@ -86,6 +86,7 @@ public class AlertEmitter(IGraphQLClientFactory graphQLClient)
                 }
             }
         };
-        await MutationAsync<object>(request, cancellationToken);
+        // The change is already saved, so its alert goes out even if the caller has left.
+        await MutationAsync<object>(request, CancellationToken.None);
     }
 }

@@ -54,16 +54,16 @@ $ErrorActionPreference = 'Stop'
 $ProjectDir = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $UpstreamFile = Join-Path $ProjectDir "nginx\local.d\upstreams\$Service.conf"
 
-# upstream name in nginx.local.conf, published host port, default VS http port
+# upstream name in nginx.local.conf, published host port
 $Map = @{
-    authority     = @{ Upstream = 'authority_server';  HostPort = 6001; DebugPort = 5291 }
-    security      = @{ Upstream = 'security_api';      HostPort = 6002; DebugPort = 5000 }
-    manager       = @{ Upstream = 'manager_api';       HostPort = 6003; DebugPort = 5005 }
-    router        = @{ Upstream = 'router_api';        HostPort = 6004; DebugPort = 5003 }
-    geofencing    = @{ Upstream = 'geofencing_api';    HostPort = 6005; DebugPort = 5011 }
-    tripmanagement= @{ Upstream = 'trip_api';          HostPort = 6006; DebugPort = 5007 }
-    telemetry     = @{ Upstream = 'telemetry_api';     HostPort = 6007; DebugPort = 5009 }
-    reporting     = @{ Upstream = 'reporting_api';     HostPort = 6008; DebugPort = 5013 }
+    authority     = @{ Upstream = 'authority_server';  HostPort = 6001 }
+    security      = @{ Upstream = 'security_api';      HostPort = 6002 }
+    manager       = @{ Upstream = 'manager_api';       HostPort = 6003 }
+    router        = @{ Upstream = 'router_api';        HostPort = 6004 }
+    geofencing    = @{ Upstream = 'geofencing_api';    HostPort = 6005 }
+    tripmanagement= @{ Upstream = 'trip_api';          HostPort = 6006 }
+    telemetry     = @{ Upstream = 'telemetry_api';     HostPort = 6007 }
+    reporting     = @{ Upstream = 'reporting_api';     HostPort = 6008 }
 }
 $info     = $Map[$Service]
 $upstream = $info.Upstream
@@ -112,7 +112,12 @@ upstream $upstream {
 # =============================================================================
 # Redirect to the host
 # =============================================================================
-if (-not $Port) { $Port = $info.DebugPort }
+# Read from the project, so the two can never disagree.
+if (-not $Port) {
+    $launchSettings = Get-ChildItem (Join-Path $ProjectDir "..\TrackHub*$Service*\src\Web\Properties\launchSettings.json")
+    if ((Get-Content $launchSettings -Raw) -notmatch 'http://localhost:(\d+)') { throw "No http URL in $launchSettings." }
+    $Port = [int] $Matches[1]
+}
 
 @"
 # TrackHub local upstream: $upstream

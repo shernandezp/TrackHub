@@ -54,7 +54,8 @@ public class RegisterManualDeviceCommandHandlerTests
         _groupReader.Object,
         _groupWriter.Object,
         _transporterGroupWriter.Object,
-        _assignmentWriter.Object);
+        _assignmentWriter.Object,
+        new PassThroughAtomicWrite());
 
     private DeviceDto CreateDto(string name = "ABC123", string serial = "SER-1") => new(
         _accountId,

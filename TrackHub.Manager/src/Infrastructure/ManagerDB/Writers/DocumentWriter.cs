@@ -1,3 +1,4 @@
+using TrackHub.Manager.Infrastructure.ManagerDB.Storage;
 using Common.Application.Exceptions;
 using Common.Application.Interfaces;
 using Common.Domain.Enums;
@@ -35,7 +36,7 @@ public sealed class DocumentWriter(IApplicationDbContext context, ICurrentPrinci
     }
 
     public async Task MarkDocumentUploadedAsync(Guid documentId, string status, CancellationToken cancellationToken)
-        => await UpdateDocumentAsync(documentId, "MarkDocumentUploaded", x => x.Status = status, cancellationToken);
+        => await UpdateDocumentAsync(documentId, "MarkDocumentUploaded", status, null, cancellationToken);
 
     public async Task MarkDocumentScanResultAsync(Guid documentId, string scanStatus, CancellationToken cancellationToken)
     {
@@ -67,10 +68,10 @@ public sealed class DocumentWriter(IApplicationDbContext context, ICurrentPrinci
     }
 
     public async Task ExpireDocumentAsync(Guid documentId, DateTimeOffset expiresAt, CancellationToken cancellationToken)
-        => await UpdateDocumentAsync(documentId, "ExpireDocument", x => { x.ExpiresAt = expiresAt; x.Status = DocumentStatuses.Expired; }, cancellationToken);
+        => await UpdateDocumentAsync(documentId, "ExpireDocument", DocumentStatuses.Expired, x => x.ExpiresAt = expiresAt, cancellationToken);
 
     public async Task DeleteDocumentReferenceAsync(Guid documentId, CancellationToken cancellationToken)
-        => await UpdateDocumentAsync(documentId, "DeleteDocumentReference", x => x.Status = DocumentStatuses.Deleted, cancellationToken, revokeShares: true);
+        => await UpdateDocumentAsync(documentId, "DeleteDocumentReference", DocumentStatuses.Deleted, null, cancellationToken, revokeShares: true);
 
     public async Task<DocumentVm> ReplaceDocumentVersionAsync(Guid documentId, DocumentVersionDto newVersion, CancellationToken cancellationToken)
     {
@@ -79,6 +80,11 @@ public sealed class DocumentWriter(IApplicationDbContext context, ICurrentPrinci
             ?? throw new NotFoundException(nameof(Document), documentId.ToString());
         RequireRowAccess(entity.AccountId, nameof(Document), documentId.ToString(), forWrite: true);
         await EnsureOwnerWriteAccessAsync(entity.AccountId, entity.OwnerEntityType, entity.OwnerEntityId, cancellationToken);
+        RequireTransition(entity, DocumentStatuses.Active);
+        if (!DocumentStorageKey.BelongsTo(entity.AccountId, newVersion.StorageKey))
+        {
+            throw new ForbiddenAccessException();
+        }
 
         var oldValues = AuditValues(entity);
         var nextVersion = entity.CurrentVersion + 1;
@@ -127,7 +133,7 @@ public sealed class DocumentWriter(IApplicationDbContext context, ICurrentPrinci
     }
 
     public async Task VoidDocumentAsync(Guid documentId, string reason, CancellationToken cancellationToken)
-        => await UpdateDocumentAsync(documentId, "VoidDocument", x => x.Status = DocumentStatuses.Voided, cancellationToken, reason, revokeShares: true);
+        => await UpdateDocumentAsync(documentId, "VoidDocument", DocumentStatuses.Voided, null, cancellationToken, reason, revokeShares: true);
 
     public async Task<DocumentSignatureVm> SignDocumentAsync(DocumentSignatureDto signature, CancellationToken cancellationToken)
     {
@@ -195,14 +201,24 @@ public sealed class DocumentWriter(IApplicationDbContext context, ICurrentPrinci
         await Context.SaveChangesAsync(cancellationToken);
     }
 
-    private async Task UpdateDocumentAsync(Guid documentId, string action, Action<Document> update, CancellationToken cancellationToken, string? reason = null, bool revokeShares = false)
+    private static void RequireTransition(Document entity, string status)
+    {
+        if (!DocumentStatuses.CanBecome(entity.Status, status))
+        {
+            throw new ConflictException($"The document is {entity.Status} and cannot become {status}.");
+        }
+    }
+
+    private async Task UpdateDocumentAsync(Guid documentId, string action, string status, Action<Document>? update, CancellationToken cancellationToken, string? reason = null, bool revokeShares = false)
     {
         var entity = await Context.Documents
             .AsTracking().FirstOrDefaultAsync(x => x.DocumentId == documentId, cancellationToken)
             ?? throw new NotFoundException(nameof(Document), documentId.ToString());
         RequireRowAccess(entity.AccountId, nameof(Document), documentId.ToString(), forWrite: true);
+        RequireTransition(entity, status);
         var oldValues = AuditValues(entity);
-        update(entity);
+        entity.Status = status;
+        update?.Invoke(entity);
         if (revokeShares)
         {
             // Same save as the status change: a deleted or voided document must not stay reachable

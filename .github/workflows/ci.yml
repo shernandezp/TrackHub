@@ -12,7 +12,6 @@ concurrency:
 
 permissions:
   contents: read
-  pull-requests: read
 
 jobs:
   # ---------------------------------------------------------------------------
@@ -22,64 +21,45 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       services: ${{ steps.expand.outputs.services }}
-      portal: ${{ steps.filter.outputs.portal }}
-      contracts: ${{ steps.filter.outputs.contracts }}
+      portal: ${{ steps.expand.outputs.portal }}
+      contracts: ${{ steps.expand.outputs.contracts }}
     steps:
       - uses: actions/checkout@v4
-      - uses: dorny/paths-filter@v3
-        id: filter
         with:
-          filters: |
-            shared:
-              - 'TrackHubCommon/**'
-              - '.github/workflows/ci.yml'
-            authorityserver: ['TrackHub.AuthorityServer/**']
-            geofencing:      ['TrackHub.Geofencing/**']
-            manager:         ['TrackHub.Manager/**']
-            reporting:       ['TrackHub.Reporting/**']
-            telemetry:       ['TrackHub.Telemetry/**']
-            tripmanagement:  ['TrackHub.TripManagement/**']
-            router:          ['TrackHubRouter/**']
-            security:        ['TrackHubSecurity/**']
-            portal:          ['TrackHub.Portal/**']
-            contracts:       ['TrackHub.IntegrationTests/**']
-
-      # Reverse dependencies. Compile breakage is caught by the unfiltered build
-      # below; this only decides whose TESTS run. Touching Manager must also
-      # exercise the services that consume ManagerApi, and anything shared
-      # exercises everything.
+          fetch-depth: 0
+      # The test folders are discovered, so a new service needs no change here.
+      # Services never reference each other's code; what crosses between them is the
+      # GraphQL contract, and the contract suite runs whenever any of them changes.
       - id: expand
         env:
-          CHANGED: ${{ steps.filter.outputs.changes }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          set -eu
-          ALL="authorityserver geofencing manager reporting telemetry tripmanagement router security"
+          set -euo pipefail
+          all=$(ls -d */tests | cut -d/ -f1 | grep -vx TrackHub.IntegrationTests)
 
-          # paths-filter emits a JSON array, e.g. ["manager","shared"].
-          changed=$(printf '%s' "$CHANGED" | tr -d '[]" ' | tr ',' ' ')
+          # A new branch or a rewritten history has no usable base: run everything.
+          if ! changed=$(git diff --name-only "$BASE" HEAD | cut -d/ -f1 | sort -u); then
+            changed=TrackHubCommon
+          fi
+          has() { printf '%s\n' "$changed" | grep -qE "$1"; }
 
-          sel=""
-          case " $changed " in
-            *" shared "*) sel="$ALL" ;;
-            *)
-              for c in $changed; do
-                case " $ALL " in *" $c "*) sel="$sel $c" ;; esac
-              done
-              # Reverse dependencies: whose tests must also run. Compile breakage is
-              # already covered by the unfiltered build job.
-              case " $sel " in *" security "*)       sel="$sel manager" ;; esac
-              case " $sel " in *" manager "*)        sel="$sel geofencing" ;; esac
-              case " $sel " in *" telemetry "*)      sel="$sel router" ;; esac
-              case " $sel " in *" tripmanagement "*) sel="$sel router" ;; esac
-              ;;
-          esac
+          if has '^(TrackHubCommon|\.github|Directory\..*|global\.json|\.globalconfig|CodeMetricsConfig\.txt|TrackHub\.slnx)$'; then
+            selected=$all
+          else
+            selected=$(printf '%s\n' "$all" | grep -Fx "$changed" || true)
+          fi
 
-          # Emit in ALL order, de-duplicated, as a JSON array.
-          out=""
-          for s in $ALL; do
-            case " $sel " in *" $s "*) out="$out\"$s\"," ;; esac
-          done
-          echo "services=[${out%,}]" >> "$GITHUB_OUTPUT"
+          services=$(printf '%s' "$selected" | jq -Rsc 'split("\n") | map(select(. != ""))')
+          contracts=false
+          if [ "$services" != '[]' ] || has '^TrackHub\.IntegrationTests$'; then contracts=true; fi
+          portal=false
+          if has '^(TrackHub\.Portal|\.github)$'; then portal=true; fi
+
+          {
+            echo "services=$services"
+            echo "contracts=$contracts"
+            echo "portal=$portal"
+          } >> "$GITHUB_OUTPUT"
 
   # ---------------------------------------------------------------------------
   # Deliberately NOT path-filtered. Building the whole graph is what catches
@@ -103,7 +83,7 @@ jobs:
         run: dotnet build TrackHub.slnx -c Release
 
   # ---------------------------------------------------------------------------
-  # Filtered: one job per changed service (plus its reverse dependencies).
+  # Filtered: one job per changed service.
   # ---------------------------------------------------------------------------
   test:
     needs: [changes, build]
@@ -123,30 +103,15 @@ jobs:
           path: ~/.nuget/packages
           key: nuget-${{ runner.os }}-${{ hashFiles('**/Directory.Packages.props') }}
           restore-keys: nuget-${{ runner.os }}-
-      - name: Resolve service directory
-        id: dir
-        run: |
-          case "${{ matrix.service }}" in
-            authorityserver) d=TrackHub.AuthorityServer ;;
-            geofencing)      d=TrackHub.Geofencing ;;
-            manager)         d=TrackHub.Manager ;;
-            reporting)       d=TrackHub.Reporting ;;
-            telemetry)       d=TrackHub.Telemetry ;;
-            tripmanagement)  d=TrackHub.TripManagement ;;
-            router)          d=TrackHubRouter ;;
-            security)        d=TrackHubSecurity ;;
-            *) echo "unknown service ${{ matrix.service }}" >&2; exit 1 ;;
-          esac
-          echo "dir=$d" >> "$GITHUB_OUTPUT"
       - name: Test
-        run: dotnet test "${{ steps.dir.outputs.dir }}" -c Release
+        run: dotnet test "${{ matrix.service }}" -c Release
 
   # ---------------------------------------------------------------------------
   # The cross-service GraphQL contract suite.
   # ---------------------------------------------------------------------------
   contracts:
     needs: [changes, build]
-    if: needs.changes.outputs.contracts == 'true' || needs.changes.outputs.services != '[]'
+    if: needs.changes.outputs.contracts == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -177,6 +142,7 @@ jobs:
           cache-dependency-path: TrackHub.Portal/package-lock.json
       - run: npm ci
       - run: npm run typecheck
+      - run: npm run lint
       - run: npm test --if-present
       - run: npm run build
 

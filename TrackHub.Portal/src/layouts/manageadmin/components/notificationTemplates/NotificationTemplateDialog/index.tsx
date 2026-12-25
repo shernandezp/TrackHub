@@ -23,7 +23,7 @@ import CustomCheckbox from 'controls/Dialogs/CustomCheckbox';
 import CustomSelect from 'controls/Dialogs/CustomSelect';
 import CustomTextField from 'controls/Dialogs/CustomTextField';
 import type { FormChangeHandler } from 'controls/Dialogs/useForm';
-import { TEMPLATE_KEYS, NOTIFICATION_CHANNELS } from 'utils/notificationsCatalog';
+import { ALERT_EVENT_TYPES, SYSTEM_TEMPLATE_KEYS, NOTIFICATION_CHANNELS } from 'utils/notificationsCatalog';
 import { toCamelCase } from 'utils/stringUtils';
 
 /** Tokens the notification engine substitutes into subject/body. Static legend only. */
@@ -70,7 +70,7 @@ function NotificationTemplateDialog({
           defaultValue: key,
         });
 
-  const keyOptions = TEMPLATE_KEYS.map(key => ({ value: key, label: keyLabel(key) }));
+  const keyOptions = [...ALERT_EVENT_TYPES, ...SYSTEM_TEMPLATE_KEYS].map(key => ({ value: key, label: keyLabel(key) }));
 
   const channelOptions = NOTIFICATION_CHANNELS.map(channel => ({
     value: channel,

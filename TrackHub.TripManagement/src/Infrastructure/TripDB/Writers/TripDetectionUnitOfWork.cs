@@ -343,9 +343,24 @@ public sealed class TripDetectionUnitOfWork(
             }
         }
 
+        // A failed save also leaves its event, its audit row and any stop it re-read staged.
+        // Saved with the next trip, that event would mark an arrival or a start as recorded that never was.
+        foreach (var entry in context.ChangeTracker.Entries().Where(e => BelongsTo(e.Entity, tripId)).ToList())
+        {
+            entry.State = EntityState.Detached;
+        }
+
         // Another trip in this batch may still be holding buffered changes of its own.
         dirty = context.ChangeTracker.HasChanges();
     }
+
+    private static bool BelongsTo(object entity, Guid tripId) => entity switch
+    {
+        TripEvent tripEvent => tripEvent.TripId == tripId,
+        TripStop stop => stop.TripId == tripId,
+        AuditEvent audit => audit.ResourceId == tripId.ToString(),
+        _ => false,
+    };
 
     private static NetTopologySuite.Geometries.Point NewPoint(double latitude, double longitude)
         => new(longitude, latitude) { SRID = TripGeometryDefaults.Srid };

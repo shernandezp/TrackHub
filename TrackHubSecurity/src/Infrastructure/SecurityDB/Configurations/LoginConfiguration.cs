@@ -28,7 +28,7 @@ public class LoginConfiguration : IEntityTypeConfiguration<Login>
         builder.Property(x => x.EmailAddress).HasColumnName("emailaddress").HasMaxLength(ColumnMetadata.DefaultEmailLength).IsRequired();
         builder.Property(x => x.Password).HasColumnName("password").HasMaxLength(ColumnMetadata.DefaultPasswordLength).IsRequired();
         builder.Property(x => x.ResetRequired).HasColumnName("resetrequired").HasDefaultValue(false);
-        builder.Property(x => x.LoginAttempts).HasColumnName("loginattempts").HasDefaultValue(0);
+        builder.Property(x => x.LoginAttempts).HasColumnName("loginattempts").IsConcurrencyToken().HasDefaultValue(0);
         builder.Property(x => x.LockedUntil).HasColumnName("lockeduntil");
         builder.Property(x => x.SecurityStamp).HasColumnName("securitystamp");
 

@@ -27,6 +27,7 @@ public sealed class TripStartBackfillService(
     ITripStopWriter stopWriter,
     IGeofenceVisitReader visitReader,
     IAccountFeatureReader accountFeatureReader,
+    ITripTransaction transaction,
     IAlertEmitter alertEmitter,
     ILogger<TripStartBackfillService> logger) : ITripStartBackfillService
 {
@@ -58,9 +59,12 @@ public sealed class TripStartBackfillService(
         DateTimeOffset startedAt;
         string source;
 
+        DateTimeOffset? arrivedAt = null;
+        DateTimeOffset? departedAt;
+
         if (originVisit is { } visit)
         {
-            await writer.SetOriginVisitAsync(tripId, accountId, visit.EnteredAt, visit.DepartedAt, cancellationToken);
+            (arrivedAt, departedAt) = (visit.EnteredAt, visit.DepartedAt);
             startedAt = visit.EnteredAt;
             source = TripEventSources.Detection;
         }
@@ -69,7 +73,7 @@ public sealed class TripStartBackfillService(
             // No evidence: the declared instant becomes the origin DEPARTURE, not the arrival.
             // OriginArrivedAt stays null on purpose — loading was never measured, and a fabricated
             // arrival would put an invented loading duration into the reports.
-            await writer.SetOriginVisitAsync(tripId, accountId, null, declared, cancellationToken);
+            departedAt = declared;
             startedAt = declared;
             source = TripEventSources.Portal;
         }
@@ -78,21 +82,29 @@ public sealed class TripStartBackfillService(
             throw TripValidationFailure.Create(nameof(TripVm.ActualStartAt), TripErrorCodes.StartEvidenceRequired);
         }
 
-        var replayed = originVisit is { DepartedAt: not null } departed
-            ? await ReplayStopsAsync(detail, accountId, departed.DepartedAt!.Value, since, cancellationToken)
-            : 0;
+        // One transaction, because the start can still be refused (the unit is running another
+        // trip) and a trip that never started must not keep a visit and arrivals.
+        var replayed = 0;
+        await transaction.ExecuteAsync(async token =>
+        {
+            await writer.SetOriginVisitAsync(tripId, accountId, arrivedAt, departedAt, token);
+            if (originVisit is not null && departedAt is { } originDepartedAt)
+            {
+                replayed = await ReplayStopsAsync(detail, accountId, originDepartedAt, since, token);
+            }
 
-        // The normal funnel, the normal idempotency key: live detection reaching the same trip a
-        // moment later finds the start already recorded and does nothing.
-        await TripLifecycleTransition.ExecuteAsync(
-            reader, writer, alertEmitter, logger,
-            tripId, accountId, scopeUserId,
-            TripStatuses.InProgress, TripEventTypes.TripStarted, TripAlertSeverities.Info,
-            source,
-            reason: null, force: false,
-            $"trip-start:{tripId:N}",
-            measuredAt: startedAt,
-            cancellationToken);
+            // The normal funnel, the normal idempotency key: live detection reaching the same trip a
+            // moment later finds the start already recorded and does nothing.
+            await TripLifecycleTransition.ExecuteAsync(
+                reader, writer, alertEmitter, logger,
+                tripId, accountId, scopeUserId,
+                TripStatuses.InProgress, TripEventTypes.TripStarted, TripAlertSeverities.Info,
+                source,
+                reason: null, force: false,
+                $"trip-start:{tripId:N}",
+                measuredAt: startedAt,
+                token);
+        }, cancellationToken);
 
         return new TripStartBackfillResultVm(true, originVisit is not null, startedAt, replayed);
     }

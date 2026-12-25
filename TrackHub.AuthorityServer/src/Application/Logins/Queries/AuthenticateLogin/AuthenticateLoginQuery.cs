@@ -53,8 +53,7 @@ public class AuthenticateLoginQueryHandler(
 
         if (!login.Password.VerifyHashedPassword(request.Password))
         {
-            var (attempts, lockedUntil) = LoginLockout.AfterFailure(login.LoginAttempts, login.LockedUntil, now);
-            await writer.RecordLoginFailureAsync(login.LoginId, attempts, lockedUntil, cancellationToken);
+            await writer.RecordLoginFailureAsync(login.LoginId, now, cancellationToken);
             logger.LogInformation("Login rejected: wrong password for {LoginId}.", login.LoginId);
             throw new AuthenticationException(LoginRejections.Credentials);
         }

@@ -93,6 +93,8 @@ public sealed class TokenHandler(
             return false;
         }
 
+        // A session older than the claim is measured from its first renewal instead of ending at once.
+        SessionLifetime.Begin(principal, DateTimeOffset.UtcNow);
         await RefreshUserRoleClaimAsync(principal, cancellationToken);
         return true;
     }
@@ -167,6 +169,7 @@ public sealed class TokenHandler(
             return Refused(OpenIddictConstants.Errors.InvalidGrant, ex is AuthenticationException ? ex.Message : MalformedCredentials);
         }
 
+        SessionLifetime.Begin(principal, DateTimeOffset.UtcNow);
         principal.SetScopes(request.GetScopes());
         return await SignInWithItsResourcesAsync(context, principal);
     }
@@ -207,6 +210,7 @@ public sealed class TokenHandler(
         }
 
         var principal = TokenPrincipals.ForUser(membership, loginId);
+        SessionLifetime.Continue(subject, principal, DateTimeOffset.UtcNow);
         principal.SetScopes(subject.GetScopes().Where(scope => scope != OpenIddictConstants.Scopes.OfflineAccess));
         return principal;
     }

@@ -52,6 +52,7 @@ public sealed class ImportTripsCsvCommandHandler(
     ITripStopWriter stopWriter,
     IPlaceReader placeReader,
     ITripStartBackfillService backfillService,
+    ITripTransaction transaction,
     IManagerValidationClient managerValidationClient,
     ITransporterTollClassStore tollClassStore,
     IUserReader userReader,
@@ -265,20 +266,25 @@ public sealed class ImportTripsCsvCommandHandler(
             // to price against and the estimate would silently never engage for the whole week.
             await tollClassStore.ResolveClassAsync(accountId, transporter.Id, cancellationToken));
 
-        var trip = await writer.CreateTripAsync(dto, accountId, cancellationToken);
-
-        for (var i = 0; i < destinations.Count; i++)
+        // One transaction, so a row that fails half way leaves no trip with part of its route.
+        TripVm trip = default;
+        await transaction.ExecuteAsync(async token =>
         {
-            await stopWriter.AddStopAsync(trip.TripId, accountId, BuildStop(destinations[i], Activity(activities, i)), cancellationToken);
-        }
+            trip = await writer.CreateTripAsync(dto, accountId, token);
 
-        // A round trip closes where it began. The return leg is Other, not Unload: parking at the
-        // depot is neither loading nor unloading, and labelling it either would put a fictional
-        // duration into the dwell reports.
-        if (string.Equals(tripType, "round", StringComparison.OrdinalIgnoreCase))
-        {
-            await stopWriter.AddStopAsync(trip.TripId, accountId, BuildStop(origin, TripStopActivities.Other), cancellationToken);
-        }
+            for (var i = 0; i < destinations.Count; i++)
+            {
+                await stopWriter.AddStopAsync(trip.TripId, accountId, BuildStop(destinations[i], Activity(activities, i)), token);
+            }
+
+            // A round trip closes where it began. The return leg is Other, not Unload: parking at the
+            // depot is neither loading nor unloading, and labelling it either would put a fictional
+            // duration into the dwell reports.
+            if (string.Equals(tripType, "round", StringComparison.OrdinalIgnoreCase))
+            {
+                await stopWriter.AddStopAsync(trip.TripId, accountId, BuildStop(origin, TripStopActivities.Other), token);
+            }
+        }, cancellationToken);
 
         // Last, once the route exists: the declaration replays it. Recorded evidence
         // still wins over the declared instant.

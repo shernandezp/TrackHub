@@ -47,6 +47,7 @@ public sealed class RecordProofOfDeliveryCommandHandler(
     IDeliveryWriter deliveryWriter,
     ITripReader reader,
     ITripEventWriter tripEventWriter,
+    ITripTransaction transaction,
     IDocumentClient documentClient,
     IAlertEmitter alertEmitter,
     IUserReader userReader,
@@ -93,7 +94,18 @@ public sealed class RecordProofOfDeliveryCommandHandler(
             }
         }
 
-        var (pod, created) = await writer.RecordAsync(caller.AccountId, request.TripId, request.ProofOfDelivery, cancellationToken);
+        // One transaction, because a replay skips the side effects: a proof saved without them
+        // would leave its deliveries pending for good.
+        ProofOfDeliveryVm pod = default;
+        var created = false;
+        await transaction.ExecuteAsync(async token =>
+        {
+            (pod, created) = await writer.RecordAsync(caller.AccountId, request.TripId, request.ProofOfDelivery, token);
+            if (created)
+            {
+                await ApplyToStopAsync(request, caller, token);
+            }
+        }, cancellationToken);
 
         // A REPLAY stops here. The row was already there, so re-applying the side effects below
         // would undo work done since the original submission: the operator records a genuine
@@ -104,26 +116,6 @@ public sealed class RecordProofOfDeliveryCommandHandler(
         {
             return pod;
         }
-
-        // A POD without an explicit delivery closes the whole stop; a POD naming one delivery
-        // leaves the others alone, because a partial outcome is recorded through
-        // UpdateDeliveryOutcome and must not be overwritten here.
-        if (request.ProofOfDelivery.DeliveryId is null)
-        {
-            await deliveryWriter.MarkStopDeliveriesAsync(
-                request.ProofOfDelivery.TripStopId, caller.AccountId, DeliveryStatuses.Delivered, cancellationToken);
-        }
-
-        await tripEventWriter.AppendAsync(
-            caller.AccountId,
-            request.TripId,
-            request.ProofOfDelivery.TripStopId,
-            TripEventTypes.TripPodSubmitted,
-            request.ProofOfDelivery.CapturedAt,
-            TripEventSources.Portal,
-            null,
-            $"trip-pod:{request.ProofOfDelivery.TripStopId:N}:{request.ProofOfDelivery.ClientEventId:N}",
-            cancellationToken);
 
         try
         {
@@ -143,6 +135,29 @@ public sealed class RecordProofOfDeliveryCommandHandler(
         }
 
         return pod;
+    }
+
+    private async Task ApplyToStopAsync(RecordProofOfDeliveryCommand request, UserVm caller, CancellationToken cancellationToken)
+    {
+        // A POD without an explicit delivery closes the whole stop; a POD naming one delivery
+        // leaves the others alone, because a partial outcome is recorded through
+        // UpdateDeliveryOutcome and must not be overwritten here.
+        if (request.ProofOfDelivery.DeliveryId is null)
+        {
+            await deliveryWriter.MarkStopDeliveriesAsync(
+                request.ProofOfDelivery.TripStopId, caller.AccountId, DeliveryStatuses.Delivered, cancellationToken);
+        }
+
+        await tripEventWriter.AppendAsync(
+            caller.AccountId,
+            request.TripId,
+            request.ProofOfDelivery.TripStopId,
+            TripEventTypes.TripPodSubmitted,
+            request.ProofOfDelivery.CapturedAt,
+            TripEventSources.Portal,
+            null,
+            $"trip-pod:{request.ProofOfDelivery.TripStopId:N}:{request.ProofOfDelivery.ClientEventId:N}",
+            cancellationToken);
     }
 }
 

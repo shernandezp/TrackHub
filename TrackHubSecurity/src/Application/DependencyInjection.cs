@@ -28,6 +28,7 @@ public static class DependencyInjection
         var assembly = Assembly.GetExecutingAssembly();
         services.AddApplicationServices(assembly);
         services.AddValidatorsFromAssemblyContaining<CreateUserCommandValidator>();
+        services.AddTransient(typeof(IPipelineBehavior<,>), typeof(SavedWithItsMessagesBehavior<,>)); // registered last, so it runs next to the handler
         services.AddScoped<OutboxDispatcher>();
         services.AddScoped<ILoginPasswordService, LoginPasswordService>();
         return services;

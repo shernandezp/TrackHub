@@ -54,7 +54,7 @@ public sealed class AlertEvaluationJob(
 
     // An episode is one silence, identified by the last fix before it: it alerts once however long
     // it lasts, a manual resolve holds, and the next fix both closes it and starts the clock for a
-    // fresh one. Several rules on one account contribute their stale sets to the same picture.
+    // fresh one.
     private async Task DetectCommunicationLossAsync(
         IReadOnlyCollection<Guid> accountIds, DateTimeOffset now, CancellationToken cancellationToken)
     {
@@ -75,22 +75,16 @@ public sealed class AlertEvaluationJob(
         {
             try
             {
-                var stale = new Dictionary<Guid, (StaleTransporterVm Transporter, int ThresholdMinutes)>();
-                foreach (var rule in accountRules)
-                {
-                    var thresholdMinutes = NotificationRuleContracts.ParseConfiguration(rule.ConfigurationJson).ThresholdMinutes
-                        ?? DefaultCommunicationLossThresholdMinutes;
-                    var cutoff = now.AddMinutes(-Math.Max(1, thresholdMinutes));
+                // The account shares one alert per silence, so it opens at the shortest threshold any rule asks for.
+                var thresholdMinutes = Math.Max(1, accountRules.Min(
+                    r => NotificationRuleContracts.ParseConfiguration(r.ConfigurationJson).ThresholdMinutes ?? DefaultCommunicationLossThresholdMinutes));
 
-                    // A transporter that never reported is a provisioning state, not communication loss.
-                    foreach (var transporter in await store.GetStaleTransportersAsync(rule.AccountId, cutoff, cancellationToken))
-                    {
-                        stale.TryAdd(transporter.TransporterId, (transporter, thresholdMinutes));
-                    }
-                }
+                // A transporter that never reported is a provisioning state, not communication loss.
+                var stale = await store.GetStaleTransportersAsync(accountRules.Key, now.AddMinutes(-thresholdMinutes), cancellationToken);
 
-                raised += await RaiseCommunicationLossAsync(accountRules.Key, stale, cancellationToken);
-                recovered += await RecoverCommunicationLossAsync(accountRules.Key, openAlerts[accountRules.Key], stale.Keys, cancellationToken);
+                raised += await RaiseCommunicationLossAsync(accountRules.Key, stale, thresholdMinutes, cancellationToken);
+                recovered += await RecoverCommunicationLossAsync(
+                    accountRules.Key, openAlerts[accountRules.Key], [.. stale.Select(s => s.TransporterId)], cancellationToken);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
             catch (Exception ex)
@@ -109,7 +103,8 @@ public sealed class AlertEvaluationJob(
 
     private async Task<int> RaiseCommunicationLossAsync(
         Guid accountId,
-        IReadOnlyDictionary<Guid, (StaleTransporterVm Transporter, int ThresholdMinutes)> stale,
+        IReadOnlyCollection<StaleTransporterVm> stale,
+        int thresholdMinutes,
         CancellationToken cancellationToken)
     {
         if (stale.Count == 0)
@@ -117,11 +112,11 @@ public sealed class AlertEvaluationJob(
             return 0;
         }
 
-        var episodes = stale.Values.ToDictionary(s => AlertKeys.CommunicationLoss(s.Transporter.TransporterId, s.Transporter.LastPositionAt));
+        var episodes = stale.ToDictionary(s => AlertKeys.CommunicationLoss(s.TransporterId, s.LastPositionAt));
         var known = (await store.RecordedKeysAsync(accountId, [.. episodes.Keys], cancellationToken)).ToHashSet(StringComparer.Ordinal);
         var raised = 0;
 
-        foreach (var (key, (transporter, thresholdMinutes)) in episodes)
+        foreach (var (key, transporter) in episodes)
         {
             if (known.Contains(key))
             {
@@ -188,13 +183,12 @@ public sealed class AlertEvaluationJob(
         {
             try
             {
-                var rule = rules.FirstOrDefault(r => r.AccountId == alertEvent.AccountId && r.TriggerEvent == alertEvent.EventType);
-                if (rule.NotificationRuleId == Guid.Empty)
-                {
-                    continue;
-                }
-
-                var escalateAfterMinutes = NotificationRuleContracts.ParseConfiguration(rule.ConfigurationJson).EscalateAfterMinutes;
+                var (rule, escalateAfterMinutes) = rules
+                    .Where(r => r.AccountId == alertEvent.AccountId && r.TriggerEvent == alertEvent.EventType)
+                    .Select(r => (Rule: r, After: NotificationRuleContracts.ParseConfiguration(r.ConfigurationJson).EscalateAfterMinutes))
+                    .Where(r => r.After is not null)
+                    .OrderBy(r => r.After)
+                    .FirstOrDefault();
                 // Unacknowledged since it was recorded, not since its (possibly backdated) event
                 if (escalateAfterMinutes is null || alertEvent.RecordedAt > now.AddMinutes(-escalateAfterMinutes.Value))
                 {
@@ -243,6 +237,20 @@ public sealed class AlertEvaluationJob(
 
         if (gpsAccounts.Count > 0)
         {
+            // An open alert whose baseline no longer matches the credential (renewed, replaced or gone) is recovered;
+            // one raised manually with a wider window keeps its own baseline and stays open. Before
+            // the new ones are raised: closing goes by operator and would take them along.
+            var currentKeys = (await store.GetExpiringCredentialsAsync(gpsAccounts, DateTimeOffset.MaxValue, cancellationToken))
+                .GroupBy(c => c.OperatorId)
+                .ToDictionary(g => g.Key.ToString(), g => AlertKeys.GpsCredentialExpiring(g.Key, g.Min(c => c.EarliestExpirationAt)));
+            foreach (var alert in await store.GetOpenAlertsAsync(gpsAccounts, AlertEventTypes.GpsCredentialExpiring, cancellationToken))
+            {
+                if (!currentKeys.TryGetValue(alert.ResourceId, out var currentKey) || currentKey != alert.DeduplicationKey)
+                {
+                    await recorder.ResolveOpenAsync(alert.AccountId, "Operator", alert.ResourceId, [AlertEventTypes.GpsCredentialExpiring], cancellationToken);
+                }
+            }
+
             var expiring = await store.GetExpiringCredentialsAsync(gpsAccounts, cutoff, cancellationToken);
             foreach (var credential in expiring)
             {
@@ -275,19 +283,6 @@ public sealed class AlertEvaluationJob(
                 catch (Exception ex)
                 {
                     logger.LogError(ex, "Credential-expiry alert failed for operator {OperatorId}.", credential.OperatorId);
-                }
-            }
-
-            // An open alert whose baseline no longer matches the credential (renewed, replaced or gone) is recovered;
-            // one raised manually with a wider window keeps its own baseline and stays open.
-            var currentKeys = (await store.GetExpiringCredentialsAsync(gpsAccounts, DateTimeOffset.MaxValue, cancellationToken))
-                .GroupBy(c => c.OperatorId)
-                .ToDictionary(g => g.Key.ToString(), g => AlertKeys.GpsCredentialExpiring(g.Key, g.Min(c => c.EarliestExpirationAt)));
-            foreach (var alert in await store.GetOpenAlertsAsync(gpsAccounts, AlertEventTypes.GpsCredentialExpiring, cancellationToken))
-            {
-                if (!currentKeys.TryGetValue(alert.ResourceId, out var currentKey) || currentKey != alert.DeduplicationKey)
-                {
-                    await recorder.ResolveOpenAsync(alert.AccountId, "Operator", alert.ResourceId, [AlertEventTypes.GpsCredentialExpiring], cancellationToken);
                 }
             }
         }

@@ -13,11 +13,11 @@ public sealed class DeviceWriter(IApplicationDbContext context, ICurrentPrincipa
     // retirements of devices the provider no longer lists (their active assignments end here, so the
     // transporter keeps its id and history).
     public Task<DeviceReconciliationVm> ReconcileSynchronizedDevicesAsync(
-        Guid operatorId, IReadOnlyCollection<DeviceDto> devices, bool resetDeviceCatalog, CancellationToken cancellationToken)
-        => catalogGate.RunAsync(operatorId, () => ReconcileAsync(operatorId, devices, resetDeviceCatalog, cancellationToken), cancellationToken);
+        Guid operatorId, IReadOnlyCollection<DeviceDto> devices, bool resetDeviceCatalog, bool autoAssign, CancellationToken cancellationToken)
+        => catalogGate.RunAsync(operatorId, () => ReconcileAsync(operatorId, devices, resetDeviceCatalog, autoAssign, cancellationToken), cancellationToken);
 
     private async Task<DeviceReconciliationVm> ReconcileAsync(
-        Guid operatorId, IReadOnlyCollection<DeviceDto> devices, bool resetDeviceCatalog, CancellationToken cancellationToken)
+        Guid operatorId, IReadOnlyCollection<DeviceDto> devices, bool resetDeviceCatalog, bool autoAssign, CancellationToken cancellationToken)
     {
         var accountId = await Context.Operators
             .Where(o => o.OperatorId == operatorId)
@@ -50,6 +50,8 @@ public sealed class DeviceWriter(IApplicationDbContext context, ICurrentPrincipa
         }
 
         var now = DateTimeOffset.UtcNow;
+        // New means provisioning is still owed: it stays until the device is assigned or ignored, so a failed attempt is repeated.
+        var unassigned = (int)(autoAssign ? DetectedStatus.New : DetectedStatus.Available);
         var results = new List<DeviceVm>(devices.Count);
         var added = new List<DeviceVm>();
         var incoming = new HashSet<int>();
@@ -75,12 +77,12 @@ public sealed class DeviceWriter(IApplicationDbContext context, ICurrentPrincipa
                 var revived = known.DetectedStatus == (int)DetectedStatus.Removed;
                 if (revived || (resetDeviceCatalog && known.DetectedStatus == (int)DetectedStatus.Ignored))
                 {
-                    known.DetectedStatus = (int)DetectedStatus.New;
+                    known.DetectedStatus = unassigned;
                     known.RemovedAt = null;
                     known.IgnoredAt = null;
                 }
 
-                Apply(known, deviceDto, now);
+                Apply(known, deviceDto, unassigned, now);
                 device = known;
                 if (revived)
                 {
@@ -89,7 +91,7 @@ public sealed class DeviceWriter(IApplicationDbContext context, ICurrentPrincipa
             }
             else
             {
-                device = NewSynchronizedDevice(deviceDto, accountId, now);
+                device = NewSynchronizedDevice(deviceDto, accountId, unassigned, now);
                 await Context.Devices.AddAsync(device, cancellationToken);
                 existingByIdentifier[deviceDto.Identifier] = device;
                 added.Add(ToVm(device));
@@ -121,7 +123,7 @@ public sealed class DeviceWriter(IApplicationDbContext context, ICurrentPrincipa
         return new DeviceReconciliationVm(results, added, retired);
     }
 
-    private static Entities.Device NewSynchronizedDevice(DeviceDto deviceDto, Guid accountId, DateTimeOffset now)
+    private static Entities.Device NewSynchronizedDevice(DeviceDto deviceDto, Guid accountId, int detectedStatus, DateTimeOffset now)
         => new(
             deviceDto.Name,
             deviceDto.Identifier,
@@ -131,7 +133,7 @@ public sealed class DeviceWriter(IApplicationDbContext context, ICurrentPrincipa
             deviceDto.ProviderDisplayName,
             deviceDto.ProviderMetadataHash,
             deviceDto.ProviderStatus,
-            (int)DetectedStatus.New,
+            detectedStatus,
             deviceDto.OperatorId,
             accountId)
         {
@@ -140,7 +142,7 @@ public sealed class DeviceWriter(IApplicationDbContext context, ICurrentPrincipa
             LastSyncedAt = now
         };
 
-    private static void Apply(Entities.Device existing, DeviceDto deviceDto, DateTimeOffset now)
+    private static void Apply(Entities.Device existing, DeviceDto deviceDto, int unassigned, DateTimeOffset now)
     {
         existing.Name = deviceDto.Name;
         existing.Identifier = deviceDto.Identifier;
@@ -154,7 +156,7 @@ public sealed class DeviceWriter(IApplicationDbContext context, ICurrentPrincipa
         existing.LastSyncedAt = now;
         if (existing.DetectedStatus == (int)DetectedStatus.New)
         {
-            existing.DetectedStatus = (int)DetectedStatus.Available;
+            existing.DetectedStatus = unassigned;
         }
     }
 

@@ -32,6 +32,7 @@ public readonly record struct ReorderTripStopsCommand(Guid TripId, IReadOnlyColl
 
 public sealed class ReorderTripStopsCommandHandler(
     ITripStopWriter writer,
+    ITripTransaction transaction,
     ITripReader reader,
     IUserReader userReader,
     IUser user) : IRequestHandler<ReorderTripStopsCommand>
@@ -47,7 +48,8 @@ public sealed class ReorderTripStopsCommandHandler(
         if (TripStatuses.IsTerminal(trip.Status))
             throw TripValidationFailure.Create(nameof(ReorderTripStopsCommand.TripId), TripErrorCodes.TripAlreadyTerminal);
 
-        await writer.ReorderStopsAsync(request.TripId, caller.AccountId, request.OrderedStopIds, cancellationToken);
+        // The writer renumbers in two saves; half of it would leave the route out of order.
+        await transaction.ExecuteAsync(token => writer.ReorderStopsAsync(request.TripId, caller.AccountId, request.OrderedStopIds, token), cancellationToken);
     }
 }
 

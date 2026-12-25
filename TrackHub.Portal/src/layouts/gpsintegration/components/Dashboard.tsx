@@ -77,6 +77,7 @@ function GpsDashboard() {
       </Card>
     );
   }
+  if (dashboardQuery.isPending) return null;
   if (!dashboard) {
     return (
       <Card>

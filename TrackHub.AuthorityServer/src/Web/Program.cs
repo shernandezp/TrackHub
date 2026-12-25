@@ -63,7 +63,16 @@ var localizationOptions = new RequestLocalizationOptions
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
                 .AddCookie(CookieAuthenticationDefaults.AuthenticationScheme,
-                    options => options.LoginPath = "/login");
+                    options =>
+                    {
+                        options.LoginPath = "/login";
+                        // A cookie older than the claim gets one here, or sliding renewal would keep it alive for ever.
+                        options.Events.OnValidatePrincipal = context =>
+                        {
+                            context.ShouldRenew |= SessionLifetime.Begin(context.Principal!, DateTimeOffset.UtcNow);
+                            return Task.CompletedTask;
+                        };
+                    });
 
 builder.Services.AddApplicationServices();
 builder.Services.AddApplicationDbContext(builder.Configuration);

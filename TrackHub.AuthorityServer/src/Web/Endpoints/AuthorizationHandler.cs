@@ -67,6 +67,7 @@ public sealed class AuthorizationHandler(SubjectValidity subjectValidity, LoginM
             return;
         }
 
+        SessionLifetime.Continue(cookiePrincipal, claimsPrincipal, DateTimeOffset.UtcNow);
         claimsPrincipal.SetScopes(request.GetScopes());
         await TokenPrincipals.SetResourcesAsync(context, claimsPrincipal);
 

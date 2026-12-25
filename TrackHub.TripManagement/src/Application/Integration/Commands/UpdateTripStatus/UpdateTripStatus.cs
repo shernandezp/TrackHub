@@ -13,6 +13,7 @@
 //  limitations under the License.
 //
 
+using TrackHub.TripManagement.Application.Trips.Commands.Lifecycle;
 using Microsoft.Extensions.Logging;
 using TrackHub.TripManagement.Application.Common;
 
@@ -37,6 +38,7 @@ public readonly record struct TripStatusUpdateItem(string ExternalReference, str
 public sealed class UpdateTripStatusCommandHandler(
     ITripWriter writer,
     ITripReader reader,
+    IAlertEmitter alertEmitter,
     ILogger<UpdateTripStatusCommandHandler> logger) : IRequestHandler<UpdateTripStatusCommand, IReadOnlyCollection<TripImportResultVm>>
 {
     public async Task<IReadOnlyCollection<TripImportResultVm>> Handle(UpdateTripStatusCommand request, CancellationToken cancellationToken)
@@ -68,18 +70,16 @@ public sealed class UpdateTripStatusCommandHandler(
         if (!TripStatuses.CanTransition(current.Status, update.Status))
             return new TripImportResultVm(update.ExternalReference, false, current.TripId, TripErrorCodes.InvalidTransition, $"{current.Status} cannot transition to {update.Status}.");
 
-        // One funnel call: the status change and its timeline event commit together, and the event
-        // type is derived from the transition rather than string-built.
-        await writer.TransitionTripAsync(
-            current.TripId,
-            accountId,
-            update.Status,
-            TripEventTypes.ForTransition(current.Status, update.Status),
+        // The portal's own transition, alerts included. A key per status would make the second
+        // pause or resume of a trip a silent no-op.
+        var eventType = TripEventTypes.ForTransition(current.Status, update.Status);
+        await TripLifecycleTransition.ExecuteAsync(
+            reader, writer, alertEmitter, logger,
+            current.TripId, accountId, scopeUserId: null,
+            update.Status, eventType, TripLifecycleRules.AlertSeverityOf(eventType),
             TripEventSources.ServiceClient,
-            $"trip-external-{update.Status.ToLowerInvariant()}:{current.TripId:N}",
-            null,
-            update.Reason,
-            force: false,
+            update.Reason, force: false,
+            TripLifecycleRules.IdempotencyKey(eventType, current.TripId, DateTimeOffset.UtcNow),
             measuredAt: null,
             cancellationToken);
 

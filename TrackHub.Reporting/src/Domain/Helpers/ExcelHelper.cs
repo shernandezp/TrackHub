@@ -54,9 +54,10 @@ public sealed class ExcelHelper(ReportingLimitsOptions limits) : IExcelHelper
 
         // Header row at row 2, data below. The localized header is written directly: renaming placeholder
         // columns afterwards collides when one column's header is another column's property name.
+        var headers = UniqueNames.Of(columns.Select(c => ReportHeaderResolver.Resolve(c.PropertyName, culture)));
         for (var col = 0; col < columnCount; col++)
         {
-            worksheet.Cell(2, col + 1).Value = ReportHeaderResolver.Resolve(columns[col].PropertyName, culture);
+            worksheet.Cell(2, col + 1).Value = headers[col];
         }
 
         for (var row = 0; row < dataset.Rows.Count; row++)
@@ -150,7 +151,7 @@ public sealed class ExcelHelper(ReportingLimitsOptions limits) : IExcelHelper
                 worksheet.Column(colNumber).Style.NumberFormat.Format = ReportNumbers.Format(propertyName);
                 break;
             case Type t when t == typeof(int):
-                worksheet.Column(colNumber).Style.NumberFormat.Format = "#";
+                worksheet.Column(colNumber).Style.NumberFormat.Format = "0";
                 break;
             case Type t when t == typeof(bool):
                 worksheet.Column(colNumber).Style.NumberFormat.Format = "@";

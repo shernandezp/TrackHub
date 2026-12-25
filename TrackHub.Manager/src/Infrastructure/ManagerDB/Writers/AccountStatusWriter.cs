@@ -13,6 +13,7 @@
 //  limitations under the License.
 //
 
+using TrackHub.Manager.Domain.Constants;
 using Common.Application.Exceptions;
 using Common.Application.Interfaces;
 using Common.Domain.Enums;
@@ -32,6 +33,11 @@ public sealed class AccountStatusWriter(IApplicationDbContext context, ICurrentP
             ?? throw new NotFoundException(nameof(Account), $"{accountId}");
 
         var previous = (AccountStatus)account.Status;
+        if (!AccountStatusTransitions.IsAllowed(previous, targetStatus))
+        {
+            throw new ConflictException($"The account is {previous} and cannot become {targetStatus}.");
+        }
+
         account.Status = (short)targetStatus;
         account.Active = targetStatus.IsOperational();
         account.StatusChangedAt = DateTimeOffset.UtcNow;

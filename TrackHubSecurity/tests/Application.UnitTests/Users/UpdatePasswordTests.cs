@@ -27,6 +27,7 @@ public class UpdatePasswordTests
 {
     private Mock<IUserWriter> _writerMock = null!;
     private Mock<IUserReader> _readerMock = null!;
+    private Mock<IMembershipReader> _membershipsMock = null!;
     private Mock<IUser> _userMock = null!;
     private Mock<IPublisher> _publisherMock = null!;
     private Mock<ICurrentPrincipal> _principalMock = null!;
@@ -36,6 +37,7 @@ public class UpdatePasswordTests
     {
         _writerMock = new Mock<IUserWriter>();
         _readerMock = new Mock<IUserReader>();
+        _membershipsMock = new Mock<IMembershipReader>();
         _userMock = new Mock<IUser>();
         _publisherMock = new Mock<IPublisher>();
         _principalMock = new Mock<ICurrentPrincipal>();
@@ -44,7 +46,7 @@ public class UpdatePasswordTests
     }
 
     private UpdatePasswordCommandHandler CreateHandler() =>
-        new(_writerMock.Object, _readerMock.Object, _userMock.Object, _publisherMock.Object, _principalMock.Object);
+        new(_writerMock.Object, _readerMock.Object, _membershipsMock.Object, _userMock.Object, _publisherMock.Object, _principalMock.Object);
 
     [Test]
     public async Task Handle_SelfServiceChange_DoesNotPropagateToManagerReplica()
@@ -99,6 +101,32 @@ public class UpdatePasswordTests
         Assert.That(refusal!.Code, Is.EqualTo(LoginErrorCodes.AccessPending));
         _writerMock.VerifyNoOtherCalls();
         _publisherMock.VerifyNoOtherCalls();
+    }
+
+    [TestCase(false, true, true)]
+    [TestCase(false, false, false)]
+    [TestCase(true, true, false)]
+    public async Task Handle_AnAccountThePersonHasLeft_CannotResetASharedSignIn(bool active, bool shared, bool refused)
+    {
+        var managerId = Guid.NewGuid();
+        var subjectId = Guid.NewGuid();
+        _userMock.Setup(x => x.Id).Returns(managerId.ToString());
+        _readerMock.Setup(x => x.IsManagerAsync(subjectId, managerId, It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        _readerMock.Setup(x => x.GetUserAsync(subjectId, It.IsAny<CancellationToken>())).ReturnsAsync(new UserVm { UserId = subjectId, Active = active });
+        _membershipsMock.Setup(x => x.IsLoginSharedAsync(subjectId, It.IsAny<CancellationToken>())).ReturnsAsync(shared);
+        var command = new UpdatePasswordCommand(new UserPasswordDto(subjectId, "New-Passw0rd!"));
+
+        if (refused)
+        {
+            var refusal = await Assert.ThrowsAsync<ConflictException>(() => CreateHandler().Handle(command, CancellationToken.None));
+            Assert.That(refusal!.Code, Is.EqualTo(LoginErrorCodes.LoginShared));
+        }
+        else
+        {
+            await CreateHandler().Handle(command, CancellationToken.None);
+        }
+
+        _writerMock.Verify(x => x.ResetPasswordAsync(command.User, It.IsAny<CancellationToken>()), Times.Exactly(refused ? 0 : 1));
     }
 
     [Test]

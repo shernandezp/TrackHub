@@ -14,6 +14,7 @@
 //
 
 
+using TrackHub.Security.Application.Outbox;
 using Common.Application.Interfaces;
 using TrackHub.Security.Application.Audit.Events;
 using TrackHub.Security.Application.Users.Events;
@@ -24,6 +25,7 @@ namespace TrackHub.Security.Application.UserRole.Commands.Create;
 // Enforcement: UserRoleWriter loads the TARGET user and calls RequireAccountAccess on its owning
 // account before writing the grant.
 [AccountScopeEnforcedInHandler]
+[SavedWithItsMessages]
 public readonly record struct CreateUserRoleCommand(UserRoleDto UserRole) : IRequest<UserRoleVm>;
 
 public class CreateUserRoleCommandHandler(IUserRoleWriter writer, IUserReader reader, IPublisher publisher, ICurrentPrincipal principal) : IRequestHandler<CreateUserRoleCommand, UserRoleVm>

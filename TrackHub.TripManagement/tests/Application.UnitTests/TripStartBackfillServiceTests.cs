@@ -233,6 +233,6 @@ public class TripStartBackfillServiceTests
 
         public TripStartBackfillService Service()
             => new(Reader.Object, Writer.Object, StopWriter.Object, VisitReader.Object,
-                AccountFeatureReader.Object, AlertEmitter.Object, TestFactory.Logger<TripStartBackfillService>());
+                AccountFeatureReader.Object, TestFactory.Transaction(), AlertEmitter.Object, TestFactory.Logger<TripStartBackfillService>());
     }
 }

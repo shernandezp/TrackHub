@@ -24,6 +24,16 @@ namespace TrackHub.Manager.Infrastructure.ManagerDB.Writers;
 
 public sealed class AccountWriter(IApplicationDbContext context, ICurrentPrincipal principal) : IAccountWriter
 {
+    // An account whose first user could not be created is finished by the next attempt instead of duplicated.
+    public async Task<Guid?> FindWithoutUsersAsync(string name, CancellationToken cancellationToken)
+        => await context.Accounts
+            .Where(a => a.Name == name
+                && a.Status != (short)AccountStatus.Cancelled && a.Status != (short)AccountStatus.Archived
+                && !context.Users.Any(u => u.AccountId == a.AccountId))
+            .OrderBy(a => a.AccountId)
+            .Select(a => (Guid?)a.AccountId)
+            .FirstOrDefaultAsync(cancellationToken);
+
     public async Task<AccountVm> CreateAccountAsync(AccountDto accountDto, CancellationToken cancellationToken)
     {
         var account = new Account(

@@ -13,6 +13,7 @@
 //  limitations under the License.
 //
 
+using TrackHub.Security.Application.Outbox;
 using Common.Application.Interfaces;
 using TrackHub.Security.Application.Audit.Events;
 using TrackHub.Security.Application.Users.Events;
@@ -24,6 +25,7 @@ namespace TrackHub.Security.Application.Logins.Commands;
 // Enforcement: the account is the caller's own, MembershipWriter checks it with
 // RequireAccountAccess and the role with RequireGrantableRoleAsync.
 [AccountScopeEnforcedInHandler]
+[SavedWithItsMessages]
 public readonly record struct AddUserCommand(string EmailAddress, string FirstName, string LastName, int RoleId) : IRequest<AddedUserVm>;
 
 public class AddUserCommandHandler(
@@ -40,7 +42,9 @@ public class AddUserCommandHandler(
 
         var added = existing switch
         {
-            { UserId: { } userId } => await AlreadyHereAsync(userId, existing.LinkPending, request.RoleId, cancellationToken),
+            { UserId: { } userId } => await AlreadyHereAsync(userId, existing, request.RoleId, cancellationToken),
+            // A code is redeemed after signing in, which a login that opens nothing cannot do.
+            { LoginId: { } loginId, OpensNothing: true } => await LinkedAsync(await NewMembershipAsync(accountId, request, cancellationToken), loginId, cancellationToken),
             { LoginId: { } loginId } => await PendingAsync(await NewMembershipAsync(accountId, request, cancellationToken), loginId, cancellationToken),
             _ => await WithNewLoginAsync(await NewMembershipAsync(accountId, request, cancellationToken), cancellationToken)
         };
@@ -58,6 +62,7 @@ public class AddUserCommandHandler(
     private static string? WhatWasDone(MembershipLookupVm existing) => existing switch
     {
         { UserId: null } => LoginAuditActions.UserAdded,
+        { LinkPending: true, OpensNothing: true } => LoginAuditActions.AccessCodeRedeemed,
         { LinkPending: true } => LoginAuditActions.AccessCodeIssued,
         _ => null,
     };
@@ -76,13 +81,19 @@ public class AddUserCommandHandler(
         return new AddedUserVm(userId, temporaryPassword, null);
     }
 
+    private async Task<AddedUserVm> LinkedAsync(NewMembershipDto membership, Guid loginId, CancellationToken cancellationToken)
+    {
+        var temporaryPassword = PasswordPolicy.Generate();
+        return new AddedUserVm(await writer.CreateLinkedAsync(membership, loginId, temporaryPassword, cancellationToken), temporaryPassword, null);
+    }
+
     private async Task<AddedUserVm> PendingAsync(NewMembershipDto membership, Guid loginId, CancellationToken cancellationToken)
     {
         var (code, stored) = AccessCodes.New(DateTimeOffset.UtcNow);
         return new AddedUserVm(await writer.CreatePendingAsync(membership, loginId, stored, cancellationToken), null, code);
     }
 
-    private async Task<AddedUserVm> AlreadyHereAsync(Guid userId, bool linkPending, int roleId, CancellationToken cancellationToken)
+    private async Task<AddedUserVm> AlreadyHereAsync(Guid userId, MembershipLookupVm existing, int roleId, CancellationToken cancellationToken)
     {
         if (await writer.EnsureRoleAsync(userId, roleId, cancellationToken))
         {
@@ -91,10 +102,16 @@ public class AddUserCommandHandler(
                 cancellationToken);
         }
 
-        return new AddedUserVm(userId, null, linkPending ? await AccessCodes.ReissueAsync(writer, userId, cancellationToken) : null);
+        if (existing is { LinkPending: true, OpensNothing: true })
+        {
+            var temporaryPassword = PasswordPolicy.Generate();
+            await writer.LinkAsync(userId, temporaryPassword, cancellationToken);
+            return new AddedUserVm(userId, temporaryPassword, null);
+        }
+
+        return new AddedUserVm(userId, null, existing.LinkPending ? await AccessCodes.ReissueAsync(writer, userId, cancellationToken) : null);
     }
 
-    // Manager refuses a second create of the same replica row, and its update creates a missing one.
     private Task MirrorAsync(UserVm user, bool isNew, CancellationToken cancellationToken)
         => isNew
             ? publisher.Publish(new UserCreated.Notification(new UserShrankDto(user.UserId, user.Username, user.AccountId, user.Active, UserUpdated.EffectiveRole(user.Roles))), cancellationToken)

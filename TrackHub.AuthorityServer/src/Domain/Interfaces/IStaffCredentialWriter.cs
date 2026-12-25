@@ -18,5 +18,5 @@ namespace TrackHub.AuthorityServer.Domain.Interfaces;
 public interface IStaffCredentialWriter
 {
     Task RecordStaffCredentialLoginSuccessAsync(Guid staffCredentialId, CancellationToken cancellationToken);
-    Task RecordStaffCredentialLoginFailureAsync(Guid staffCredentialId, int failedAttempts, DateTimeOffset? lockedUntil, CancellationToken cancellationToken);
+    Task RecordStaffCredentialLoginFailureAsync(Guid staffCredentialId, DateTimeOffset now, CancellationToken cancellationToken);
 }

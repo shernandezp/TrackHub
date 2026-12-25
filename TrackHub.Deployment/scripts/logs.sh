@@ -9,23 +9,19 @@
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
 
+cd "$PROJECT_DIR"
+COMPOSE_FILE="docker-compose.yml"
+
+compose_services() {
+    docker compose -f "$COMPOSE_FILE" config --services 2>/dev/null | sort
+}
+
 usage() {
     echo "Usage: $0 [service_name] [options]"
     echo ""
-    echo "Services:"
-    echo "  all        - All services (default)"
-    echo "  nginx      - Nginx reverse proxy"
-    echo "  frontend   - React frontend"
-    echo "  authority  - Authority Server"
-    echo "  security   - Security API"
-    echo "  manager    - Manager API"
-    echo "  router     - Router API"
-    echo "  geofencing - Geofencing API"
-    echo "  tripmanagement - Trip Management API"
-    echo "  telemetry  - Telemetry API"
-    echo "  reporting  - Reporting API"
-    echo "  syncworker - SyncWorker background service"
-    echo "  db-init    - One-shot database seeder (check this when a deploy fails)"
+    # The names come from Compose, so a new service needs no edit here.
+    echo "Services (default: all):"
+    compose_services | sed 's/^/  /'
     echo ""
     echo "Options:"
     echo "  -f, --follow  - Follow log output (default)"
@@ -42,15 +38,10 @@ usage() {
 SERVICE="all"
 FOLLOW="-f"
 LINES="100"
-COMPOSE_FILE="docker-compose.yml"
 
 # Parse arguments
 while [[ $# -gt 0 ]]; do
     case $1 in
-        all|nginx|frontend|authority|security|manager|router|geofencing|tripmanagement|telemetry|reporting|syncworker|db-init)
-            SERVICE="$1"
-            shift
-            ;;
         -f|--follow)
             FOLLOW="-f"
             shift
@@ -68,14 +59,16 @@ while [[ $# -gt 0 ]]; do
             exit 0
             ;;
         *)
-            echo "Unknown option: $1"
-            usage
-            exit 1
+            if [ "$1" != "all" ] && ! compose_services | grep -qxF -- "$1"; then
+                echo "Unknown option or service: $1"
+                usage
+                exit 1
+            fi
+            SERVICE="$1"
+            shift
             ;;
     esac
 done
-
-cd "$PROJECT_DIR"
 
 if [ "$SERVICE" == "all" ]; then
     docker compose -f "$COMPOSE_FILE" logs --tail="$LINES" $FOLLOW

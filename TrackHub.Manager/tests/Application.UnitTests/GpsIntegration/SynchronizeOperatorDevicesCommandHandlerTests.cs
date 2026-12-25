@@ -91,7 +91,7 @@ public class SynchronizeOperatorDevicesCommandHandlerTests
             null,
             "hash",
             "ACTIVE");
-        _deviceWriter.Setup(x => x.ReconcileSynchronizedDevicesAsync(It.IsAny<Guid>(), It.IsAny<IReadOnlyCollection<DeviceDto>>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+        _deviceWriter.Setup(x => x.ReconcileSynchronizedDevicesAsync(It.IsAny<Guid>(), It.IsAny<IReadOnlyCollection<DeviceDto>>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(AsAdded(new DeviceVm(
                 deviceId,
                 accountId,
@@ -185,7 +185,7 @@ public class SynchronizeOperatorDevicesCommandHandlerTests
             null,
             "hash",
             "ACTIVE");
-        _deviceWriter.Setup(x => x.ReconcileSynchronizedDevicesAsync(It.IsAny<Guid>(), It.IsAny<IReadOnlyCollection<DeviceDto>>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+        _deviceWriter.Setup(x => x.ReconcileSynchronizedDevicesAsync(It.IsAny<Guid>(), It.IsAny<IReadOnlyCollection<DeviceDto>>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(AsAdded(new DeviceVm(
                 deviceId,
                 accountId,
@@ -238,7 +238,7 @@ public class SynchronizeOperatorDevicesCommandHandlerTests
     }
 
     [Test]
-    public async Task Handle_ADeviceAnEarlierSyncFailedToProvision_IsProvisionedNow()
+    public async Task Handle_ADeviceAnEarlierSyncFailedToProvision_IsProvisionedNow_OnceEvenIfListedTwice()
     {
         var accountId = Guid.NewGuid();
         var operatorId = Guid.NewGuid();
@@ -247,13 +247,13 @@ public class SynchronizeOperatorDevicesCommandHandlerTests
         var known = new DeviceVm(deviceId, accountId, operatorId, device.Serial, device.Name, device.Identifier, device.ProviderDisplayName,
             DeviceType.OBDScanner, device.DeviceTypeId, device.Description, device.ProviderMetadataHash, device.ProviderStatus,
             DetectedStatus.New, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, null);
-        _deviceWriter.Setup(x => x.ReconcileSynchronizedDevicesAsync(It.IsAny<Guid>(), It.IsAny<IReadOnlyCollection<DeviceDto>>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new DeviceReconciliationVm([known], [], []));
+        _deviceWriter.Setup(x => x.ReconcileSynchronizedDevicesAsync(It.IsAny<Guid>(), It.IsAny<IReadOnlyCollection<DeviceDto>>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new DeviceReconciliationVm([known, known], [], []));
         _transporterWriter.Setup(x => x.CreateTransporterAsync(It.IsAny<TransporterDto>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new TransporterVm(Guid.NewGuid(), "Truck 102", TransporterType.FleetVehicle, (short)TransporterType.FleetVehicle, 0));
 
         var result = await CreateHandler().Handle(
-            new SynchronizeOperatorDevicesCommand(accountId, operatorId, [device], "corr-2"), CancellationToken.None);
+            new SynchronizeOperatorDevicesCommand(accountId, operatorId, [device, device], "corr-2"), CancellationToken.None);
 
         Assert.That(result.DevicesAdded, Is.Zero);
         _assignmentWriter.Verify(x => x.AssignAsync(
@@ -270,7 +270,7 @@ public class SynchronizeOperatorDevicesCommandHandlerTests
         DeviceDto Dto(int identifier) => new(accountId, operatorId, $"SER-{identifier}", $"Device {identifier}", identifier, $"Truck {identifier}", (short)DeviceType.OBDScanner, null, "hash", "ACTIVE");
         var failing = Guid.NewGuid();
         var healthy = Guid.NewGuid();
-        _deviceWriter.Setup(x => x.ReconcileSynchronizedDevicesAsync(It.IsAny<Guid>(), It.IsAny<IReadOnlyCollection<DeviceDto>>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+        _deviceWriter.Setup(x => x.ReconcileSynchronizedDevicesAsync(It.IsAny<Guid>(), It.IsAny<IReadOnlyCollection<DeviceDto>>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(AsAdded(Vm(failing, 201), Vm(healthy, 202)));
         _transporterWriter.Setup(x => x.CreateTransporterAsync(It.IsAny<TransporterDto>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new TransporterVm(Guid.NewGuid(), "Truck", TransporterType.FleetVehicle, (short)TransporterType.FleetVehicle, 0));
@@ -290,7 +290,7 @@ public class SynchronizeOperatorDevicesCommandHandlerTests
         var accountId = Guid.NewGuid();
         var operatorId = Guid.NewGuid();
         var device = new DeviceDto(accountId, operatorId, "SER-1", "Device 1", 101, null, (short)DeviceType.OBDScanner, null, null, "ACTIVE");
-        _deviceWriter.Setup(x => x.ReconcileSynchronizedDevicesAsync(It.IsAny<Guid>(), It.IsAny<IReadOnlyCollection<DeviceDto>>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+        _deviceWriter.Setup(x => x.ReconcileSynchronizedDevicesAsync(It.IsAny<Guid>(), It.IsAny<IReadOnlyCollection<DeviceDto>>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(AsAdded(new DeviceVm(
                 Guid.NewGuid(),
                 accountId,
@@ -335,7 +335,7 @@ public class SynchronizeOperatorDevicesCommandHandlerTests
             accountId, operatorId, "SER-9", "Device 9", 109, "Truck 109",
             (short)DeviceType.OBDScanner, null, "hash", "ACTIVE");
 
-        _deviceWriter.Setup(x => x.ReconcileSynchronizedDevicesAsync(It.IsAny<Guid>(), It.IsAny<IReadOnlyCollection<DeviceDto>>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+        _deviceWriter.Setup(x => x.ReconcileSynchronizedDevicesAsync(It.IsAny<Guid>(), It.IsAny<IReadOnlyCollection<DeviceDto>>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(AsAdded(new DeviceVm(
                 deviceId, accountId, operatorId, device.Serial, device.Name, device.Identifier,
                 device.ProviderDisplayName, DeviceType.OBDScanner, device.DeviceTypeId, device.Description,
@@ -446,7 +446,7 @@ public class SynchronizeOperatorDevicesCommandHandlerTests
             accountId, operatorId, "SER-9", "Device 9", 109, "Truck 109",
             (short)DeviceType.OBDScanner, null, "hash", "ACTIVE");
 
-        _deviceWriter.Setup(x => x.ReconcileSynchronizedDevicesAsync(It.IsAny<Guid>(), It.IsAny<IReadOnlyCollection<DeviceDto>>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+        _deviceWriter.Setup(x => x.ReconcileSynchronizedDevicesAsync(It.IsAny<Guid>(), It.IsAny<IReadOnlyCollection<DeviceDto>>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(AsAdded(new DeviceVm(
                 deviceId, accountId, operatorId, device.Serial, device.Name, device.Identifier,
                 device.ProviderDisplayName, DeviceType.OBDScanner, device.DeviceTypeId, device.Description,

@@ -31,6 +31,7 @@ public readonly record struct RemoveTripStopCommand(Guid TripStopId) : IRequest;
 
 public sealed class RemoveTripStopCommandHandler(
     ITripStopWriter writer,
+    ITripTransaction transaction,
     ITripReader reader,
     IUserReader userReader,
     IUser user) : IRequestHandler<RemoveTripStopCommand>
@@ -47,7 +48,8 @@ public sealed class RemoveTripStopCommandHandler(
         await TripVisibility.ResolveVisibleTripByStopAsync(
             reader, request.TripStopId, caller.AccountId, scopeUserId, cancellationToken);
 
-        await writer.RemoveStopAsync(request.TripStopId, caller.AccountId, cancellationToken);
+        // The writer renumbers in two saves; half of it would leave the route out of order.
+        await transaction.ExecuteAsync(token => writer.RemoveStopAsync(request.TripStopId, caller.AccountId, token), cancellationToken);
     }
 }
 

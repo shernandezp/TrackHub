@@ -23,11 +23,8 @@ namespace TrackHub.Manager.Application.Users.Commands.Delete;
 [AccountScopeEnforcedInHandler]
 public record DeleteUserCommand(Guid Id) : IRequest;
 
-public class DeleteUserCommandHandler(IUserWriter writer, IUserSettingsWriter userSettingsWriter) : IRequestHandler<DeleteUserCommand>
+public class DeleteUserCommandHandler(IUserWriter writer) : IRequestHandler<DeleteUserCommand>
 {
     public async Task Handle(DeleteUserCommand request, CancellationToken cancellationToken)
-    { 
-        await userSettingsWriter.DeleteUserSettingsAsync(request.Id, cancellationToken);
-        await writer.DeleteUserAsync(request.Id, cancellationToken);
-    }
+        => await writer.DeleteUserAsync(request.Id, cancellationToken);
 }

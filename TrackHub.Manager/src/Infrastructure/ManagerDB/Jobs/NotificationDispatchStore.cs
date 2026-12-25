@@ -120,7 +120,9 @@ public sealed class NotificationDispatchStore(IApplicationDbContext context) : I
         if (outcome.Status == DeliveryStatuses.Sent)
         {
             delivery.SentAt = DateTimeOffset.UtcNow;
-            delivery.ProviderMessageId = outcome.ProviderMessageId;
+            delivery.ProviderMessageId = outcome.ProviderMessageId is { Length: > ColumnMetadata.DefaultNameLength } id
+                ? id[..ColumnMetadata.DefaultNameLength]
+                : outcome.ProviderMessageId;
         }
 
         await context.SaveChangesAsync(cancellationToken);

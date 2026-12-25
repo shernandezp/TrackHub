@@ -38,6 +38,7 @@ public class TripManagementToManagerContractTests
     private static IEnumerable<TestCaseData> Calls()
     {
         yield return new TestCaseData("AlertEmitter.Record", AlertEmitter.RecordAlertEventMutation);
+        yield return new TestCaseData("AlertEmitter.Resolve", AlertEmitter.ResolveAlertEventsMutation);
         yield return new TestCaseData("BackgroundJobRunRecorder.Record", BackgroundJobRunRecorder.CreateBackgroundJobRunMutation);
         yield return new TestCaseData("ManagerValidationClient.ValidateStaffAssignment", ManagerValidationClient.ValidateStaffAssignmentQuery);
         yield return new TestCaseData("ManagerValidationClient.ValidateGroupVisibility", ManagerValidationClient.ValidateGroupVisibilityQuery);

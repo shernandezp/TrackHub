@@ -13,6 +13,7 @@
 //  limitations under the License.
 //
 
+using Common.Domain.Time;
 using Common.Application.Interfaces;
 using Common.Domain.Constants;
 using Common.Domain.Enums;
@@ -62,7 +63,7 @@ public class ConnectivityTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(OnlineWindow.Until(Now.AddMinutes(4), false, false, 30, 30, TimeSpan.Zero, Now), Is.EqualTo(Now.AddMinutes(34)));
-            Assert.That(OnlineWindow.Until(Now.AddMinutes(6), false, false, 30, 30, TimeSpan.Zero, Now), Is.Null);
+            Assert.That(OnlineWindow.Until(Now + DeviceClock.MaxAhead + TimeSpan.FromMinutes(1), false, false, 30, 30, TimeSpan.Zero, Now), Is.Null);
         }
     }
 

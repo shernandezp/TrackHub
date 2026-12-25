@@ -31,6 +31,9 @@ public static class DocumentStatuses
         [Pending, Uploaded, Active, Expired, Replaced, Voided, Deleted];
 
     public static bool IsValid(string? value) => value != null && All.Contains(value);
+
+    /// <summary>Voided and Deleted are final: a voided document can only be deleted.</summary>
+    public static bool CanBecome(string from, string to) => to == Deleted || to == from || from is not (Voided or Deleted);
 }
 
 public static class DocumentScanStatuses

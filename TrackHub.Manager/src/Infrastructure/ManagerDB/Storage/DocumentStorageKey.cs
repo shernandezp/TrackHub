@@ -9,6 +9,9 @@ public static class DocumentStorageKey
     public static string For(Guid accountId, string ownerEntityType, Guid documentId, Guid uploadId)
         => $"{accountId:N}/{Sanitize(ownerEntityType)}/{documentId:N}/{uploadId:N}";
 
+    public static bool BelongsTo(Guid accountId, string storageKey)
+        => storageKey.StartsWith($"{accountId:N}/", StringComparison.OrdinalIgnoreCase);
+
     private static string Sanitize(string ownerEntityType)
         => string.IsNullOrWhiteSpace(ownerEntityType)
             ? "unknown"

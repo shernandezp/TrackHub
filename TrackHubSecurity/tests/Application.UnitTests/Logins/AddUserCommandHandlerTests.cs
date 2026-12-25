@@ -115,6 +115,24 @@ public class AddUserCommandHandlerTests
         _publisher.Verify(p => p.Publish(It.IsAny<UserUpdated.Notification>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task ALoginThatOpensNothing_IsLinkedWithoutACode_ButWithANewPassword(bool alreadyInvited)
+    {
+        Existing(new MembershipLookupVm(LoginId, alreadyInvited ? UserId : null, alreadyInvited, OpensNothing: true));
+        string? replaced = null;
+        _writer.Setup(w => w.CreateLinkedAsync(It.IsAny<NewMembershipDto>(), LoginId, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Callback<NewMembershipDto, Guid, string, CancellationToken>((_, _, password, _) => replaced = password)
+            .ReturnsAsync(UserId);
+        _writer.Setup(w => w.LinkAsync(UserId, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Callback<Guid, string, CancellationToken>((_, password, _) => replaced = password);
+
+        var added = await AddAsync();
+
+        Assert.That(replaced, Is.Not.Null);
+        Assert.That(added, Is.EqualTo(new AddedUserVm(UserId, replaced, null)));
+    }
+
     [Test]
     public async Task AUsableMembershipHere_ReturnsNoSecret()
     {
