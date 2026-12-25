@@ -517,7 +517,7 @@ Then `./scripts/sync-config.sh validate`.
 **4. Reconcile `config/clients.json`** with `config/clients.json.example`: the four scopes
 (`web_scope`, `mobile_scope`, `staff_mobile_scope`, `service_scope`, all with resource
 `trackhub_api`), the `mobile_client` with `"passwordGrant": true`, `staff_mobile_client`, every service
-client in the example, and `web_client.postLogoutUri` = `https://<domain>/`.
+client in the example, `web_client.postLogoutUri` = `https://<domain>/`, and `"tokenExchange": true` on `web_client` (a person who belongs to several accounts moves between them without signing in again; without it only the account signed in to answers).
 
 **5. Apply the migrations** — the five commands in [QUICKSTART.md step 5](QUICKSTART.md#5-create-the-schema-ef-migrations),
 before starting the new images. A Security or Manager image against a schema that lacks its columns

@@ -34,4 +34,6 @@ public sealed class LoginViewModel
     /// configured (the view then omits the link). Never hardcoded — see LoginController.
     /// </summary>
     public string? PlatformStatusUrl { get; set; }
+
+    public string? PasswordChangeUrl { get; set; }
 }

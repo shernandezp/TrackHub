@@ -15,6 +15,7 @@
 
 using System.Security.Authentication;
 using Common.Domain.Extensions;
+using Common.Domain.Logins;
 using TrackHub.AuthorityServer.Domain.Interfaces;
 
 namespace TrackHub.AuthorityServer.Application.Staff.Queries.AuthenticateStaff;
@@ -29,13 +30,9 @@ public readonly record struct AuthenticatedStaffMemberVm(Guid StaffId, Guid Acco
 
 public sealed class AuthenticateStaffQueryHandler(IStaffCredentialReader reader, IStaffCredentialWriter writer) : IRequestHandler<AuthenticateStaffQuery, AuthenticatedStaffMemberVm>
 {
-    private const int MaximumFailedAttempts = 5;
-    private static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(15);
-
-    // One key for every credential failure, and account state only after the password is proven:
-    // see GetUsersQueryHandler for the enumeration and timing oracles this closes.
+    // One key for every credential failure, and account state only after the password is proven,
+    // so neither the answer nor its timing tells which logins exist.
     public const string CredentialsRejected = "Staff credential is incorrect";
-    private static readonly string DummyHash = "unused-placeholder".HashPassword();
 
     public async Task<AuthenticatedStaffMemberVm> Handle(AuthenticateStaffQuery request, CancellationToken cancellationToken)
     {
@@ -44,26 +41,22 @@ public sealed class AuthenticateStaffQueryHandler(IStaffCredentialReader reader,
 
         if (credential == null || !credential.Active)
         {
-            DummyHash.VerifyHashedPassword(request.Password);
+            PasswordTiming.SpendOn(request.Password);
             throw new AuthenticationException(CredentialsRejected);
         }
 
         var now = DateTimeOffset.UtcNow;
-        var lockExpired = credential.LockedUntil.HasValue && credential.LockedUntil.Value <= now;
 
         // A locked credential answers the generic rejection for any password and counts nothing.
-        if (credential.LockedUntil.HasValue && credential.LockedUntil.Value > now)
+        if (LoginLockout.IsLocked(credential.LockedUntil, now))
         {
-            DummyHash.VerifyHashedPassword(request.Password);
+            PasswordTiming.SpendOn(request.Password);
             throw new AuthenticationException(CredentialsRejected);
         }
 
         if (!credential.PasswordHash.VerifyHashedPassword(request.Password))
         {
-            // An expired lock resets the counter; otherwise, after the first lockout, a single wrong
-            // password would re-lock the credential for another window, indefinitely.
-            var failedAttempts = (lockExpired ? 0 : credential.FailedAttempts) + 1;
-            DateTimeOffset? lockedUntil = failedAttempts >= MaximumFailedAttempts ? now.Add(LockoutDuration) : null;
+            var (failedAttempts, lockedUntil) = LoginLockout.AfterFailure(credential.FailedAttempts, credential.LockedUntil, now);
             await writer.RecordStaffCredentialLoginFailureAsync(credential.StaffCredentialId, failedAttempts, lockedUntil, cancellationToken);
             throw new AuthenticationException(CredentialsRejected);
         }

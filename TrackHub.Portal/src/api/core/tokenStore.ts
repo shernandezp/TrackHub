@@ -15,6 +15,7 @@
 */
 
 import { jwtDecode } from 'jwt-decode';
+import { exchangeForAccount } from 'services/auth';
 import { ApiError } from './errors';
 
 /**
@@ -28,6 +29,11 @@ let accessToken: string | null = null;
 let refreshHandler: RefreshHandler | null = null;
 /** Module-level mutex so concurrent requests trigger a single refresh. */
 let refreshPromise: Promise<string> | null = null;
+/** Tokens for the other accounts of the same sign-in, and the exchange in flight for each. */
+const accountTokens = new Map<string, string>();
+const accountExchanges = new Map<string, Promise<string>>();
+
+export const ACCOUNT_SESSION_UNAVAILABLE = 'ACCOUNT_SESSION_UNAVAILABLE';
 
 /**
  * Treated as already expired this many seconds before it actually is. Without the buffer a token
@@ -43,6 +49,40 @@ function isTokenValid(token: string): boolean {
   } catch {
     return false;
   }
+}
+
+const accountKey = (accountId: string): string => accountId.toLowerCase();
+
+function accountOf(token: string): string | undefined {
+  try {
+    return jwtDecode<{ account_id?: string }>(token).account_id?.toLowerCase();
+  } catch {
+    return undefined;
+  }
+}
+
+function exchangeOnce(key: string, subjectToken: string): Promise<string> {
+  const inFlight = accountExchanges.get(key);
+  if (inFlight) {
+    return inFlight;
+  }
+  const exchange = exchangeForAccount(key, subjectToken)
+    .then((token) => {
+      accountTokens.set(key, token);
+      return token;
+    })
+    .catch((error: unknown) => {
+      throw new ApiError('An account of this sign-in could not be reached.', {
+        code: ACCOUNT_SESSION_UNAVAILABLE,
+        i18nKey: 'errors.accountSessionUnavailable',
+        cause: error,
+      });
+    })
+    .finally(() => {
+      accountExchanges.delete(key);
+    });
+  accountExchanges.set(key, exchange);
+  return exchange;
 }
 
 export const tokenStore = {
@@ -95,9 +135,38 @@ export const tokenStore = {
     return this.acquireValidAccessToken();
   },
 
+  /** The primary token when `accountId` is its account (or absent), otherwise an exchanged one. */
+  async acquireValidAccessTokenFor(accountId?: string): Promise<string> {
+    const primary = await this.acquireValidAccessToken();
+    if (!accountId || accountOf(primary) === accountKey(accountId)) {
+      return primary;
+    }
+    const held = accountTokens.get(accountKey(accountId));
+    return held && isTokenValid(held) ? held : exchangeOnce(accountKey(accountId), primary);
+  },
+
+  /** The 401 path of a request addressed to `accountId`: the token it carried is thrown away. */
+  async forceRefreshAccessTokenFor(accountId?: string): Promise<string> {
+    if (!accountId || (accessToken && accountOf(accessToken) === accountKey(accountId))) {
+      return this.forceRefreshAccessToken();
+    }
+    accountTokens.delete(accountKey(accountId));
+    return this.acquireValidAccessTokenFor(accountId);
+  },
+
+  heldAccountTokens(): string[] {
+    return [...accountTokens.values()];
+  },
+
+  clearAccountTokens(): void {
+    accountTokens.clear();
+    accountExchanges.clear();
+  },
+
   reset(): void {
     accessToken = null;
     refreshHandler = null;
     refreshPromise = null;
+    this.clearAccountTokens();
   },
 };

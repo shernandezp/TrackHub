@@ -13,6 +13,7 @@ type Query {
   isValidService(query: IsValidServiceQueryInput!): Boolean! @cost(weight: "10")
   isValidServiceForResource(query: IsValidServiceForResourceQueryInput!): Boolean!
     @cost(weight: "10")
+  myMemberships: [MembershipVm!]! @cost(weight: "10")
   failedOutboxMessages: [FailedOutboxMessageVm!]! @cost(weight: "10")
   policies: [PolicyVm!]! @cost(weight: "10")
   resourcesByPolicy(query: GetResourcesByPolicyQueryInput!): PolicyResourceVm!
@@ -52,6 +53,9 @@ type Mutation {
   updateClient(id: UUID!, command: UpdateClientCommandInput!): Boolean!
     @cost(weight: "10")
   deleteClient(id: UUID!): UUID! @cost(weight: "10")
+  addUser(command: AddUserCommandInput!): AddedUserVm! @cost(weight: "10")
+  issueAccessCode(id: UUID!): String! @cost(weight: "10")
+  redeemAccessCode(code: String!): Boolean! @cost(weight: "10")
   replayFailedOutboxMessages(command: ReplayFailedOutboxMessagesCommandInput!): Int!
     @cost(weight: "10")
   discardFailedOutboxMessages(command: DiscardFailedOutboxMessagesCommandInput!): Int!
@@ -116,6 +120,12 @@ type ActionVm {
   resourceId: Int!
 }
 
+type AddedUserVm {
+  userId: UUID!
+  temporaryPassword: String
+  accessCode: String
+}
+
 type ClientVm {
   clientId: UUID!
   userId: UUID
@@ -134,6 +144,12 @@ type FailedOutboxMessageVm {
   lastError: String
   createdAt: DateTime!
   processedAt: DateTime
+}
+
+type MembershipVm {
+  accountId: UUID!
+  userId: UUID!
+  role: String
 }
 
 type PolicyResourceVm {
@@ -267,11 +283,19 @@ type UserVm {
   integrationUser: Boolean!
   roles: [RoleVm!]
   profiles: [PolicyVm!]
+  linkPending: Boolean!
 }
 
 input ActivateStaffCredentialCommandInput {
   staffCredentialId: UUID!
   password: String!
+}
+
+input AddUserCommandInput {
+  emailAddress: String!
+  firstName: String!
+  lastName: String!
+  roleId: Int!
 }
 
 input AuthorizeQueryInput {

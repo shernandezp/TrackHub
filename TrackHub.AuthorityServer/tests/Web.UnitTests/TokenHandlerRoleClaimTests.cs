@@ -13,7 +13,6 @@
 //  limitations under the License.
 //
 
-using TrackHub.AuthorityServer.Web.Helpers;
 using System.Security.Claims;
 using Moq;
 using OpenIddict.Abstractions;
@@ -35,11 +34,7 @@ public class TokenHandlerRoleClaimTests
     public void SetUp()
     {
         _userReader = new Mock<IUserReader>();
-        _handler = new TokenHandler(
-            Mock.Of<IClientReader>(),
-            _userReader.Object,
-            Mock.Of<IServiceClientPermissionReader>(),
-            new SubjectValidity(_userReader.Object, Mock.Of<IStaffCredentialReader>()));
+        _handler = SignInFixtures.NewTokenHandler(users: _userReader.Object);
     }
 
     private static ClaimsPrincipal UserPrincipal(Guid userId, string? currentRoleClaim)

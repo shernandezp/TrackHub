@@ -85,6 +85,7 @@ internal class PKCEClient
     public string PostLogoutUri { get; set; } = "";
     public string Scope { get; set; } = "";
     public bool PasswordGrant { get; set; }
+    public bool TokenExchange { get; set; }
 }
 
 internal class ServiceClient

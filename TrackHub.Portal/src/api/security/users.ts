@@ -17,7 +17,7 @@
 /** `isAdmin` / `isManager` are silent: their callers default to `false` on failure. */
 
 import { executeGraphQL } from 'api/core/graphqlClient';
-import type { RequestOptions } from 'api/core/errors';
+import { ApiError, type RequestOptions } from 'api/core/errors';
 import type { ListParams, Page } from 'api/core/paging';
 import type {
   UserDetailFragment as UserDetailType,
@@ -154,6 +154,15 @@ export async function updatePassword(userId: string, password: string, currentPa
   });
   return data.updatePassword;
 }
+
+// The create form's address already has a sign-in somewhere on the platform. The server says so in
+// this message; a malformed or over-long address fails on the same field with another one.
+const EMAIL_IN_USE = 'Email address already in use';
+
+export const isEmailInUseError = (error: unknown): boolean =>
+  error instanceof ApiError &&
+  error.graphQLErrors.some((entry) =>
+    Object.values((entry.extensions?.errors ?? {}) as Record<string, string[]>).flat().includes(EMAIL_IN_USE));
 
 export async function deleteUser(userId: string): Promise<string> {
   const data = await executeGraphQL('security', DeleteUserDocument, { id: userId });

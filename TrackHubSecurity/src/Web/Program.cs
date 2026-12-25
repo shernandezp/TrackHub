@@ -13,7 +13,8 @@
 //  limitations under the License.
 //
 
-using Common.Web.Infrastructure;
+using System.Reflection;
+using TrackHub.Security.Web.Endpoints;
 using Common.Web.BackgroundJobs;
 using Ardalis.GuardClauses;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -59,6 +60,9 @@ builder.Services.AddHealthChecks()
 
 builder.Services.AddTrackHubGraphQLServer<Query, Mutation>(builder.Environment.IsDevelopment());
 
+builder.Services.AddAnonymousEndpointRateLimiter(
+    LoginPassword.RateLimitPolicy, permitLimit: LoginPassword.RequestsPerMinute, window: TimeSpan.FromMinutes(1));
+
 builder.Services.AddCors(options => options
     .AddPolicy("AllowFrontend",
         builder => builder
@@ -99,6 +103,10 @@ app.UseStaticFiles();
 // pipeline inference.
 app.UseAuthentication();
 app.UseAuthorization();
+
+app.UseRateLimiter();
+
+app.MapEndpoints(Assembly.GetExecutingAssembly());
 
 app.MapGraphQL().RequireAuthorization();
 

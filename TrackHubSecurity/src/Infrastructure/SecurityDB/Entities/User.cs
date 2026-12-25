@@ -13,42 +13,67 @@
 //  limitations under the License.
 //
 
-using Common.Infrastructure;
-using Common.Domain.Helpers;
-
 namespace TrackHub.Security.Infrastructure.Entities;
 
 public sealed class User(string username,
-    string password,
-    string emailAddress,
     string firstName,
     string? secondName,
     string lastName,
     string? secondSurname,
     DateOnly? dOB,
     bool active,
-    int loginAttempts,
     Guid accountId,
     bool integrationUser = false) : BaseAuditableEntity
 {
 
     public Guid UserId { get; private set; } = Guid.NewGuid();
+    public Guid LoginId { get; set; }
+    public Login Login { get; set; } = null!;
     public string Username { get; set; } = username;
-    public string Password { get; set; } = password;
-    public string EmailAddress { get; set => field = EmailAddresses.Normalize(value); } = EmailAddresses.Normalize(emailAddress);
     public string FirstName { get; set; } = firstName;
     public string? SecondName { get; set; } = secondName;
     public string LastName { get; set; } = lastName;
     public string? SecondSurname { get; set; } = secondSurname;
     public DateOnly? DOB { get; set; } = dOB;
-    public DateTimeOffset? Verified { get; set; }
     public bool Active { get; set; } = active;
-    public int LoginAttempts { get; set; } = loginAttempts;
-    public DateTimeOffset? LockedUntil { get; set; }
+    public bool LinkPending { get; set; }
+    public string? LinkCodeHash { get; set; }
+    public DateTimeOffset? LinkCodeExpiresAt { get; set; }
+    public int LinkCodeFailedAttempts { get; set; }
     public Guid AccountId { get; set; } = accountId;
     public bool IntegrationUser { get; set; } = integrationUser;
     public Guid SecurityStamp { get; set; } = Guid.NewGuid();
     public Client? Client { get; set; }
     public ICollection<Role> Roles { get; } = [];
     public ICollection<Policy> Policies { get; } = [];
+
+    public void IssueAccessCode(string codeHash, DateTimeOffset expiresAt)
+    {
+        LinkPending = true;
+        LinkCodeHash = codeHash;
+        LinkCodeExpiresAt = expiresAt;
+        LinkCodeFailedAttempts = 0;
+    }
+
+    public void RedeemAccessCode()
+    {
+        LinkPending = false;
+        ClearAccessCode();
+    }
+
+    public void RecordAccessCodeFailure()
+    {
+        LinkCodeFailedAttempts++;
+        if (LinkCodeFailedAttempts >= AccessCodePolicy.MaxFailedAttempts)
+        {
+            ClearAccessCode();
+        }
+    }
+
+    public void ClearAccessCode()
+    {
+        LinkCodeHash = null;
+        LinkCodeExpiresAt = null;
+        LinkCodeFailedAttempts = 0;
+    }
 }

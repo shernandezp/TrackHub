@@ -38,7 +38,8 @@ public static class DependencyInjection
         services.AddScoped<IClientReader, ClientReader>();
         services.AddScoped<IServiceClientPermissionReader, ServiceClientPermissionReader>();
         services.AddScoped<IUserReader, UserReader>();
-        services.AddScoped<IUserWriter, UserWriter>();
+        services.AddScoped<ILoginReader, LoginReader>();
+        services.AddScoped<ILoginWriter, LoginWriter>();
         services.AddScoped<IStaffCredentialReader, StaffCredentialReader>();
         services.AddScoped<IStaffCredentialWriter, StaffCredentialWriter>();
 

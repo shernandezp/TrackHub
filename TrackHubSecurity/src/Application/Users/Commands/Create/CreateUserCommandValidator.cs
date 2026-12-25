@@ -13,15 +13,20 @@
 //  limitations under the License.
 //
 
+using Common.Application.Interfaces;
+using TrackHub.Security.Application.Logins;
+
 namespace TrackHub.Security.Application.Users.Commands.Create;
 
 public sealed class CreateUserCommandValidator : AbstractValidator<CreateUserCommand>
 {
     private readonly IUserReader _userReader;
+    private readonly IUser _user;
 
-    public CreateUserCommandValidator(IUserReader userReader)
+    public CreateUserCommandValidator(IUserReader userReader, IUser user)
     {
         _userReader = userReader;
+        _user = user;
 
         RuleFor(v => v.User.FirstName)
             .NotEmpty();
@@ -32,17 +37,11 @@ public sealed class CreateUserCommandValidator : AbstractValidator<CreateUserCom
         RuleFor(v => v.User.Username)
             .MaximumLength(ColumnMetadata.DefaultUserNameLength)
             .NotEmpty()
-            // Usernames carry a global unique index (ix_users_username).
             .MustAsync(ValidateUsername)
             .WithMessage("Username already in use");
 
         RuleFor(v => v.User.Password)
-            .MinimumLength(ColumnMetadata.MinimumPasswordLength)
-            .MaximumLength(ColumnMetadata.DefaultPasswordLength)
-            .NotEmpty()
-            .Matches("[A-Z]").WithMessage("Password must contain at least one uppercase letter.")
-            .Matches("[a-z]").WithMessage("Password must contain at least one lowercase letter.")
-            .Matches("[0-9]").WithMessage("Password must contain at least one digit.");
+            .MeetsPasswordPolicy();
 
         RuleFor(v => v.User.EmailAddress)
             .EmailAddress()
@@ -56,6 +55,7 @@ public sealed class CreateUserCommandValidator : AbstractValidator<CreateUserCom
         => await _userReader.ValidateEmailAddressAsync(emailAddress, cancellationToken);
 
     private async Task<bool> ValidateUsername(string username, CancellationToken cancellationToken)
-        => await _userReader.ValidateUsernameAsync(Guid.Empty, username, cancellationToken);
+        => !Guid.TryParse(_user.Id, out var callerId)
+            || await _userReader.ValidateNewUsernameAsync((await _userReader.GetUserAsync(callerId, cancellationToken)).AccountId, username, cancellationToken);
 
 }

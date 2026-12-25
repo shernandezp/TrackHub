@@ -13,18 +13,19 @@
 //  limitations under the License.
 //
 
-using Microsoft.AspNetCore;
-using TrackHub.AuthorityServer.Web.Helpers;
-using OpenIddict.Server.AspNetCore;
-using OpenIddict.Abstractions;
-using Microsoft.AspNetCore.Authentication;
-using System.Security.Claims;
-using TrackHub.AuthorityServer.Domain.Interfaces;
-using TrackHub.AuthorityServer.Domain.Models;
 using System.Security.Authentication;
+using System.Security.Claims;
 using Common.Application.Exceptions;
 using Common.Mediator;
-using TrackHub.AuthorityServer.Application.Users.Queries.GetUsers;
+using Microsoft.AspNetCore;
+using Microsoft.AspNetCore.Authentication;
+using OpenIddict.Abstractions;
+using OpenIddict.Server.AspNetCore;
+using TrackHub.AuthorityServer.Application.Logins;
+using TrackHub.AuthorityServer.Application.Logins.Queries.AuthenticateLogin;
+using TrackHub.AuthorityServer.Domain.Interfaces;
+using TrackHub.AuthorityServer.Domain.Models;
+using TrackHub.AuthorityServer.Web.Helpers;
 
 namespace TrackHub.AuthorityServer.Web.Endpoints;
 
@@ -32,11 +33,12 @@ public sealed class TokenHandler(
     IClientReader clientReader,
     IUserReader userReader,
     IServiceClientPermissionReader serviceClientPermissionReader,
-    SubjectValidity subjectValidity)
+    SubjectValidity subjectValidity,
+    LoginMemberships loginMemberships)
 {
-    // Optional client-credentials request parameter a service client with grants on more than one
-    // account uses to pick which tenant the token is issued for.
-    internal const string AccountIdParameter = "account_id";
+    public const string AccountExchangeRefused = "The subject token cannot be exchanged for the requested account.";
+    private const string SubjectNoLongerValid = "The subject associated with the refresh token is no longer valid.";
+    private const string MalformedCredentials = "The email address or password is invalid.";
 
     public async Task<IResult> Exchange(HttpContext context)
     {
@@ -45,105 +47,175 @@ public sealed class TokenHandler(
 
         if (request.IsAuthorizationCodeGrantType() || request.IsRefreshTokenGrantType())
         {
-            var claimsPrincipal = (await context.AuthenticateAsync(OpenIddictServerAspNetCoreDefaults.AuthenticationScheme)).Principal
-                ?? throw new NotImplementedException("The specified grant type is not implemented.");
-
-            // On refresh, re-validate the subject so that a deactivated/locked user or a staff whose
-            // credential was revoked cannot keep exchanging refresh tokens for the token's full lifetime.
-            if (request.IsRefreshTokenGrantType())
-            {
-                if (!await IsSubjectStillValidAsync(claimsPrincipal, context.RequestAborted))
-                {
-                    return Results.Forbid(
-                        authenticationSchemes: [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme],
-                        properties: new AuthenticationProperties(new Dictionary<string, string?>
-                        {
-                            [OpenIddictServerAspNetCoreConstants.Properties.Error] = OpenIddictConstants.Errors.InvalidGrant,
-                            [OpenIddictServerAspNetCoreConstants.Properties.ErrorDescription] =
-                                "The subject associated with the refresh token is no longer valid."
-                        }));
-                }
-
-                // Security stays the source of truth for roles: the token's role claim is
-                // re-resolved on every refresh, so a role change propagates within one
-                // access-token lifetime instead of waiting for a re-login.
-                await RefreshUserRoleClaimAsync(claimsPrincipal, context.RequestAborted);
-            }
-
-            return Results.SignIn(claimsPrincipal, properties: null, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
+            return await ExchangeCodeOrRefreshAsync(context, request);
         }
-        else if (request.IsClientCredentialsGrantType())
+
+        if (request.IsClientCredentialsGrantType())
         {
-            var applicationManager = context.RequestServices.GetRequiredService<IOpenIddictApplicationManager>();
-            if (string.IsNullOrEmpty(request.ClientId) || string.IsNullOrEmpty(request.ClientSecret)) 
-            {
-                throw new InvalidOperationException("The client credentials are missing.");
-            }
-
-            var application = await applicationManager.FindByClientIdAsync(request.ClientId, context.RequestAborted);
-
-            if (application == null || !await applicationManager.ValidateClientSecretAsync(application, request.ClientSecret, context.RequestAborted))
-            {
-                return Results.Unauthorized();
-            }
-
-            var client = await clientReader.GetClientAsync(request.ClientId, context.RequestAborted);
-            var subject = client != default && client.UserId.HasValue ? client.UserId.Value.ToString() : request.ClientId;
-
-            var identity = new ClaimsIdentity(OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
-            identity.AddClaim(OpenIddictConstants.Claims.Subject, subject,
-                OpenIddictConstants.Destinations.AccessToken);
-
-            identity.AddClaim(new Claim(ClaimTypes.Role, "service")
-                .SetDestinations(OpenIddictConstants.Destinations.AccessToken));
-
-            identity.AddClaim(new Claim("client_id", request.ClientId)
-                .SetDestinations(OpenIddictConstants.Destinations.AccessToken));
-
-            identity.AddClaim(new Claim("principal_type", "ServiceClient")
-                .SetDestinations(OpenIddictConstants.Destinations.AccessToken));
-
-            // Bind the token to the tenant the client's permission grants declare, so an
-            // account-scoped partner credential cannot reach another account's data.
-            var accountScope = await serviceClientPermissionReader.GetAccountScopeAsync(request.ClientId, context.RequestAborted);
-            var (accountId, accountError) = ResolveServiceClientAccount(
-                request.GetParameter(AccountIdParameter)?.ToString(), accountScope);
-
-            if (accountError is not null)
-            {
-                return Results.Forbid(
-                    authenticationSchemes: [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme],
-                    properties: new AuthenticationProperties(new Dictionary<string, string?>
-                    {
-                        [OpenIddictServerAspNetCoreConstants.Properties.Error] = OpenIddictConstants.Errors.InvalidRequest,
-                        [OpenIddictServerAspNetCoreConstants.Properties.ErrorDescription] = accountError
-                    }));
-            }
-
-            if (accountId.HasValue)
-            {
-                identity.AddClaim(new Claim("account_id", accountId.Value.ToString())
-                    .SetDestinations(OpenIddictConstants.Destinations.AccessToken));
-            }
-
-            var principal = new ClaimsPrincipal(identity);
-
-            principal.SetScopes(request.GetScopes());
-
-            var scopeManager = context.RequestServices.GetRequiredService<IOpenIddictScopeManager>();
-            principal.SetResources(await scopeManager.ListResourcesAsync(principal.GetScopes()).ToListAsync());
-
-            return Results.SignIn(principal, properties: null, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
+            return await ExchangeClientCredentialsAsync(context, request);
         }
-        else if (request.IsPasswordGrantType())
+
+        if (request.IsPasswordGrantType())
         {
             return await ExchangePasswordAsync(context, request);
         }
-        else
+
+        // Only clients seeded with "tokenExchange": true reach here.
+        if (request.IsTokenExchangeGrantType())
         {
-            throw new InvalidOperationException("The specified grant type is not supported.");
+            return await ExchangeAccountAsync(context, request);
         }
+
+        throw new InvalidOperationException("The specified grant type is not supported.");
     }
+
+    private async Task<IResult> ExchangeCodeOrRefreshAsync(HttpContext context, OpenIddictRequest request)
+    {
+        var principal = (await context.AuthenticateAsync(OpenIddictServerAspNetCoreDefaults.AuthenticationScheme)).Principal
+            ?? throw new NotImplementedException("The specified grant type is not implemented.");
+
+        if (request.IsRefreshTokenGrantType() && !await RefreshedAsync(principal, context.RequestAborted))
+        {
+            return Refused(OpenIddictConstants.Errors.InvalidGrant, SubjectNoLongerValid);
+        }
+
+        return Results.SignIn(principal, properties: null, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
+    }
+
+    // On refresh the subject is re-validated, so that a deactivated or locked user, or a staff whose
+    // credential was revoked, cannot keep exchanging refresh tokens for the token's full lifetime.
+    // Security stays the source of truth for roles: the role claim is re-resolved on every refresh,
+    // so a role change propagates within one access-token lifetime instead of waiting for a re-login.
+    private async Task<bool> RefreshedAsync(ClaimsPrincipal principal, CancellationToken cancellationToken)
+    {
+        if (!await IsSubjectStillValidAsync(principal, cancellationToken))
+        {
+            return false;
+        }
+
+        await RefreshUserRoleClaimAsync(principal, cancellationToken);
+        return true;
+    }
+
+    private async Task<IResult> ExchangeClientCredentialsAsync(HttpContext context, OpenIddictRequest request)
+    {
+        var applicationManager = context.RequestServices.GetRequiredService<IOpenIddictApplicationManager>();
+        if (string.IsNullOrEmpty(request.ClientId) || string.IsNullOrEmpty(request.ClientSecret))
+        {
+            throw new InvalidOperationException("The client credentials are missing.");
+        }
+
+        var application = await applicationManager.FindByClientIdAsync(request.ClientId, context.RequestAborted);
+        if (application == null || !await applicationManager.ValidateClientSecretAsync(application, request.ClientSecret, context.RequestAborted))
+        {
+            return Results.Unauthorized();
+        }
+
+        var client = await clientReader.GetClientAsync(request.ClientId, context.RequestAborted);
+        var subject = client != default && client.UserId.HasValue ? client.UserId.Value.ToString() : request.ClientId;
+        var claims = new List<Claim>
+        {
+            TokenPrincipals.AccessTokenClaim(OpenIddictConstants.Claims.Subject, subject),
+            TokenPrincipals.AccessTokenClaim(ClaimTypes.Role, TokenClaims.ServiceRole),
+            TokenPrincipals.AccessTokenClaim(TokenClaims.ClientId, request.ClientId),
+            TokenPrincipals.AccessTokenClaim(TokenClaims.PrincipalType, TokenClaims.ServiceClient),
+        };
+
+        // Bind the token to the tenant the client's permission grants declare, so an
+        // account-scoped partner credential cannot reach another account's data.
+        var accountScope = await serviceClientPermissionReader.GetAccountScopeAsync(request.ClientId, context.RequestAborted);
+        var (accountId, accountError) = ResolveServiceClientAccount(
+            request.GetParameter(TokenPrincipals.AccountIdParameter)?.ToString(), accountScope);
+        if (accountError is not null)
+        {
+            return Refused(OpenIddictConstants.Errors.InvalidRequest, accountError);
+        }
+
+        if (accountId is { } boundAccountId)
+        {
+            claims.Add(TokenPrincipals.AccessTokenClaim(TokenClaims.AccountId, boundAccountId.ToString()));
+        }
+
+        var principal = TokenPrincipals.Of(claims);
+        principal.SetScopes(request.GetScopes());
+        return await SignInWithItsResourcesAsync(context, principal);
+    }
+
+    private async Task<IResult> ExchangeAccountAsync(HttpContext context, OpenIddictRequest request)
+    {
+        var subject = ExchangesAccessTokens(request)
+            ? (await context.AuthenticateAsync(OpenIddictServerAspNetCoreDefaults.AuthenticationScheme)).Principal
+            : null;
+        var principal = await ExchangeForAccountAsync(subject, TokenPrincipals.RequestedAccountId(request), context.RequestAborted);
+        return principal is null
+            ? Refused(OpenIddictConstants.Errors.InvalidGrant, AccountExchangeRefused)
+            : await SignInWithItsResourcesAsync(context, principal);
+    }
+
+    // Shares AuthenticateLoginQuery (lockout) and the authorize endpoint's claims.
+    private static async Task<IResult> ExchangePasswordAsync(HttpContext context, OpenIddictRequest request)
+    {
+        ClaimsPrincipal principal;
+        try
+        {
+            var sender = context.RequestServices.GetRequiredService<ISender>();
+            var login = await sender.Send(new AuthenticateLoginQuery(request.Username ?? string.Empty, request.Password ?? string.Empty));
+            principal = TokenPrincipals.ForUser(MembershipSelector.Select(login.Memberships, TokenPrincipals.RequestedAccountId(request))!, login.LoginId);
+        }
+        catch (Exception ex) when (ex is AuthenticationException or ValidationException)
+        {
+            return Refused(OpenIddictConstants.Errors.InvalidGrant, ex is AuthenticationException ? ex.Message : MalformedCredentials);
+        }
+
+        principal.SetScopes(request.GetScopes());
+        return await SignInWithItsResourcesAsync(context, principal);
+    }
+
+    private static async Task<IResult> SignInWithItsResourcesAsync(HttpContext context, ClaimsPrincipal principal)
+    {
+        await TokenPrincipals.SetResourcesAsync(context, principal);
+        return Results.SignIn(principal, properties: null, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
+    }
+
+    private static IResult Refused(string error, string description)
+        => Results.Forbid(
+            authenticationSchemes: [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme],
+            properties: new AuthenticationProperties(new Dictionary<string, string?>
+            {
+                [OpenIddictServerAspNetCoreConstants.Properties.Error] = error,
+                [OpenIddictServerAspNetCoreConstants.Properties.ErrorDescription] = description
+            }));
+
+    // A token of one membership becomes a token of another membership of the same login. It keeps
+    // the subject's scopes except offline_access: the caller renews it by exchanging again.
+    internal async Task<ClaimsPrincipal?> ExchangeForAccountAsync(ClaimsPrincipal? subject, Guid? accountId, CancellationToken cancellationToken)
+    {
+        if (subject is null
+            || accountId is null
+            || !string.Equals(subject.FindFirst(TokenClaims.PrincipalType)?.Value, TokenClaims.User, StringComparison.Ordinal)
+            || !Guid.TryParse(subject.FindFirst(SubjectValidity.LoginIdClaim)?.Value, out var loginId)
+            || !await subjectValidity.IsStillValidAsync(subject, cancellationToken))
+        {
+            return null;
+        }
+
+        var memberships = await loginMemberships.ForSignInAsync(loginId, cancellationToken);
+        var membership = memberships.FirstOrDefault(m => m.AccountId == accountId);
+        if (membership is null)
+        {
+            return null;
+        }
+
+        var principal = TokenPrincipals.ForUser(membership, loginId);
+        principal.SetScopes(subject.GetScopes().Where(scope => scope != OpenIddictConstants.Scopes.OfflineAccess));
+        return principal;
+    }
+
+    // The grant serves one exchange: an access token for an access token.
+    internal static bool ExchangesAccessTokens(OpenIddictRequest request)
+        => string.Equals(request.SubjectTokenType, OpenIddictConstants.TokenTypeIdentifiers.AccessToken, StringComparison.Ordinal)
+            && (request.RequestedTokenType is null
+                || string.Equals(request.RequestedTokenType, OpenIddictConstants.TokenTypeIdentifiers.AccessToken, StringComparison.Ordinal));
 
     //   * A client holding a declared platform-wide grant stays UNSCOPED (no claim): a cross-account
     //     grant matches regardless of the token's account, and Security's matcher rejects an
@@ -182,14 +254,12 @@ public sealed class TokenHandler(
 
     internal async Task RefreshUserRoleClaimAsync(ClaimsPrincipal principal, CancellationToken cancellationToken)
     {
-        var principalType = principal.FindFirst("principal_type")?.Value ?? "User";
-        if (!string.Equals(principalType, "User", StringComparison.OrdinalIgnoreCase)
-            || principal.Identity is not ClaimsIdentity identity)
+        if (!TokenClaims.IsOfKind(principal, TokenClaims.User) || principal.Identity is not ClaimsIdentity identity)
         {
             return;
         }
 
-        var subject = principal.FindFirst("user_id")?.Value
+        var subject = principal.FindFirst(TokenClaims.UserId)?.Value
             ?? principal.FindFirst(OpenIddictConstants.Claims.Subject)?.Value;
         if (!Guid.TryParse(subject, out var userId))
         {
@@ -204,65 +274,10 @@ public sealed class TokenHandler(
 
         if (!string.IsNullOrEmpty(role))
         {
-            identity.AddClaim(new Claim(ClaimTypes.Role, role)
-                .SetDestinations(OpenIddictConstants.Destinations.AccessToken));
+            identity.AddClaim(TokenPrincipals.AccessTokenClaim(ClaimTypes.Role, role));
         }
     }
 
     internal Task<bool> IsSubjectStillValidAsync(ClaimsPrincipal principal, CancellationToken cancellationToken)
         => subjectValidity.IsStillValidAsync(principal, cancellationToken);
-
-    private async Task<IResult> ExchangePasswordAsync(HttpContext context, OpenIddictRequest request)
-    {
-        UserVm user;
-        try
-        {
-            var sender = context.RequestServices.GetRequiredService<ISender>();
-            user = await sender.Send(new GetUsersQuery(request.Username ?? string.Empty, request.Password ?? string.Empty));
-        }
-        catch (Exception ex) when (ex is AuthenticationException or ValidationException)
-        {
-            return Results.Forbid(
-                authenticationSchemes: [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme],
-                properties: new AuthenticationProperties(new Dictionary<string, string?>
-                {
-                    [OpenIddictServerAspNetCoreConstants.Properties.Error] = OpenIddictConstants.Errors.InvalidGrant,
-                    [OpenIddictServerAspNetCoreConstants.Properties.ErrorDescription] =
-                        ex is AuthenticationException ? ex.Message : "The email address or password is invalid."
-                }));
-        }
-
-        var role = await userReader.GetUserRoleAsync(user.UserId, context.RequestAborted);
-        var principal = CreateUserPrincipal(user, role);
-        principal.SetScopes(request.GetScopes());
-
-        var scopeManager = context.RequestServices.GetRequiredService<IOpenIddictScopeManager>();
-        principal.SetResources(await scopeManager.ListResourcesAsync(principal.GetScopes()).ToListAsync());
-
-        return Results.SignIn(principal, properties: null, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
-    }
-
-    // Same claims the authorize endpoint issues for a user, so refresh and the resource services see one shape.
-    internal static ClaimsPrincipal CreateUserPrincipal(UserVm user, string? role)
-    {
-        var subject = user.UserId.ToString();
-        var claims = new List<Claim>
-        {
-            AccessTokenClaim(OpenIddictConstants.Claims.Subject, subject),
-            AccessTokenClaim("principal_type", "User"),
-            AccessTokenClaim("user_id", subject),
-            AccessTokenClaim("account_id", user.AccountId.ToString()),
-            AccessTokenClaim(SubjectValidity.SecurityStampClaim, user.SecurityStamp.ToString())
-        };
-
-        if (!string.IsNullOrEmpty(role))
-        {
-            claims.Add(AccessTokenClaim(ClaimTypes.Role, role));
-        }
-
-        return new ClaimsPrincipal(new ClaimsIdentity(claims, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme));
-    }
-
-    private static Claim AccessTokenClaim(string type, string value)
-        => new Claim(type, value).SetDestinations(OpenIddictConstants.Destinations.AccessToken);
 }

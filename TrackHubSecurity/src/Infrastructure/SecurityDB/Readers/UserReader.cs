@@ -13,6 +13,7 @@
 //  limitations under the License.
 //
 
+using System.Linq.Expressions;
 using Common.Infrastructure;
 using Common.Application.Interfaces;
 using Common.Domain.Helpers;
@@ -23,6 +24,26 @@ namespace TrackHub.Security.Infrastructure.Readers;
 public sealed class UserReader(IApplicationDbContext context, ICurrentPrincipal principal)
     : AccountScopedDataAccess(context, principal), IUserReader
 {
+    private static readonly Expression<Func<User, UserVm>> Summary = Projection(withAccess: false);
+    private static readonly Expression<Func<User, UserVm>> Detail = Projection(withAccess: true);
+
+    private static Expression<Func<User, UserVm>> Projection(bool withAccess) => u => new UserVm(
+        u.UserId,
+        u.Username,
+        u.Login.EmailAddress,
+        u.FirstName,
+        u.SecondName,
+        u.LastName,
+        u.SecondSurname,
+        u.DOB,
+        u.Login.LoginAttempts,
+        u.Login.LockedUntil,
+        u.AccountId,
+        u.Active,
+        u.IntegrationUser,
+        withAccess ? u.Roles.Select(r => new RoleVm(r.RoleId, r.Name)).ToList() : null,
+        withAccess ? u.Policies.Select(p => new PolicyVm(p.PolicyId, p.Name)).ToList() : null,
+        u.LinkPending);
     private static int PageSize(int take) => Math.Clamp(take <= 0 ? 50 : take, 1, 500);
     private static int Offset(int skip) => Math.Max(0, skip);
 
@@ -34,28 +55,17 @@ public sealed class UserReader(IApplicationDbContext context, ICurrentPrincipal 
 
     public async Task<IReadOnlyCollection<UserVm>> GetUsersAsync(Filters filters, int skip, int take, CancellationToken cancellationToken)
     {
-        var query = Context.Users.AsQueryable();
-        query = filters.Apply(query);
+        var query = filters.Apply(Context.Users.AsQueryable(), UserQueryFilters.EmailAddress);
+        if (filters.TryGet(UserQueryFilters.EmailAddress, out var emailAddress))
+        {
+            var normalized = emailAddress is null ? null : EmailAddresses.Normalize(emailAddress.ToString()!);
+            query = query.Where(u => u.Login.EmailAddress == normalized);
+        }
 
         return await query
             .OrderBy(u => u.Username).ThenBy(u => u.UserId)
             .Skip(Offset(skip)).Take(PageSize(take))
-            .Select(u => new UserVm(
-                u.UserId,
-                u.Username,
-                u.EmailAddress,
-                u.FirstName,
-                u.SecondName,
-                u.LastName,
-                u.SecondSurname,
-                u.DOB,
-                u.LoginAttempts,
-                u.LockedUntil,
-                u.AccountId,
-                u.Active,
-                u.IntegrationUser,
-                null,
-                null))
+            .Select(Summary)
             .ToListAsync(cancellationToken);
     }
 
@@ -69,22 +79,7 @@ public sealed class UserReader(IApplicationDbContext context, ICurrentPrincipal 
             .Where(u => u.UserId.Equals(id))
             .Include(role => role.Roles)
             .Include(policy => policy.Policies)
-            .Select(u => new UserVm(
-                u.UserId,
-                u.Username,
-                u.EmailAddress,
-                u.FirstName,
-                u.SecondName,
-                u.LastName,
-                u.SecondSurname,
-                u.DOB,
-                u.LoginAttempts,
-                u.LockedUntil,
-                u.AccountId,
-                u.Active,
-                u.IntegrationUser,
-                u.Roles.Select(r => new RoleVm(r.RoleId, r.Name)).ToList(),
-                u.Policies.Select(p => new PolicyVm(p.PolicyId, p.Name)).ToList()))
+            .Select(Detail)
             .FirstOrDefaultAsync(cancellationToken);
 
         if (user.UserId == Guid.Empty || !await HasAccountAccessAsync(user.AccountId, cancellationToken))
@@ -110,22 +105,7 @@ public sealed class UserReader(IApplicationDbContext context, ICurrentPrincipal 
             .Include(policy => policy.Policies)
             .OrderBy(u => u.Username).ThenBy(u => u.UserId)
             .Skip(skip).Take(take)
-            .Select(u => new UserVm(
-                u.UserId,
-                u.Username,
-                u.EmailAddress,
-                u.FirstName,
-                u.SecondName,
-                u.LastName,
-                u.SecondSurname,
-                u.DOB,
-                u.LoginAttempts,
-                u.LockedUntil,
-                u.AccountId,
-                u.Active,
-                u.IntegrationUser,
-                u.Roles.Select(r => new RoleVm(r.RoleId, r.Name)).ToList(),
-                u.Policies.Select(p => new PolicyVm(p.PolicyId, p.Name)).ToList()))
+            .Select(Detail)
             .ToListAsync(cancellationToken);
 
         return new UsersPageVm(items, totalCount);
@@ -142,7 +122,7 @@ public sealed class UserReader(IApplicationDbContext context, ICurrentPrincipal 
 
         var term = SearchPattern.Contains(search);
         return query.Where(u => EF.Functions.ILike(u.Username, term, SearchPattern.Escape)
-            || EF.Functions.ILike(u.EmailAddress, term, SearchPattern.Escape)
+            || EF.Functions.ILike(u.Login.EmailAddress, term, SearchPattern.Escape)
             || EF.Functions.ILike(u.FirstName, term, SearchPattern.Escape)
             || EF.Functions.ILike(u.LastName, term, SearchPattern.Escape));
     }
@@ -152,22 +132,7 @@ public sealed class UserReader(IApplicationDbContext context, ICurrentPrincipal 
         return await Context.Users
             .Where(u => u.AccountId == accountId && u.Roles.Any(r => r.RoleId == roleId))
             .Include(u => u.Roles)
-            .Select(u => new UserVm(
-                u.UserId,
-                u.Username,
-                u.EmailAddress,
-                u.FirstName,
-                u.SecondName,
-                u.LastName,
-                u.SecondSurname,
-                u.DOB,
-                u.LoginAttempts,
-                u.LockedUntil,
-                u.AccountId,
-                u.Active,
-                u.IntegrationUser,
-                null,
-                null))
+            .Select(Summary)
             .ToListAsync(cancellationToken);
     }
 
@@ -176,22 +141,7 @@ public sealed class UserReader(IApplicationDbContext context, ICurrentPrincipal 
         return await Context.Users
             .Where(u => u.AccountId == accountId && u.Policies.Any(r => r.PolicyId == policyId))
             .Include(u => u.Policies)
-            .Select(u => new UserVm(
-                u.UserId,
-                u.Username,
-                u.EmailAddress,
-                u.FirstName,
-                u.SecondName,
-                u.LastName,
-                u.SecondSurname,
-                u.DOB,
-                u.LoginAttempts,
-                u.LockedUntil,
-                u.AccountId,
-                u.Active,
-                u.IntegrationUser,
-                null,
-                null))
+            .Select(Summary)
             .ToListAsync(cancellationToken);
     }
 
@@ -226,19 +176,26 @@ public sealed class UserReader(IApplicationDbContext context, ICurrentPrincipal 
             .Select(u => new UserLookupVm(u.UserId, u.Username));
 
     public async Task<bool> ValidateEmailAddressAsync(string emailAddress, CancellationToken cancellationToken)
-        => !await Context.Users
-            .Where(u => u.EmailAddress == Common.Domain.Helpers.EmailAddresses.Normalize(emailAddress))
-            .AnyAsync(cancellationToken);
+    {
+        var normalized = EmailAddresses.Normalize(emailAddress);
+        return !await Context.Logins.AnyAsync(l => l.EmailAddress == normalized, cancellationToken);
+    }
 
     public async Task<bool> ValidateEmailAddressAsync(Guid userId, string emailAddress, CancellationToken cancellationToken)
-        => !await Context.Users
-            .Where(u => !u.UserId.Equals(userId) && u.EmailAddress == Common.Domain.Helpers.EmailAddresses.Normalize(emailAddress))
-            .AnyAsync(cancellationToken);
+    {
+        var normalized = EmailAddresses.Normalize(emailAddress);
+        return !await Context.Logins
+            .AnyAsync(l => l.EmailAddress == normalized && !l.Memberships.Any(m => m.UserId == userId), cancellationToken);
+    }
+
+    public async Task<bool> ValidateNewUsernameAsync(Guid accountId, string username, CancellationToken cancellationToken)
+        => !await Context.Users.AnyAsync(u => u.AccountId == accountId && u.Username == username, cancellationToken);
 
     public async Task<bool> ValidateUsernameAsync(Guid userId, string username, CancellationToken cancellationToken)
         => !await Context.Users
-            .Where(u => !u.UserId.Equals(userId) && u.Username.Equals(username))
-            .AnyAsync(cancellationToken);
+            .AnyAsync(u => u.UserId != userId
+                && u.Username == username
+                && Context.Users.Any(target => target.UserId == userId && target.AccountId == u.AccountId), cancellationToken);
 
     public async Task<bool> IsAdminAsync(Guid userId, CancellationToken cancellationToken)
         => await Context.Users

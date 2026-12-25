@@ -21,7 +21,9 @@ namespace TrackHub.Security.Domain.Constants;
 /// </summary>
 public static class UserQueryFilters
 {
+    public const string EmailAddress = "EmailAddress";
+
     public static readonly IReadOnlySet<string> Allowed =
         new HashSet<string>(StringComparer.Ordinal)
-        { "UserId", "AccountId", "Username", "EmailAddress", "Active", "IntegrationUser" };
+        { "UserId", "AccountId", "Username", EmailAddress, "Active", "IntegrationUser" };
 }

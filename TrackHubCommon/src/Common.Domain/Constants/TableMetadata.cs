@@ -1,4 +1,4 @@
-﻿// Copyright (c) 2026 Sergio Hernandez. All rights reserved.
+// Copyright (c) 2026 Sergio Hernandez. All rights reserved.
 //
 //  Licensed under the Apache License, Version 2.0 (the "License").
 //  You may not use this file except in compliance with the License.
@@ -31,6 +31,7 @@ public static partial class TableMetadata
     public const string Credential = "credentials";
     public const string Device = "devices";
     public const string Document = "documents";
+    public const string Login = "logins";
     public const string StaffMember = "staff_members";
     public const string AccountHoliday = "account_holidays";
     public const string StaffCredential = "staff_credentials";

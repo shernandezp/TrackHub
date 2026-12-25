@@ -1,4 +1,4 @@
-﻿// Copyright (c) 2025 Sergio Hernandez. All rights reserved.
+// Copyright (c) 2025 Sergio Hernandez. All rights reserved.
 //
 //  Licensed under the Apache License, Version 2.0 (the "License").
 //  You may not use this file except in compliance with the License.
@@ -48,6 +48,7 @@ public static class DependencyInjection
         services.AddScoped<IClientWriter, ClientWriter>();
         services.AddScoped<IStaffIdentityReader, StaffIdentityReader>();
         services.AddScoped<IStaffIdentityWriter, StaffIdentityWriter>();
+        services.AddScoped<ILoginPasswordStore, LoginPasswordStore>();
         services.AddScoped<IOutboxReader, OutboxReader>();
         services.AddScoped<IOutboxWriter, OutboxWriter>();
         services.AddSingleton<IOutboxSignal, NoOutboxSignal>(); // the web host replaces it with the dispatcher's trigger
@@ -65,6 +66,8 @@ public static class DependencyInjection
         services.AddScoped<IUserWriter, UserWriter>();
         services.AddScoped<IUserReader, UserReader>();
         services.AddScoped<IUserRoleWriter, UserRoleWriter>();
+        services.AddScoped<IMembershipReader, MembershipReader>();
+        services.AddScoped<IMembershipWriter, MembershipWriter>();
         services.AddScoped<IUserRoleReader, UserRoleReader>();
 
         services.AddDiscoveredModules(typeof(ApplicationDbContext).Assembly, configuration);

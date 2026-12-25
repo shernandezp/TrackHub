@@ -22,6 +22,7 @@ namespace TrackHub.AuthorityServer.Infrastructure;
 
 public class SecurityDbContext(DbContextOptions<SecurityDbContext> options) : DbContext(options), ISecurityDbContext
 {
+    public DbSet<Login> Logins { get; set; }
     public DbSet<User> Users { get; set; }
     public DbSet<Client> Clients { get; set; }
     public DbSet<StaffCredential> StaffCredentials { get; set; }
@@ -32,6 +33,7 @@ public class SecurityDbContext(DbContextOptions<SecurityDbContext> options) : Db
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+        builder.ApplyConfiguration(new LoginConfiguration());
         builder.ApplyConfiguration(new UserConfiguration());
         builder.ApplyConfiguration(new ClientConfiguration());
         builder.ApplyConfiguration(new StaffCredentialConfiguration());

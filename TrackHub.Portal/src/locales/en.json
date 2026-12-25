@@ -578,6 +578,10 @@
   },
   "errors": {
     "clientUserTaken": "That user is already linked to another client. Pick a user without a client.",
+    "loginShared": "This e-mail address cannot be changed here. Ask the person to contact support.",
+    "accessNotPending": "This user already has access, so there is no access code to issue.",
+    "accessPending": "This user has not entered their access code yet. Give them the code first; then you can reset the password or unlock the account.",
+    "accessCodeInvalid": "That access code is not valid. Check it, or ask that account's administrator for a new one.",
     "unexpected": "The request could not be completed. Please try again.",
     "featureDisabled": "This feature is not enabled for your account.",
     "accountSuspended": "This account is not currently operational.",
@@ -636,7 +640,8 @@
     "podDocumentInvalid": "The proof-of-delivery attachment is not a valid document for this stop.",
     "tripImportInvalidRow": "Invalid row",
     "tollImportInvalidRow": "Invalid row",
-    "stopOrderUnavailable": "Stop order suggestions are not available with this platform's routing service."
+    "stopOrderUnavailable": "Stop order suggestions are not available with this platform's routing service.",
+    "accountSessionUnavailable": "One of your accounts cannot be reached right now. Try again in a moment."
   },
   "staff": {
     "name": "Name",
@@ -1338,7 +1343,13 @@
     "groupsHint": "A user sees only the units of its groups",
     "deleteTitle": "Delete User",
     "deleteMessage": "Are you sure you want to delete this user?",
-    "updatePassword": "Update Password"
+    "updatePassword": "Update Password",
+    "addByEmail": "Add by e-mail",
+    "addByEmailHint": "For a person who may already sign in to TrackHub. A new address gets a temporary password; a known one gets an access code.",
+    "emailInUse": "This e-mail already signs in to TrackHub. Use “Add by e-mail” instead.",
+    "accessCodePending": "Access code pending",
+    "newCode": "New code",
+    "resetWarning": "The person must choose a new password at the next sign-in. If they also use TrackHub in another account, that access is paused until that account's administrator gives them a new access code."
   },
   "userprofile": {
     "title": "User Profile",
@@ -2326,5 +2337,44 @@
     "searching": "Searching…",
     "empty": "No place matches that address. Try adding the city.",
     "unavailable": "Address search is not available right now. Pick the point on the map or type the coordinates."
+  },
+  "accountSwitcher": {
+    "title": "Switch account"
+  },
+  "firstPassword": {
+    "title": "Choose your password",
+    "intro": "Enter the temporary password you were given and choose a password only you know.",
+    "emailAddress": "E-mail",
+    "temporaryPassword": "Temporary password",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm new password",
+    "policy": "At least 8 characters with an uppercase letter, a lowercase letter and a number, and different from the temporary password.",
+    "samePassword": "The new password must differ from the temporary one.",
+    "submit": "Save password",
+    "refused": "The e-mail or temporary password is not correct.",
+    "done": "Your password is saved. You can sign in now.",
+    "signIn": "Sign in"
+  },
+  "accessCode": {
+    "cardTitle": "Access to another account",
+    "cardHint": "An account that added you gave you an access code. Enter it here to use that account with this same sign-in.",
+    "field": "Access code",
+    "redeem": "Add account",
+    "added": "{{name}} was added to your sign-in.",
+    "addedUnnamed": "The account was added to your sign-in."
+  },
+  "userHandover": {
+    "dialogTitle": "Send this to the person",
+    "title": {
+      "temporaryPassword": "New sign-in created",
+      "accessCode": "This person already signs in to TrackHub",
+      "alreadyMember": "Nothing to send"
+    },
+    "newPerson": "You have access to TrackHub.\nOpen this link and choose your own password, then sign in:\n{{link}}\nE-mail: {{email}}\nTemporary password: {{password}}",
+    "knownSignIn": "You have new access in TrackHub.\nSign in at {{portal}} with your usual e-mail and password, open your profile and enter this access code: {{code}}\nThe code is valid for 7 days.",
+    "alreadyMember": "{{email}} already has access here.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "shownOnce": "This is shown once and is not stored. Send it to the person outside TrackHub."
   }
 }

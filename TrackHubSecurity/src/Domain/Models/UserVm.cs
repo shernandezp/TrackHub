@@ -30,4 +30,5 @@ public readonly record struct UserVm(
     bool Active,
     bool IntegrationUser,
     IReadOnlyCollection<RoleVm>? Roles,
-    IReadOnlyCollection<PolicyVm>? Profiles);
+    IReadOnlyCollection<PolicyVm>? Profiles,
+    bool LinkPending = false);

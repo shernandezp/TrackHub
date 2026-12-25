@@ -18,6 +18,7 @@ using TrackHub.AuthorityServer.Infrastructure.Entities;
 namespace TrackHub.AuthorityServer.Infrastructure.Interfaces;
 public interface ISecurityDbContext
 {
+    DbSet<Login> Logins { get; set; }
     DbSet<User> Users { get; set; }
     DbSet<Client> Clients { get; set; }
     DbSet<StaffCredential> StaffCredentials { get; set; }

@@ -15,6 +15,7 @@
 
 using System.Reflection;
 using Common.Application;
+using TrackHub.AuthorityServer.Application.Logins;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
@@ -24,6 +25,7 @@ public static class DependencyInjection
     {
         var assembly = Assembly.GetExecutingAssembly();
         services.AddBasicApplicationServices(assembly);
+        services.AddScoped<LoginMemberships>();
 
         return services;
     }

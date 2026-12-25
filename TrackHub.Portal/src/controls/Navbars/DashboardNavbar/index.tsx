@@ -52,6 +52,7 @@ import { formatDateTime } from "utils/dateUtils";
 import { toCamelCase } from "utils/stringUtils";
 
 import { navbar, navbarIconButton } from "controls/Navbars/DashboardNavbar/styles";
+import AccountSwitcher from "controls/Navbars/DashboardNavbar/AccountSwitcher";
 
 import { useArgonController, setMiniSidenav, setOpenConfigurator } from "context";
 import { CurrentAccountContext } from "context/account";
@@ -196,6 +197,7 @@ function DashboardNavbar({
             ))
           )}
         </Menu>
+        <AccountSwitcher />
         {isManager && (
           <Tooltip title={t("settings.title")}>
             <IconButton

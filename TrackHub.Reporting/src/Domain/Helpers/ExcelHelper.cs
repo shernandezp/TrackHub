@@ -52,10 +52,11 @@ public sealed class ExcelHelper(ReportingLimitsOptions limits) : IExcelHelper
             return titleOnly.ToArray();
         }
 
-        // Header row at row 2 (property names first, so the table's field names stay unique), data below.
+        // Header row at row 2, data below. The localized header is written directly: renaming placeholder
+        // columns afterwards collides when one column's header is another column's property name.
         for (var col = 0; col < columnCount; col++)
         {
-            worksheet.Cell(2, col + 1).Value = columns[col].PropertyName;
+            worksheet.Cell(2, col + 1).Value = ReportHeaderResolver.Resolve(columns[col].PropertyName, culture);
         }
 
         for (var row = 0; row < dataset.Rows.Count; row++)
@@ -71,11 +72,9 @@ public sealed class ExcelHelper(ReportingLimitsOptions limits) : IExcelHelper
         var table = tableRange.CreateTable();
         table.Theme = XLTableTheme.TableStyleMedium9;
 
-        // Per-type column formats + localized headers (overwriting the property-name placeholders).
         for (var col = 0; col < columnCount; col++)
         {
             SetColumnFormat(worksheet, col + 1, columns[col].PropertyType, columns[col].PropertyName);
-            table.Field(col).Name = ReportHeaderResolver.Resolve(columns[col].PropertyName, culture);
         }
 
         worksheet.Range(1, 1, 1, columnCount).Merge();

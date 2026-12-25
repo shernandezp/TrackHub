@@ -8,7 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { expect } from '@playwright/test';
-import type { Page } from '@playwright/test';
+import type { APIRequestContext, Page } from '@playwright/test';
 import { AUTH_DIR, config, storageStatePath, tokenPath } from './env';
 import type { RoleName } from './env';
 import type { CapturedTokens } from './api';
@@ -108,6 +108,25 @@ export async function signIn(page: Page, credentials: Credentials): Promise<Sign
     return { ok: false, error: (await form.error.innerText()).trim() };
   }
   return { ok: false, error: 'the sign-in neither completed nor reported an error' };
+}
+
+const FIRST_PASSWORD = 'E2eFirstPass9';
+
+/**
+ * A password an administrator sets is temporary: the person replaces it before the first sign-in.
+ * Every path that signs in as a user the suite has just created goes through here.
+ */
+export async function chooseFirstPassword(
+  request: APIRequestContext,
+  email: string,
+  temporaryPassword: string
+): Promise<Credentials> {
+  const response = await request.post(`${config.rest.securityBase}/login/password`, {
+    data: { emailAddress: email, currentPassword: temporaryPassword, newPassword: FIRST_PASSWORD },
+    ignoreHTTPSErrors: true,
+  });
+  expect(response.ok(), `the first password of ${email} was refused: ${response.status()}`).toBe(true);
+  return { email, password: FIRST_PASSWORD };
 }
 
 export function tokenExchange(page: Page, timeout = 60_000): Promise<unknown> {

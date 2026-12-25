@@ -23,25 +23,30 @@ import { REQUEST_TIMEOUT_MS } from './graphqlClient';
 export const FILE_TIMEOUT_MS = 60000;
 
 /** Shares the token acquisition path, and therefore the refresh mutex, with the GraphQL client. */
-export async function restRequest<T>(config: AxiosRequestConfig): Promise<T> {
+export async function restRequest<T>(config: AxiosRequestConfig, accountId?: string): Promise<T> {
   try {
-    return await sendRest<T>(config, await tokenStore.acquireValidAccessToken());
+    return await sendRest<T>(config, await tokenStore.acquireValidAccessTokenFor(accountId));
   } catch (error) {
     // The server rejected a token this client still considered valid (revoked grant, authority
     // restart, clock skew). Refresh once and replay; a second 401 is a real authentication failure.
     if (!(error instanceof ApiError) || error.status !== 401) {
       throw error;
     }
-    return await sendRest<T>(config, await tokenStore.forceRefreshAccessToken());
+    return await sendRest<T>(config, await tokenStore.forceRefreshAccessTokenFor(accountId));
   }
 }
 
-async function sendRest<T>(config: AxiosRequestConfig, token: string): Promise<T> {
+/** For the endpoints a signed-out person reaches; the errors are read the same way. */
+export function restAnonymous<T>(config: AxiosRequestConfig): Promise<T> {
+  return sendRest<T>(config, null);
+}
+
+async function sendRest<T>(config: AxiosRequestConfig, token: string | null): Promise<T> {
   try {
     const response = await axios.request<T>({
       timeout: FILE_TIMEOUT_MS,
       ...config,
-      headers: { ...config.headers, Authorization: `Bearer ${token}` },
+      headers: token ? { ...config.headers, Authorization: `Bearer ${token}` } : config.headers,
     });
     return response.data;
   } catch (error) {

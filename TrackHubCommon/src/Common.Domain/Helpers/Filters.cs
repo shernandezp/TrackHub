@@ -25,9 +25,12 @@ public class Filters(Dictionary<string, object> filters)
 
     public IReadOnlyCollection<string> Keys => _filters.Keys;
 
-    public IQueryable<T> Apply<T>(IQueryable<T> query)
+    // A filter whose column lives on a related entity is read by its reader, which names it to Apply.
+    public bool TryGet(string key, out object? value) => _filters.TryGetValue(key, out value);
+
+    public IQueryable<T> Apply<T>(IQueryable<T> query, params string[] appliedByTheReader)
     {
-        foreach (var filter in _filters)
+        foreach (var filter in _filters.Where(filter => !appliedByTheReader.Contains(filter.Key)))
         {
             query = ApplyFilter(query, filter.Key, filter.Value);
         }

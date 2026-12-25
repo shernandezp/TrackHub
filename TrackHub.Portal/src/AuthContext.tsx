@@ -20,6 +20,7 @@ import { refreshAccessToken, revokeAccessToken, logout } from 'services/auth';
 import { tokenStore } from 'api/core/tokenStore';
 import { OAUTH_ENDPOINTS } from 'api/core/endpoints';
 import { rememberReturnPath } from 'utils/returnPath';
+import { clearAccountChoice, readAccountChoice, rememberAccountChoice } from 'utils/accountChoice';
 
 export interface AuthContextValue {
   isAuthenticated: boolean;
@@ -28,6 +29,8 @@ export interface AuthContextValue {
   setIsAuthenticated: (value: boolean) => void;
   setIsLoggingIn: (value: boolean) => void;
   login: () => void;
+  /** Signs the same person in to another account they belong to. */
+  switchAccount: (accountId: string) => void;
   logoff: () => Promise<void>;
   accessToken: string | null;
   setAccessToken: (token: string | null) => void;
@@ -121,14 +124,27 @@ export const AuthProvider = ({ children, navigate }: AuthProviderProps) => {
         code_challenge: codeChallenge,
         code_challenge_method: 'S256',
       });
+      const chosenAccount = readAccountChoice();
+      if (chosenAccount) {
+        queryParams.set('account_id', chosenAccount);
+      }
       const authorizationUrl = `${OAUTH_ENDPOINTS.authorization}?${queryParams.toString()}`;
       window.location.assign(authorizationUrl);
     }
   };
 
-  const logoff = async (): Promise<void> => {
-    await revokeAccessToken(accessToken);
+  // A reload, not a refresh: the tokens live in memory, so the page comes back signed out and the
+  // sign-in that follows asks for the chosen account. The session cookie makes it silent.
+  const switchAccount = (accountId: string): void => {
+    rememberAccountChoice(accountId);
+    window.location.assign('/');
+  };
 
+  const logoff = async (): Promise<void> => {
+    await Promise.all([accessToken, ...tokenStore.heldAccountTokens()].map(revokeAccessToken));
+
+    tokenStore.clearAccountTokens();
+    clearAccountChoice();
     setAccessToken('');
     setRefreshToken('');
 
@@ -178,6 +194,7 @@ export const AuthProvider = ({ children, navigate }: AuthProviderProps) => {
         setIsAuthenticated,
         setIsLoggingIn,
         login,
+        switchAccount,
         logoff,
         accessToken,
         setAccessToken,

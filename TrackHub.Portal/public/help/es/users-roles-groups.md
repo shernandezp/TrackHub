@@ -37,6 +37,17 @@ Acciones de fila:
 - **Contraseña** — el enlace en la columna **Contraseña** abre el diálogo **Actualizar Contraseña**; escriba una nueva contraseña y presione **Guardar**.
 - **Estado** — un usuario que no está bloqueado muestra **Activo**. Cuando un usuario está bloqueado (por ejemplo, tras demasiados intentos fallidos de inicio de sesión) la columna muestra un botón **Desbloquear**; haga clic para desbloquear la cuenta de inmediato.
 
+### Personas que ya ingresan a TrackHub
+
+Una persona tiene **un solo ingreso** — su correo y una contraseña — sin importar a cuántas cuentas pertenezca. Eso es lo que permite que un consultor o un contratista trabaje en dos cuentas con el mismo ingreso.
+
+- **Agregar por correo** (junto a **Agregar**) pide el **Correo Electrónico**, el **Nombre**, el **Apellido** y un rol, y termina en un mensaje que usted copia y envía a la persona. El mensaje se muestra **una sola vez**: el secreto que contiene no se guarda.
+  - Una **dirección nueva** recibe un enlace y una **contraseña temporal**. La persona abre el enlace, elige su propia contraseña en la página **Elija su contraseña** y luego ingresa. Mientras no lo haga, el ingreso se rechaza.
+  - Una dirección que **ya ingresa a TrackHub** recibe un **código de acceso**, válido por 7 días. La persona ingresa con su correo y contraseña de siempre, abre **Perfil** y lo escribe en **Acceso a otra cuenta**. Hasta entonces la fila muestra **Código de acceso pendiente**, con **Nuevo código** para emitir otro, y usted no puede ponerle una contraseña ni desbloquearla: el ingreso es de la persona, y su cuenta no decide sobre él antes de que ella acepte.
+  - A una persona que ya usa su cuenta no hay que enviarle nada.
+- Crear un usuario con **Agregar** para una dirección que ya existe se rechaza; use **Agregar por correo**.
+- **Contraseña** — cuando usted le pone una contraseña nueva a alguien, esa persona debe elegir la suya en el próximo ingreso. Si también usa TrackHub en otra cuenta, ese acceso queda en pausa hasta que el administrador de esa cuenta le entregue un nuevo código de acceso: una contraseña que usted conoce no debe abrir la cuenta de otro.
+- **Cambiar de cuenta** — una persona que pertenece a más de una cuenta ve un botón **Cambiar de cuenta** (dos flechas opuestas) en la barra superior; al abrirlo aparecen sus cuentas.
 Los roles y las políticas que tiene un usuario se asignan en las secciones **Roles** y **Políticas**, no en este diálogo. **Un usuario que cree aquí no tiene ningún rol hasta que le asigne uno** — vea [Configuración de su cuenta](topic:admin-account-setup) para saber qué hacer a continuación, y en qué orden.
 
 ## Roles

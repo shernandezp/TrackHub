@@ -13,9 +13,11 @@
 //  limitations under the License.
 //
 
+using Common.Application.Exceptions;
 using TrackHub.Security.Application.Users.Commands.Update;
 using TrackHub.Security.Application.Users.Events;
-using TrackHub.Security.Domain.Interfaces;
+using TrackHub.Security.Domain.Constants;
+using TrackHub.Security.Domain.Models;
 using TrackHub.Security.Domain.Records;
 
 namespace Application.UnitTests.Users;
@@ -23,7 +25,11 @@ namespace Application.UnitTests.Users;
 [TestFixture]
 internal class UpdateUserTests
 {
+    private const string StoredAddress = "ana@mail.com";
+
     private Mock<IUserWriter> _writerMock;
+    private Mock<IUserReader> _readerMock;
+    private Mock<IMembershipReader> _membershipsMock;
     private Mock<IPublisher> _publisherMock;
     private Mock<Common.Application.Interfaces.ICurrentPrincipal> _principalMock;
 
@@ -31,6 +37,9 @@ internal class UpdateUserTests
     public void Setup()
     {
         _writerMock = new Mock<IUserWriter>();
+        _readerMock = new Mock<IUserReader>();
+        _readerMock.Setup(r => r.GetUserAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync(new UserVm { EmailAddress = StoredAddress });
+        _membershipsMock = new Mock<IMembershipReader>();
         _publisherMock = new Mock<IPublisher>();
         _principalMock = new Mock<Common.Application.Interfaces.ICurrentPrincipal>();
     }
@@ -38,20 +47,46 @@ internal class UpdateUserTests
     [Test]
     public async Task Handle_ValidCommand_UpdatesUserAndPublishesNotification()
     {
-        var userDto = new UpdateUserDto { UserId = Guid.NewGuid() };
+        var userDto = new UpdateUserDto { UserId = Guid.NewGuid(), EmailAddress = "new@mail.com" };
         var userId = userDto.UserId;
         var cancellationToken = new CancellationToken();
 
         _writerMock.Setup(m => m.UpdateUserAsync(userDto, cancellationToken))
                   .Returns(Task.CompletedTask);
 
-        var handler = new UpdateUserCommandHandler(_writerMock.Object, Mock.Of<IUserReader>(), _publisherMock.Object, _principalMock.Object);
-        var command = new UpdateUserCommand { User = userDto };
-
-        await handler.Handle(command, cancellationToken);
+        await Handler().Handle(new UpdateUserCommand { User = userDto }, cancellationToken);
 
         _writerMock.Verify(m => m.UpdateUserAsync(userDto, cancellationToken), Times.Once);
 
         _publisherMock.Verify(m => m.Publish(It.IsAny<UserUpdated.Notification>(), cancellationToken), Times.Once);
+    }
+
+    private UpdateUserCommandHandler Handler()
+        => new(_writerMock.Object, _readerMock.Object, _membershipsMock.Object, _publisherMock.Object, _principalMock.Object);
+
+    private void TheLoginIsShared(Guid userId)
+        => _membershipsMock.Setup(m => m.IsLoginSharedAsync(userId, It.IsAny<CancellationToken>())).ReturnsAsync(true);
+
+    [Test]
+    public async Task Handle_RefusesToChangeAnAddressAnotherAccountShares()
+    {
+        var userDto = new UpdateUserDto { UserId = Guid.NewGuid(), EmailAddress = "other@mail.com" };
+        TheLoginIsShared(userDto.UserId);
+
+        var refusal = await Assert.ThrowsAsync<ConflictException>(() => Handler().Handle(new UpdateUserCommand { User = userDto }, CancellationToken.None));
+
+        Assert.That(refusal!.Code, Is.EqualTo(LoginErrorCodes.LoginShared));
+        _writerMock.VerifyNoOtherCalls();
+    }
+
+    [Test]
+    public async Task Handle_ASharedLoginKeepsItsAddress_AndTheRestIsUpdated()
+    {
+        var userDto = new UpdateUserDto { UserId = Guid.NewGuid(), EmailAddress = " Ana@Mail.com " };
+        TheLoginIsShared(userDto.UserId);
+
+        await Handler().Handle(new UpdateUserCommand { User = userDto }, CancellationToken.None);
+
+        _writerMock.Verify(m => m.UpdateUserAsync(userDto, It.IsAny<CancellationToken>()), Times.Once);
     }
 }

@@ -30,7 +30,11 @@ import {
   useUpdatePassword,
   useUnlockUser,
 } from "queries/users";
+import { isEmailInUseError } from "api/security/users";
 import type { AccountUser, CreateUserDtoInput, UpdateUserDtoInput } from "api/security/users";
+import { useIssueAccessCode } from "queries/memberships";
+import type { Handover } from "controls/Dialogs/HandoverDialog";
+import Chip from "@mui/material/Chip";
 import type { ListParams } from "api/core/paging";
 import { LoadingContext } from 'LoadingContext';
 import { useAuth } from "AuthContext";
@@ -62,12 +66,20 @@ export interface UserTableColumn { name: string; title?: string; align?: "left" 
 export type UserTableRow = Record<string, ReactNode>;
 export interface UserTableData { columns: UserTableColumn[]; rows: UserTableRow[]; }
 
+export interface UserTableCallbacks {
+  /** A new access code was issued; it is shown once. */
+  onHandover: (handover: Handover) => void;
+  /** The address typed in the create form already signs in to TrackHub. */
+  onEmailInUse: () => void;
+}
+
 function useUserTableData(
   fetchData: boolean,
   handleEditClick: (user: UserFormValues) => void,
   handleUpdatePasswordClick: (user: PasswordFormValues) => void,
   handleDeleteClick: (userId: string) => void,
-  listParams: ListParams
+  listParams: ListParams,
+  callbacks: UserTableCallbacks
 ) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -86,6 +98,7 @@ function useUserTableData(
   const deleteUser = useDeleteUser();
   const updatePassword = useUpdatePassword();
   const unlockUser = useUnlockUser();
+  const issueAccessCode = useIssueAccessCode();
   const ownUserId = useCurrentUser({ enabled: isAuthenticated }).data?.userId; // nobody deletes their own user
 
   useEffect(() => {
@@ -105,6 +118,18 @@ function useUserTableData(
     }
   };
 
+  const onNewCode = async (user: AccountUser) => {
+    setLoading(true);
+    try {
+      const accessCode = await issueAccessCode.mutateAsync(user.userId);
+      callbacks.onHandover({ added: { accessCode }, emailAddress: user.emailAddress });
+    } catch {
+      // Failure is surfaced by the global toast.
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const onSave = async (user: UserFormValues) => {
     setLoading(true);
     try {
@@ -115,8 +140,9 @@ function useUserTableData(
         await createUser.mutateAsync({ user: newUser as CreateUserDtoInput, roleId: roleId || null, groupIds: (groupIds ?? '').split(',').filter(Boolean).map(Number) });
       }
       setOpen(false);
-    } catch {
+    } catch (error) {
       // Failure is surfaced by the global toast; keep the dialog open.
+      if (!user.userId && isEmailInUseError(error)) callbacks.onEmailInUse();
     } finally {
       setLoading(false);
     }
@@ -162,6 +188,32 @@ function useUserTableData(
     setConfirmOpen(true);
   };
 
+  // Until the person enters the access code, this account can neither unlock nor reset their sign-in.
+  const statusOf = (user: AccountUser): ReactNode => {
+    if (user.linkPending) {
+      return (
+        <>
+          <Chip size="small" color="warning" variant="outlined" label={t('user.accessCodePending')} data-testid="access-code-pending" />
+          <ArgonButton variant="text" color="dark" onClick={async () => await onNewCode(user)}>
+            <Icon>vpn_key</Icon>&nbsp;{t('user.newCode')}
+          </ArgonButton>
+        </>
+      );
+    }
+    if (isLocked(user)) {
+      return (
+        <ArgonButton variant="text" color="warning" onClick={async () => await onUnlock(user.userId)}>
+          <Icon>lock_open</Icon>&nbsp;{t('user.unlock')}
+        </ArgonButton>
+      );
+    }
+    return (
+      <ArgonTypography variant="caption" color="secondary" fontWeight="medium">
+        {t('generic.active')}
+      </ArgonTypography>
+    );
+  };
+
   const buildTableData = (users: AccountUser[]): UserTableData => ({
     columns: [
       { name: "user", title:t('user.username'), align: "left", width: "30%" },
@@ -176,20 +228,7 @@ function useUserTableData(
       user: <NameDetail name={user.emailAddress} detail={user.username} />,
       firstName: <NameDetail name={user.firstName} detail={user.secondName || ''} />,
       lastName: <NameDetail name={user.lastName} detail={user.secondSurname || ''} />,
-      status: (
-        isLocked(user) ? (
-          <ArgonButton
-            variant="text"
-            color="warning"
-            onClick={async () => await onUnlock(user.userId)}>
-            <Icon>lock_open</Icon>&nbsp;{t('user.unlock')}
-          </ArgonButton>
-        ) : (
-          <ArgonTypography variant="caption" color="secondary" fontWeight="medium">
-            {t('generic.active')}
-          </ArgonTypography>
-        )
-      ),
+      status: statusOf(user),
       action: (
         <>
             <ArgonButton
@@ -208,7 +247,7 @@ function useUserTableData(
             )}
         </>
       ),
-      password: (
+      password: !user.linkPending && (
         <ArgonTypography
           component="a"
           href="#"

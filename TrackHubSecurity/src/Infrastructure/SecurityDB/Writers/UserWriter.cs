@@ -31,24 +31,21 @@ public sealed class UserWriter(IApplicationDbContext context, ICurrentPrincipal 
     {
         await RequireAccountAccessAsync(accountId, cancellationToken);
 
-        var password = userDto.Password.HashPassword();
-
+        // The administrator typed this password, so the person replaces it before using it.
+        var login = new Login(userDto.EmailAddress, userDto.Password.HashPassword(), resetRequired: true);
         var user = new User(
             userDto.Username,
-            password,
-            userDto.EmailAddress,
             userDto.FirstName,
             userDto.SecondName,
             userDto.LastName,
             userDto.SecondSurname,
             userDto.DOB,
             userDto.Active,
-            0,
             accountId,
-            userDto.IntegrationUser);
-
-        // Sign-in is refused while `verified` is null, and the platform has no self-registration.
-        user.Verified = DateTimeOffset.UtcNow;
+            userDto.IntegrationUser)
+        {
+            Login = login
+        };
 
         await Context.Users.AddAsync(user, cancellationToken);
 
@@ -57,14 +54,14 @@ public sealed class UserWriter(IApplicationDbContext context, ICurrentPrincipal 
         return new UserVm(
             user.UserId,
             user.Username,
-            user.EmailAddress,
+            login.EmailAddress,
             user.FirstName,
             user.SecondName,
             user.LastName,
             user.SecondSurname,
             user.DOB,
-            user.LoginAttempts,
-            user.LockedUntil,
+            login.LoginAttempts,
+            login.LockedUntil,
             user.AccountId,
             user.Active,
             user.IntegrationUser,
@@ -78,8 +75,11 @@ public sealed class UserWriter(IApplicationDbContext context, ICurrentPrincipal 
 
         Context.Users.Attach(user);
 
+        // The address is the login's.
+        var login = await Context.Logins.AsTracking().FirstAsync(l => l.LoginId == user.LoginId, cancellationToken);
+        login.EmailAddress = userDto.EmailAddress;
+
         user.Username = userDto.Username;
-        user.EmailAddress = userDto.EmailAddress;
         user.FirstName = userDto.FirstName;
         user.SecondName = userDto.SecondName;
         user.LastName = userDto.LastName;
@@ -91,7 +91,6 @@ public sealed class UserWriter(IApplicationDbContext context, ICurrentPrincipal 
         }
         user.Active = userDto.Active;
         user.IntegrationUser = userDto.IntegrationUser;
-        user.LoginAttempts = 0;
 
         await Context.SaveChangesAsync(cancellationToken);
     }
@@ -111,26 +110,29 @@ public sealed class UserWriter(IApplicationDbContext context, ICurrentPrincipal 
         await Context.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task UpdatePasswordAsync(UserPasswordDto userPasswordDto, bool verifyCurrentPassword, CancellationToken cancellationToken)
+    public async Task ChangeOwnPasswordAsync(UserPasswordDto userPasswordDto, CancellationToken cancellationToken)
     {
         var user = await RequireUserForChangeAsync(userPasswordDto.UserId, cancellationToken);
+        var login = await LoginWithMembershipsAsync(user.LoginId, cancellationToken);
 
         // A self-service change proves knowledge of the existing password, so a live access token
         // or an unattended session cannot take the account over permanently.
-        if (verifyCurrentPassword
-            && (string.IsNullOrEmpty(userPasswordDto.CurrentPassword)
-                || !user.Password.VerifyHashedPassword(userPasswordDto.CurrentPassword)))
+        if (string.IsNullOrEmpty(userPasswordDto.CurrentPassword)
+            || !login.Password.VerifyHashedPassword(userPasswordDto.CurrentPassword))
         {
             throw new ForbiddenAccessException("The current password is incorrect.");
         }
 
-        Context.Users.Attach(user);
+        login.ChangePassword(userPasswordDto.Password.HashPassword());
+        await Context.SaveChangesAsync(cancellationToken);
+    }
 
-        var password = userPasswordDto.Password.HashPassword();
+    public async Task ResetPasswordAsync(UserPasswordDto userPasswordDto, CancellationToken cancellationToken)
+    {
+        var user = await RequireUserForChangeAsync(userPasswordDto.UserId, cancellationToken);
+        var login = await LoginWithMembershipsAsync(user.LoginId, cancellationToken);
 
-        user.Password = password;
-        user.SecurityStamp = Guid.NewGuid();
-
+        login.ResetByAdministrator(userPasswordDto.Password.HashPassword(), user.AccountId);
         await Context.SaveChangesAsync(cancellationToken);
     }
 
@@ -142,9 +144,8 @@ public sealed class UserWriter(IApplicationDbContext context, ICurrentPrincipal 
     {
         var user = await RequireUserForChangeAsync(userId, cancellationToken);
 
-        Context.Users.Attach(user);
-        user.LoginAttempts = 0;
-        user.LockedUntil = null;
+        var login = await LoginWithMembershipsAsync(user.LoginId, cancellationToken);
+        login.ClearLockout();
 
         await Context.SaveChangesAsync(cancellationToken);
     }
@@ -156,6 +157,18 @@ public sealed class UserWriter(IApplicationDbContext context, ICurrentPrincipal 
         Context.Users.Attach(user);
         Context.Users.Remove(user);
 
+        // A login with no membership left opens nothing, so it goes with its last one.
+        if (!await Context.Users.AnyAsync(u => u.LoginId == user.LoginId && u.UserId != userId, cancellationToken))
+        {
+            Context.Logins.Remove(await Context.Logins.AsTracking().FirstAsync(l => l.LoginId == user.LoginId, cancellationToken));
+        }
+
         await Context.SaveChangesAsync(cancellationToken);
     }
+
+    private async Task<Login> LoginWithMembershipsAsync(Guid loginId, CancellationToken cancellationToken)
+        => await Context.Logins
+            .AsTracking()
+            .Include(l => l.Memberships)
+            .FirstAsync(l => l.LoginId == loginId, cancellationToken);
 }

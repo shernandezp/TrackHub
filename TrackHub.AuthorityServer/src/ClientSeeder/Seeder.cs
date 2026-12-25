@@ -139,7 +139,7 @@ internal class Seeder(IServiceProvider serviceProvider)
     {
         foreach (var pkceClient in pkceClients)
         {
-            await PopulatePKCEApp(scopeService, pkceClient.ClientId, pkceClient.Uri, pkceClient.PostLogoutUri, pkceClient.Scope, pkceClient.PasswordGrant, cancellationToken);
+            await PopulatePKCEApp(scopeService, pkceClient.ClientId, pkceClient.Uri, pkceClient.PostLogoutUri, pkceClient.Scope, pkceClient.PasswordGrant, pkceClient.TokenExchange, cancellationToken);
         }
 
         foreach (var serviceClient in serviceClients)
@@ -154,6 +154,7 @@ internal class Seeder(IServiceProvider serviceProvider)
         string postLogoutUri,
         string scope,
         bool passwordGrant,
+        bool tokenExchange,
         CancellationToken cancellationToken)
     {
         var appManager = scopeService.ServiceProvider.GetRequiredService<IOpenIddictApplicationManager>();
@@ -183,6 +184,12 @@ internal class Seeder(IServiceProvider serviceProvider)
         if (passwordGrant)
         {
             appDescriptor.Permissions.Add(OpenIddictConstants.Permissions.GrantTypes.Password);
+        }
+
+        // A token for another account of the same sign-in.
+        if (tokenExchange)
+        {
+            appDescriptor.Permissions.Add(OpenIddictConstants.Permissions.GrantTypes.TokenExchange);
         }
 
         var client = await appManager.FindByClientIdAsync(appDescriptor.ClientId, cancellationToken);

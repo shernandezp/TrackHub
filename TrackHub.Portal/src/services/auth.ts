@@ -89,6 +89,33 @@ export async function refreshAccessToken(refreshToken: string | null): Promise<T
   }
 }
 
+const TOKEN_EXCHANGE_GRANT = 'urn:ietf:params:oauth:grant-type:token-exchange';
+const ACCESS_TOKEN_TYPE = 'urn:ietf:params:oauth:token-type:access_token';
+
+/**
+ * A token for another account the same sign-in belongs to. It comes without a refresh token:
+ * it is renewed by exchanging again.
+ */
+export async function exchangeForAccount(accountId: string, subjectToken: string): Promise<string> {
+  const response = await axios.post<TokenResponse>(
+    OAUTH_ENDPOINTS.token,
+    new URLSearchParams({
+      grant_type: TOKEN_EXCHANGE_GRANT,
+      client_id: OAUTH_ENDPOINTS.clientId ?? '',
+      subject_token: subjectToken,
+      subject_token_type: ACCESS_TOKEN_TYPE,
+      account_id: accountId,
+    }),
+    {
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+    }
+  );
+
+  return response.data.access_token;
+}
+
 /** Failures are logged (non-production) and swallowed: revocation is best-effort during logoff. */
 export async function revokeAccessToken(accessToken: string | null): Promise<void> {
   const revokeBody = new URLSearchParams({

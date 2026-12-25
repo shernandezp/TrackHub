@@ -40,6 +40,8 @@ export type GraphQLBackend = keyof typeof GRAPHQL_ENDPOINTS;
 /** The fallback only matters under Vitest, where env vars are absent at load time. */
 const managerRestBase = (GRAPHQL_ENDPOINTS.manager ?? '').replace(/graphql\/?$/, '');
 
+const securityRestBase = (GRAPHQL_ENDPOINTS.security ?? '').replace(/graphql\/?$/, '');
+
 /** TripManagement REST base — the anonymous public tracking snapshot lives outside GraphQL. */
 const tripManagementRestBase = (GRAPHQL_ENDPOINTS.tripManagement ?? '').replace(/graphql\/?$/, '');
 
@@ -57,6 +59,8 @@ export const REST_ENDPOINTS = {
    * the recipient of a shared link is not a platform principal.
    */
   tripManagementPublicTrips: `${tripManagementRestBase}public/trips`,
+  /** Unauthenticated: the person holds a temporary password and cannot sign in until it is replaced. */
+  securityLoginPassword: `${securityRestBase}login/password`,
   ...editionRestEndpoints,
 } as const;
 

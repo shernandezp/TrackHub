@@ -162,18 +162,15 @@ internal class ApplicationDbContextInitializer(ILogger<ApplicationDbContextIniti
             var password = "12345678".HashPassword();
             var administrator = new User(
                 "Administrator",
-                password,
-                "email@mail.com",
                 "Admin",
                 "Admin",
                 "",
                 null,
                 null,
                 true,
-                0,
                 PlatformBootstrap.MasterAccountId)
             {
-                Verified = DateTimeOffset.UtcNow
+                Login = new Login("email@mail.com", password, resetRequired: false)
             };
 
             context.Users.Add(administrator);

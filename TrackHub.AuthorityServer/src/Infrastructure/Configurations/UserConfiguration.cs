@@ -29,13 +29,10 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.ToTable(name: TableMetadata.User, schema: SchemaMetadata.Security, t => t.ExcludeFromMigrations());
 
         builder.Property(x => x.UserId).HasColumnName("id");
+        builder.Property(x => x.LoginId).HasColumnName("loginid");
         builder.Property(x => x.Username).HasColumnName("username");
-        builder.Property(x => x.Password).HasColumnName("password");
-        builder.Property(x => x.EmailAddress).HasColumnName("emailaddress");
-        builder.Property(x => x.Verified).HasColumnName("verified");
         builder.Property(x => x.Active).HasColumnName("active");
-        builder.Property(x => x.LoginAttempts).HasColumnName("loginattempts");
-        builder.Property(x => x.LockedUntil).HasColumnName("lockeduntil");
+        builder.Property(x => x.LinkPending).HasColumnName("linkpending");
         builder.Property(x => x.AccountId).HasColumnName("accountid");
         builder.Property(x => x.SecurityStamp).HasColumnName("securitystamp");
 
@@ -43,12 +40,8 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             .HasMaxLength(ColumnMetadata.DefaultUserNameLength)
             .IsRequired();
 
-        builder.Property(t => t.Password)
-            .HasMaxLength(ColumnMetadata.DefaultPasswordLength)
-            .IsRequired();
-
-        builder.Property(t => t.EmailAddress)
-            .HasMaxLength(ColumnMetadata.DefaultEmailLength)
-            .IsRequired();
+        builder.HasOne(x => x.Login)
+            .WithMany(l => l.Memberships)
+            .HasForeignKey(x => x.LoginId);
     }
 }

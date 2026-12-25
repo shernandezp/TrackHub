@@ -13,6 +13,8 @@
 //  limitations under the License.
 //
 
+using TrackHub.Security.Application.Logins;
+
 namespace TrackHub.Security.Application.Users.Commands.CreateManager;
 
 public sealed class CreateManagerCommandValidator : AbstractValidator<CreateManagerCommand>
@@ -35,14 +37,11 @@ public sealed class CreateManagerCommandValidator : AbstractValidator<CreateMana
         RuleFor(v => v.User.Username)
             .MaximumLength(ColumnMetadata.DefaultUserNameLength)
             .NotEmpty()
-            // Usernames carry a global unique index (ix_users_username).
-            .MustAsync(ValidateUsername)
+            .MustAsync((command, username, cancellationToken) => ValidateUsername(command.AccountId, username, cancellationToken))
             .WithMessage("Username already in use");
 
         RuleFor(v => v.User.Password)
-            .MinimumLength(ColumnMetadata.MinimumPasswordLength)
-            .MaximumLength(ColumnMetadata.DefaultPasswordLength)
-            .NotEmpty();
+            .MeetsPasswordPolicy();
 
         RuleFor(v => v.User.EmailAddress)
             .EmailAddress()
@@ -55,7 +54,7 @@ public sealed class CreateManagerCommandValidator : AbstractValidator<CreateMana
     private async Task<bool> ValidateEmailAddress(string emailAddress, CancellationToken cancellationToken)
         => await _userReader.ValidateEmailAddressAsync(emailAddress, cancellationToken);
 
-    private async Task<bool> ValidateUsername(string username, CancellationToken cancellationToken)
-        => await _userReader.ValidateUsernameAsync(Guid.Empty, username, cancellationToken);
+    private async Task<bool> ValidateUsername(Guid accountId, string username, CancellationToken cancellationToken)
+        => await _userReader.ValidateNewUsernameAsync(accountId, username, cancellationToken);
 
 }

@@ -40,6 +40,7 @@ import DashboardNavbar from "controls/Navbars/DashboardNavbar";
 import Footer from "controls/Footer";
 import ProfileInfoCard from "layouts/profile/components/ProfileInfoCard";
 import UserPartOf from "layouts/profile/components/UserPartOf";
+import AccessCodeCard from "layouts/profile/components/AccessCodeCard";
 
 import Header from "layouts/profile/components/Header";
 import PlatformSettings from "layouts/profile/components/PlatformSettings";
@@ -92,6 +93,9 @@ function Overview() {
           </Grid>
           <Grid size={{xs: 12, xl:4}}>
             <UserPartOf user={user} />
+          </Grid>
+          <Grid size={{xs: 12, md: 6, xl:4}}>
+            <AccessCodeCard />
           </Grid>
         </Grid>
       </ArgonBox>

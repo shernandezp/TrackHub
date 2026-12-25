@@ -13,10 +13,11 @@
 //  limitations under the License.
 //
 
+using Common.Application.Exceptions;
 using Common.Application.Interfaces;
 using TrackHub.Security.Application.Users.Commands.Update;
 using TrackHub.Security.Application.Users.Events;
-using TrackHub.Security.Domain.Interfaces;
+using TrackHub.Security.Domain.Constants;
 using TrackHub.Security.Domain.Records;
 
 namespace Application.UnitTests.Users;
@@ -57,7 +58,8 @@ public class UpdatePasswordTests
 
         await CreateHandler().Handle(command, CancellationToken.None);
 
-        _writerMock.Verify(x => x.UpdatePasswordAsync(It.IsAny<UserPasswordDto>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Once);
+        _writerMock.Verify(x => x.ChangeOwnPasswordAsync(command.User, It.IsAny<CancellationToken>()), Times.Once);
+        _writerMock.Verify(x => x.ResetPasswordAsync(It.IsAny<UserPasswordDto>(), It.IsAny<CancellationToken>()), Times.Never);
         _publisherMock.Verify(x => x.Publish(It.IsAny<UserUpdated.Notification>(), It.IsAny<CancellationToken>()), Times.Never);
         _readerMock.Verify(x => x.IsManagerAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
     }
@@ -75,10 +77,28 @@ public class UpdatePasswordTests
 
         await CreateHandler().Handle(command, CancellationToken.None);
 
-        _writerMock.Verify(x => x.UpdatePasswordAsync(It.IsAny<UserPasswordDto>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Once);
+        _writerMock.Verify(x => x.ResetPasswordAsync(command.User, It.IsAny<CancellationToken>()), Times.Once);
+        _writerMock.Verify(x => x.ChangeOwnPasswordAsync(It.IsAny<UserPasswordDto>(), It.IsAny<CancellationToken>()), Times.Never);
         _publisherMock.Verify(x => x.Publish(
             It.Is<UserUpdated.Notification>(n => true),
             It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Test]
+    public async Task Handle_ManagerResettingAMembershipThatWaitsForItsAccessCode_IsRefused()
+    {
+        var managerId = Guid.NewGuid();
+        var subjectId = Guid.NewGuid();
+        _userMock.Setup(x => x.Id).Returns(managerId.ToString());
+        _readerMock.Setup(x => x.IsManagerAsync(subjectId, managerId, It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        _readerMock.Setup(x => x.GetUserAsync(subjectId, It.IsAny<CancellationToken>())).ReturnsAsync(new UserVm { UserId = subjectId, LinkPending = true });
+        var command = new UpdatePasswordCommand(new UserPasswordDto(subjectId, "New-Passw0rd!"));
+
+        var refusal = await Assert.ThrowsAsync<ConflictException>(() => CreateHandler().Handle(command, CancellationToken.None));
+
+        Assert.That(refusal!.Code, Is.EqualTo(LoginErrorCodes.AccessPending));
+        _writerMock.VerifyNoOtherCalls();
+        _publisherMock.VerifyNoOtherCalls();
     }
 
     [Test]
@@ -92,6 +112,6 @@ public class UpdatePasswordTests
         var command = new UpdatePasswordCommand(new UserPasswordDto(subjectId, "New-Passw0rd!"));
 
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => CreateHandler().Handle(command, CancellationToken.None));
-        _writerMock.Verify(x => x.UpdatePasswordAsync(It.IsAny<UserPasswordDto>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Never);
+        _writerMock.VerifyNoOtherCalls();
     }
 }

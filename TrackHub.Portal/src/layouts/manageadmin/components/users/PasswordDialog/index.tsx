@@ -18,6 +18,7 @@ import type { Dispatch, SetStateAction } from 'react';
 import { useTranslation } from 'react-i18next';
 import FormDialog from "controls/Dialogs/FormDialog";
 import CustomPasswordField from 'controls/Dialogs/CustomPasswordField';
+import Alert from '@mui/material/Alert';
 import type { PasswordFormValues } from 'layouts/manageadmin/data/usersTableData';
 
 type FormChangeHandler = (
@@ -43,6 +44,7 @@ function PasswordFormDialog({ open, setOpen, handleSubmit, values, handleChange,
           setOpen={setOpen}
           maxWidth="md">
         <form>
+          <Alert severity="info">{t('user.resetWarning')}</Alert>
           <CustomPasswordField
             margin="normal"
             name="password"

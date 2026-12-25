@@ -21,6 +21,10 @@ type Documents = {
     "\n  mutation CreateClient($client: ClientDtoInput!) {\n    createClient(command: { client: $client }) {\n      ...ClientItem\n      secret\n    }\n  }\n": typeof types.CreateClientDocument,
     "\n  mutation UpdateClient($id: UUID!, $client: ClientUserDtoInput!) {\n    updateClient(id: $id, command: { client: $client })\n  }\n": typeof types.UpdateClientDocument,
     "\n  mutation DeleteClient($id: UUID!) {\n    deleteClient(id: $id)\n  }\n": typeof types.DeleteClientDocument,
+    "\n  query GetMyMemberships {\n    myMemberships {\n      accountId\n      userId\n      role\n    }\n  }\n": typeof types.GetMyMembershipsDocument,
+    "\n  mutation AddUser($command: AddUserCommandInput!) {\n    addUser(command: $command) {\n      userId\n      temporaryPassword\n      accessCode\n    }\n  }\n": typeof types.AddUserDocument,
+    "\n  mutation IssueAccessCode($id: UUID!) {\n    issueAccessCode(id: $id)\n  }\n": typeof types.IssueAccessCodeDocument,
+    "\n  mutation RedeemAccessCode($code: String!) {\n    redeemAccessCode(code: $code)\n  }\n": typeof types.RedeemAccessCodeDocument,
     "\n  query GetAuthorizedActions($userId: UUID!) {\n    authorizedActions(query: { userId: $userId }) {\n      resourceName\n      actionName\n    }\n  }\n": typeof types.GetAuthorizedActionsDocument,
     "\n  fragment PolicyItem on PolicyVm {\n    policyId\n    name\n  }\n": typeof types.PolicyItemFragmentDoc,
     "\n  fragment PolicyResourceTree on ResourceVm {\n    resourceId\n    resourceName\n    actions {\n      resourceId\n      actionName\n      actionId\n    }\n  }\n": typeof types.PolicyResourceTreeFragmentDoc,
@@ -57,7 +61,7 @@ type Documents = {
     "\n  mutation ResetStaffCredential(\n    $staffCredentialId: UUID!\n    $password: String!\n    $resetRequired: Boolean!\n  ) {\n    resetStaffCredential(\n      command: {\n        staffCredentialId: $staffCredentialId\n        password: $password\n        resetRequired: $resetRequired\n      }\n    )\n  }\n": typeof types.ResetStaffCredentialDocument,
     "\n  mutation RevokeStaffCredential($staffCredentialId: UUID!) {\n    revokeStaffCredential(command: { staffCredentialId: $staffCredentialId })\n  }\n": typeof types.RevokeStaffCredentialDocument,
     "\n  mutation RevokeStaffDevice($staffDeviceRegistrationId: UUID!, $revokedBy: String!) {\n    revokeStaffDevice(\n      command: { staffDeviceRegistrationId: $staffDeviceRegistrationId, revokedBy: $revokedBy }\n    )\n  }\n": typeof types.RevokeStaffDeviceDocument,
-    "\n  fragment UserDetail on UserVm {\n    userId\n    username\n    emailAddress\n    firstName\n    secondName\n    lastName\n    secondSurname\n    dob\n    loginAttempts\n    accountId\n    active\n    integrationUser\n  }\n": typeof types.UserDetailFragmentDoc,
+    "\n  fragment UserDetail on UserVm {\n    userId\n    username\n    emailAddress\n    firstName\n    secondName\n    lastName\n    secondSurname\n    dob\n    loginAttempts\n    accountId\n    active\n    integrationUser\n    linkPending\n  }\n": typeof types.UserDetailFragmentDoc,
     "\n  query GetCurrentUser {\n    currentUser {\n      userId\n      username\n      emailAddress\n      firstName\n      secondName\n      lastName\n      secondSurname\n      dob\n      loginAttempts\n      accountId\n      active\n      roles {\n        roleId\n        name\n      }\n      profiles {\n        policyId\n        name\n      }\n    }\n  }\n": typeof types.GetCurrentUserDocument,
     "\n  query GetIntegrationUsers {\n    users(query: { filter: { filters: [{ key: \"IntegrationUser\", value: true }] } }) {\n      userId\n      username\n      emailAddress\n    }\n  }\n": typeof types.GetIntegrationUsersDocument,
     "\n  query GetUserLookupByAccount {\n    userLookupByAccount {\n      userId\n      username\n    }\n  }\n": typeof types.GetUserLookupByAccountDocument,
@@ -80,6 +84,10 @@ const documents: Documents = {
     "\n  mutation CreateClient($client: ClientDtoInput!) {\n    createClient(command: { client: $client }) {\n      ...ClientItem\n      secret\n    }\n  }\n": types.CreateClientDocument,
     "\n  mutation UpdateClient($id: UUID!, $client: ClientUserDtoInput!) {\n    updateClient(id: $id, command: { client: $client })\n  }\n": types.UpdateClientDocument,
     "\n  mutation DeleteClient($id: UUID!) {\n    deleteClient(id: $id)\n  }\n": types.DeleteClientDocument,
+    "\n  query GetMyMemberships {\n    myMemberships {\n      accountId\n      userId\n      role\n    }\n  }\n": types.GetMyMembershipsDocument,
+    "\n  mutation AddUser($command: AddUserCommandInput!) {\n    addUser(command: $command) {\n      userId\n      temporaryPassword\n      accessCode\n    }\n  }\n": types.AddUserDocument,
+    "\n  mutation IssueAccessCode($id: UUID!) {\n    issueAccessCode(id: $id)\n  }\n": types.IssueAccessCodeDocument,
+    "\n  mutation RedeemAccessCode($code: String!) {\n    redeemAccessCode(code: $code)\n  }\n": types.RedeemAccessCodeDocument,
     "\n  query GetAuthorizedActions($userId: UUID!) {\n    authorizedActions(query: { userId: $userId }) {\n      resourceName\n      actionName\n    }\n  }\n": types.GetAuthorizedActionsDocument,
     "\n  fragment PolicyItem on PolicyVm {\n    policyId\n    name\n  }\n": types.PolicyItemFragmentDoc,
     "\n  fragment PolicyResourceTree on ResourceVm {\n    resourceId\n    resourceName\n    actions {\n      resourceId\n      actionName\n      actionId\n    }\n  }\n": types.PolicyResourceTreeFragmentDoc,
@@ -116,7 +124,7 @@ const documents: Documents = {
     "\n  mutation ResetStaffCredential(\n    $staffCredentialId: UUID!\n    $password: String!\n    $resetRequired: Boolean!\n  ) {\n    resetStaffCredential(\n      command: {\n        staffCredentialId: $staffCredentialId\n        password: $password\n        resetRequired: $resetRequired\n      }\n    )\n  }\n": types.ResetStaffCredentialDocument,
     "\n  mutation RevokeStaffCredential($staffCredentialId: UUID!) {\n    revokeStaffCredential(command: { staffCredentialId: $staffCredentialId })\n  }\n": types.RevokeStaffCredentialDocument,
     "\n  mutation RevokeStaffDevice($staffDeviceRegistrationId: UUID!, $revokedBy: String!) {\n    revokeStaffDevice(\n      command: { staffDeviceRegistrationId: $staffDeviceRegistrationId, revokedBy: $revokedBy }\n    )\n  }\n": types.RevokeStaffDeviceDocument,
-    "\n  fragment UserDetail on UserVm {\n    userId\n    username\n    emailAddress\n    firstName\n    secondName\n    lastName\n    secondSurname\n    dob\n    loginAttempts\n    accountId\n    active\n    integrationUser\n  }\n": types.UserDetailFragmentDoc,
+    "\n  fragment UserDetail on UserVm {\n    userId\n    username\n    emailAddress\n    firstName\n    secondName\n    lastName\n    secondSurname\n    dob\n    loginAttempts\n    accountId\n    active\n    integrationUser\n    linkPending\n  }\n": types.UserDetailFragmentDoc,
     "\n  query GetCurrentUser {\n    currentUser {\n      userId\n      username\n      emailAddress\n      firstName\n      secondName\n      lastName\n      secondSurname\n      dob\n      loginAttempts\n      accountId\n      active\n      roles {\n        roleId\n        name\n      }\n      profiles {\n        policyId\n        name\n      }\n    }\n  }\n": types.GetCurrentUserDocument,
     "\n  query GetIntegrationUsers {\n    users(query: { filter: { filters: [{ key: \"IntegrationUser\", value: true }] } }) {\n      userId\n      username\n      emailAddress\n    }\n  }\n": types.GetIntegrationUsersDocument,
     "\n  query GetUserLookupByAccount {\n    userLookupByAccount {\n      userId\n      username\n    }\n  }\n": types.GetUserLookupByAccountDocument,
@@ -174,6 +182,22 @@ export function graphql(source: "\n  mutation UpdateClient($id: UUID!, $client: 
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation DeleteClient($id: UUID!) {\n    deleteClient(id: $id)\n  }\n"): (typeof documents)["\n  mutation DeleteClient($id: UUID!) {\n    deleteClient(id: $id)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query GetMyMemberships {\n    myMemberships {\n      accountId\n      userId\n      role\n    }\n  }\n"): (typeof documents)["\n  query GetMyMemberships {\n    myMemberships {\n      accountId\n      userId\n      role\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation AddUser($command: AddUserCommandInput!) {\n    addUser(command: $command) {\n      userId\n      temporaryPassword\n      accessCode\n    }\n  }\n"): (typeof documents)["\n  mutation AddUser($command: AddUserCommandInput!) {\n    addUser(command: $command) {\n      userId\n      temporaryPassword\n      accessCode\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation IssueAccessCode($id: UUID!) {\n    issueAccessCode(id: $id)\n  }\n"): (typeof documents)["\n  mutation IssueAccessCode($id: UUID!) {\n    issueAccessCode(id: $id)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation RedeemAccessCode($code: String!) {\n    redeemAccessCode(code: $code)\n  }\n"): (typeof documents)["\n  mutation RedeemAccessCode($code: String!) {\n    redeemAccessCode(code: $code)\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -321,7 +345,7 @@ export function graphql(source: "\n  mutation RevokeStaffDevice($staffDeviceRegi
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  fragment UserDetail on UserVm {\n    userId\n    username\n    emailAddress\n    firstName\n    secondName\n    lastName\n    secondSurname\n    dob\n    loginAttempts\n    accountId\n    active\n    integrationUser\n  }\n"): (typeof documents)["\n  fragment UserDetail on UserVm {\n    userId\n    username\n    emailAddress\n    firstName\n    secondName\n    lastName\n    secondSurname\n    dob\n    loginAttempts\n    accountId\n    active\n    integrationUser\n  }\n"];
+export function graphql(source: "\n  fragment UserDetail on UserVm {\n    userId\n    username\n    emailAddress\n    firstName\n    secondName\n    lastName\n    secondSurname\n    dob\n    loginAttempts\n    accountId\n    active\n    integrationUser\n    linkPending\n  }\n"): (typeof documents)["\n  fragment UserDetail on UserVm {\n    userId\n    username\n    emailAddress\n    firstName\n    secondName\n    lastName\n    secondSurname\n    dob\n    loginAttempts\n    accountId\n    active\n    integrationUser\n    linkPending\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

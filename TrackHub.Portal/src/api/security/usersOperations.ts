@@ -30,6 +30,7 @@ export const UserDetailFragment = graphql(`
     accountId
     active
     integrationUser
+    linkPending
   }
 `);
 
