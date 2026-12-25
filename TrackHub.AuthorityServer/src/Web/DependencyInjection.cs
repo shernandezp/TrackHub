@@ -13,6 +13,7 @@
 //  limitations under the License.
 //
 
+using System.Security.Cryptography.X509Certificates;
 using Ardalis.GuardClauses;
 using Quartz;
 using TrackHub.AuthorityServer.Infrastructure;
