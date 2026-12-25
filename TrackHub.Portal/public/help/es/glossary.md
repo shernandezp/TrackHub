@@ -145,7 +145,7 @@ El estado propio de un dispositivo sincronizado se muestra como **Sin asignar** 
 
 ## Términos de cuenta y plataforma
 
-**Cuenta** — El espacio de su organización en TrackHub, que contiene todas sus unidades, usuarios, dispositivos y datos. Una cuenta tiene un **Tipo** (Personal, Empresarial o Asociado) y un estado.
+**Cuenta** — El espacio de su organización en TrackHub, que contiene todas sus unidades, usuarios, dispositivos y datos. Una cuenta tiene un estado.
 
 **Estado de la cuenta** — El estado general de la cuenta: **Prueba, Activa, Suspendida, Cancelada** o **Archivada**. Las cuentas en Prueba y Activa funcionan con normalidad; las cuentas Suspendida, Cancelada y Archivada quedan bloqueadas con un mensaje "Cuenta No Disponible". Vea [Roles y permisos](topic:roles-and-permissions#estado-de-la-cuenta-cómo-se-ve-una-cuenta-suspendida).
 

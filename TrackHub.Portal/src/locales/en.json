@@ -20,12 +20,6 @@
     "message": "An unexpected error occurred. Please try reloading the page.",
     "reload": "Reload Page"
   },
-  "accountType": {
-    "personal": "Personal",
-    "business": "Business",
-    "associate": "Associate",
-    "asociate": "Associate"
-  },
   "deviceTypes": {
     "unknown": "Unknown",
     "aviation": "Aviation",
@@ -59,7 +53,6 @@
       "Gallons": "Gallons"
     },
     "regionHint": "Choosing a country proposes its currency, fuel unit and time zone; each can be changed. The currency is proposed on new records and written the way the country writes it; fuel is shown and typed in this unit.",
-    "type": "Type",
     "active": "Active",
     "addUser": "Add User",
     "status": "Status",

@@ -84,6 +84,7 @@ $function$;
 -- is taken among the segments within the nearest's distance stretched by 1 / cos(latitude).
 -- A heading (degrees clockwise from north) keeps only the roads that can be driven that way, so a moving vehicle
 -- is not placed on the opposite carriageway.
+-- The fraction stays inside the segment: pgRouting before 4.0 finds no path to a point at either end.
 CREATE OR REPLACE FUNCTION road.snap(p_lat double precision, p_lon double precision, p_profile text, p_component integer DEFAULT NULL,
     p_heading double precision DEFAULT NULL)
  RETURNS TABLE(segment bigint, fraction double precision, component integer)
@@ -112,7 +113,7 @@ BEGIN
              SELECT geom <-> $1 AS degrees FROM road.segment
              WHERE %1$s AND ST_DWithin(geom, $1, $2)
              ORDER BY geom <-> $1 LIMIT 1)
-         SELECT id, ST_LineLocatePoint(geom, $1), %2$s
+         SELECT id, least(greatest(ST_LineLocatePoint(geom, $1), 1e-6), 1 - 1e-6), %2$s
          FROM nearest JOIN road.segment ON ST_DWithin(geom, $1, nearest.degrees * $3 + 1e-9)
          WHERE %1$s AND ST_DWithin(geom::geography, $1::geography, 2000)
          ORDER BY ST_Distance(geom::geography, $1::geography) LIMIT 1', v_usable, v_profile.network)

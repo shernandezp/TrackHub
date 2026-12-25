@@ -20,12 +20,6 @@
     "message": "Ocurrió un error inesperado. Intente recargar la página.",
     "reload": "Recargar Página"
   },
-  "accountType": {
-    "personal": "Personal",
-    "business": "Empresarial",
-    "associate": "Asociado",
-    "asociate": "Asociado"
-  },
   "deviceTypes": {
     "unknown": "Desconocido",
     "aviation": "Aviación",
@@ -59,7 +53,6 @@
       "Gallons": "Galones"
     },
     "regionHint": "Al elegir un país se proponen su moneda, unidad de combustible y zona horaria; cada una se puede cambiar. La moneda se propone en los registros nuevos y se escribe como en el país; el combustible se muestra y se digita en esta unidad.",
-    "type": "Tipo",
     "active": "Activo",
     "addUser": "Agregar Usuario",
     "status": "Estado",

@@ -58,13 +58,12 @@ Una **cuenta** es un cliente — sus propios usuarios, unidades, dispositivos y 
    - **Nombre** (obligatorio), **Descripción** y **Zona horaria** — toda fecha que TrackHub calcula para la cuenta (hoy, totales diarios, rangos de reportes) se interpreta en esta zona.
    - **País**, **Moneda** y **Unidad de combustible** — al elegir el país se proponen la moneda, la unidad y la zona horaria; los tres se pueden cambiar. La moneda se propone en cada registro nuevo y se escribe como en el país (en Colombia, `$ 1.250.000`); el combustible se muestra y se digita en litros o galones.
    - **Correo Electrónico**, **Contraseña**, **Nombre**, **Apellido** — estos son el **primer usuario** de la cuenta, y solo aparecen al crear una cuenta nueva.
-   - **Tipo** (obligatorio) — **Personal**, **Empresarial** o **Asociado**.
    - **Activo** — déjelo marcado.
 3. Presione **Guardar**.
 
 **Qué ocurre al guardar.** TrackHub crea la cuenta y luego crea ese primer usuario dentro de ella **con el rol Gestor**. Esa persona es el administrador de la cuenta: puede administrar todo dentro de su propia cuenta, pero nada entre cuentas. **No** es un Administrador de la plataforma y no verá Administrador del Sistema.
 
-Solo **Nombre** y **Tipo** se exigen antes de que el diálogo guarde, pero si deja en blanco los campos del usuario la cuenta se crea sin nadie que pueda iniciar sesión en ella. Complételos siempre.
+Solo **Nombre** se exige antes de que el diálogo guarde, pero si deja en blanco los campos del usuario la cuenta se crea sin nadie que pueda iniciar sesión en ella. Complételos siempre.
 
 **El estado inicial** proviene de la casilla **Activo**: marcada da una cuenta **Activa**, sin marcar da una **Suspendida**. El estado **Prueba** no es algo que pueda elegir aquí ni al que pueda mover una cuenta después.
 

@@ -196,7 +196,6 @@ function useAccountsTableData(
     columns: [
       { name: "name", title:t('account.name'), align: "left" },
       { name: "description", title:t('account.description'), align: "left" },
-      { name: "type", title:t('account.type'), align: "center" },
       { name: "status", title:t('account.status'), align: "center" },
       { name: "modified", title:t('generic.modified'), align: "center" },
       { name: "action", title:t('generic.action'), align: "center" },
@@ -207,9 +206,6 @@ function useAccountsTableData(
     rows: rows.map(account => ({
       name: <Name name={account.name} />,
       description: <Description description={account.description} />,
-      type: (
-        <ArgonBadge variant="gradient" badgeContent={t(`accountType.${(account.type || '').toLowerCase()}` as 'accountType.personal', { defaultValue: account.type })} color="success" size="xs" container />
-      ),
       status: (() => {
         const name = ACCOUNT_STATUS_NAME[account.statusId as AccountStatusId] || 'ACTIVE';
         return (

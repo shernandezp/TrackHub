@@ -58,13 +58,12 @@ An **account** is a customer — its own users, units, devices, and data, sealed
    - **Name** (required), **Description**, and **Time zone** — every date TrackHub works out for the account (today, daily totals, report ranges) is read in this zone.
    - **Country**, **Currency** and **Fuel unit** — picking the country proposes the currency, the unit and the time zone; all three can be changed. The currency is proposed on every new record and written the way the country writes it (in Colombia, `$ 1,250,000`); fuel is shown and typed in litres or gallons.
    - **Email Address**, **Password**, **First Name**, **Last Name** — these are the account's **first user**, and they only appear when you are creating a new account.
-   - **Type** (required) — **Personal**, **Business**, or **Associate**.
    - **Active** — leave it ticked.
 3. Press **Save**.
 
 **What happens when you save.** TrackHub creates the account and then creates that first user inside it **with the Manager role**. That person is the account's administrator: they can run everything inside their own account but nothing across accounts. They are *not* a platform Administrator, and they will not see System Admin.
 
-Only **Name** and **Type** are enforced before the dialog will save, but if you leave the user fields blank the account is created with nobody who can sign in to it. Always fill them in.
+Only **Name** is enforced before the dialog will save, but if you leave the user fields blank the account is created with nobody who can sign in to it. Always fill them in.
 
 **The starting status** comes from the **Active** checkbox: ticked gives you an **Active** account, unticked gives you a **Suspended** one. The **Trial** status is not something you can pick here or move an account into afterwards.
 

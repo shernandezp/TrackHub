@@ -38,10 +38,13 @@ import type { AccountStatusName } from 'data/accountStatuses';
 
 const PAGE_SIZE = 10;
 
+// The type is not asked: nothing reads it. A new account is BUSINESS.
+const NEW_ACCOUNT_TYPE_ID = 2;
+
 function ManageAccounts() {
   const { t } = useTranslation();
   const handleAddClick = () => {
-    setAccountValues({ active: true, typeId: 0, timeZoneId: browserTimeZone() });
+    setAccountValues({ active: true, typeId: NEW_ACCOUNT_TYPE_ID, timeZoneId: browserTimeZone() });
     setAccountErrors({});
   };
 
@@ -82,7 +85,7 @@ function ManageAccounts() {
   const { columns, rows } = data;
 
   const handleSubmit = async () => {
-    if (validateAccount(['name', 'typeId'])) {
+    if (validateAccount(['name'])) {
       onSave(accountValues);
     }
   };

@@ -232,6 +232,12 @@ public class RoadNetworkSqlTests
     }
 
     [Test]
+    public async Task A_stop_past_the_end_of_a_road_is_placed_just_inside_it()
+    {
+        Assert.That(await FractionAsync((South, West - 0.001)), Is.GreaterThan(0).And.LessThan(1));
+    }
+
+    [Test]
     public async Task A_vehicle_heading_against_a_one_way_street_is_placed_on_another_street()
     {
         Assert.Multiple(async () =>

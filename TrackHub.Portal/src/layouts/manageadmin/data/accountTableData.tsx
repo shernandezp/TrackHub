@@ -18,7 +18,6 @@ import { useEffect, useMemo, useState, useContext } from "react";
 import type { ReactNode } from "react";
 import { Name, Description } from "controls/Tables/components/tableComponents";
 import ArgonTypography from "components/ArgonTypography";
-import ArgonBadge from "components/ArgonBadge";
 import ArgonButton from "components/ArgonButton";
 import Icon from "@mui/material/Icon";
 import { useAccountByUser, useUpdateAccount } from "queries/accounts";
@@ -92,7 +91,6 @@ function useAccountTableData(fetchData: boolean, handleEditClick: (account: Acco
     columns: [
       { name: "name", title:t('account.name'), align: "left" },
       { name: "description", title:t('account.description'), align: "left" },
-      { name: "type", title:t('account.type'), align: "center" },
       { name: "modified", title:t('generic.modified'), align: "center" },
       { name: "action", title:t('generic.action'), align: "center" },
       { name: "id" }
@@ -100,9 +98,6 @@ function useAccountTableData(fetchData: boolean, handleEditClick: (account: Acco
     rows: rows.map(account => ({
       name: <Name name={account.name} />,
       description: <Description description={account.description} />,
-      type: (
-        <ArgonBadge variant="gradient" badgeContent={account.type} color="success" size="xs" container />
-      ),
       modified: (
         <ArgonTypography variant="caption" color="secondary" fontWeight="medium">
           {formatDateTime(account.lastModified)}
