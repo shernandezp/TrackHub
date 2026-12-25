@@ -82,9 +82,10 @@ import { PermissionsContext, buildPermissionIndex } from "context/permissions";
 import { getAuthorizedActions } from "api/security/permissions";
 import type { AuthorizedAction } from "api/security/permissions";
 import AnnouncementBanner from "components/AnnouncementBanner";
+import { FIRST_PASSWORD_ROUTE } from "utils/userHandover";
 
 /** Both render their own full-page shell, so the Sidenav, Configurator and banner are suppressed. */
-const PUBLIC_ROUTES = ["/status", "/track"] as const;
+const PUBLIC_ROUTES = ["/status", "/track", FIRST_PASSWORD_ROUTE] as const;
 
 export default function App() {
   const [controller, dispatch] = useArgonController();

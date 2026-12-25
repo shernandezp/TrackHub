@@ -15,7 +15,9 @@
 
 using System.Security.Claims;
 using OpenIddict.Abstractions;
+using Common.Domain.Logins;
 using TrackHub.AuthorityServer.Domain.Interfaces;
+using TrackHub.AuthorityServer.Domain.Models;
 
 namespace TrackHub.AuthorityServer.Web.Helpers;
 
@@ -29,9 +31,11 @@ namespace TrackHub.AuthorityServer.Web.Helpers;
 /// </para>
 /// </summary>
 public sealed class SubjectValidity(
-    IUserReader userReader,
+    ILoginReader loginReader,
     IStaffCredentialReader staffCredentialReader)
 {
+    public const string LoginIdClaim = "login_id";
+
     // Re-stamped by Security on deactivation, password change, lock, reset and revocation; a
     // session minted before that (or one predating the claim) no longer matches and ends here.
     public const string SecurityStampClaim = "security_stamp";
@@ -40,9 +44,7 @@ public sealed class SubjectValidity(
     {
         ArgumentNullException.ThrowIfNull(principal);
 
-        var principalType = principal.FindFirst("principal_type")?.Value ?? "User";
-
-        if (string.Equals(principalType, "ServiceClient", StringComparison.OrdinalIgnoreCase))
+        if (TokenClaims.IsOfKind(principal, TokenClaims.ServiceClient))
         {
             return true;
         }
@@ -54,9 +56,9 @@ public sealed class SubjectValidity(
 
         var now = DateTimeOffset.UtcNow;
 
-        if (string.Equals(principalType, "Staff", StringComparison.OrdinalIgnoreCase))
+        if (TokenClaims.IsOfKind(principal, TokenClaims.Staff))
         {
-            if (!Guid.TryParse(principal.FindFirst("staff_credential_id")?.Value, out var credentialId))
+            if (!Guid.TryParse(principal.FindFirst(TokenClaims.StaffCredentialId)?.Value, out var credentialId))
             {
                 return false;
             }
@@ -65,23 +67,34 @@ public sealed class SubjectValidity(
             return credential is not null
                 && credential.Active
                 && !credential.ResetRequired
-                && (credential.LockedUntil is null || credential.LockedUntil <= now)
+                && !LoginLockout.IsLocked(credential.LockedUntil, now)
                 && credential.SecurityStamp == sessionStamp;
         }
 
-        var subject = principal.FindFirst("user_id")?.Value
-            ?? principal.FindFirst(OpenIddictConstants.Claims.Subject)?.Value
-            ?? principal.FindFirst(ClaimTypes.Sid)?.Value;
+        // A token names the membership it was issued for; the sign-in cookie names only the login.
+        var membershipId = principal.FindFirst(TokenClaims.UserId)?.Value
+            ?? principal.FindFirst(OpenIddictConstants.Claims.Subject)?.Value;
 
-        if (!Guid.TryParse(subject, out var userId))
+        if (Guid.TryParse(membershipId, out var userId))
+        {
+            var membership = await loginReader.GetMembershipSessionAsync(userId, cancellationToken);
+            return membership is not null
+                && LoginMembershipRule.IsUsable(membership.Active, membership.LinkPending)
+                && membership.SecurityStamp == sessionStamp
+                && CanSignIn(membership.Login, now);
+        }
+
+        if (!Guid.TryParse(principal.FindFirst(LoginIdClaim)?.Value, out var loginId))
         {
             return false;
         }
 
-        var user = await userReader.GetUserAsync(userId, cancellationToken);
-        return user != default
-            && user.Active
-            && (user.LockedUntil is null || user.LockedUntil <= now)
-            && user.SecurityStamp == sessionStamp;
+        var login = await loginReader.GetLoginSessionAsync(loginId, cancellationToken);
+        return login is not null
+            && login.SecurityStamp == sessionStamp
+            && CanSignIn(login, now);
     }
+
+    private static bool CanSignIn(LoginSessionVm login, DateTimeOffset now)
+        => !login.ResetRequired && !LoginLockout.IsLocked(login.LockedUntil, now);
 }

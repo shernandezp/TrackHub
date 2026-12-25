@@ -20,12 +20,6 @@
     "message": "Ocurrió un error inesperado. Intente recargar la página.",
     "reload": "Recargar Página"
   },
-  "accountType": {
-    "personal": "Personal",
-    "business": "Empresarial",
-    "associate": "Asociado",
-    "asociate": "Asociado"
-  },
   "deviceTypes": {
     "unknown": "Desconocido",
     "aviation": "Aviación",
@@ -59,7 +53,6 @@
       "Gallons": "Galones"
     },
     "regionHint": "Al elegir un país se proponen su moneda, unidad de combustible y zona horaria; cada una se puede cambiar. La moneda se propone en los registros nuevos y se escribe como en el país; el combustible se muestra y se digita en esta unidad.",
-    "type": "Tipo",
     "active": "Activo",
     "addUser": "Agregar Usuario",
     "status": "Estado",
@@ -585,6 +578,10 @@
   },
   "errors": {
     "clientUserTaken": "Ese usuario ya está vinculado a otro cliente. Elija un usuario sin cliente.",
+    "loginShared": "Este correo electrónico no se puede cambiar aquí. Pida a la persona que contacte a soporte.",
+    "accessNotPending": "Este usuario ya tiene acceso; no hay código de acceso que emitir.",
+    "accessPending": "Este usuario aún no ha ingresado su código de acceso. Entréguele primero el código; después podrá restablecer la contraseña o desbloquear la cuenta.",
+    "accessCodeInvalid": "Ese código de acceso no es válido. Revíselo o pida uno nuevo al administrador de esa cuenta.",
     "unexpected": "No se pudo completar la solicitud. Inténtelo de nuevo.",
     "featureDisabled": "Esta funcionalidad no está habilitada para su cuenta.",
     "accountSuspended": "Esta cuenta no está operativa actualmente.",
@@ -643,7 +640,8 @@
     "podDocumentInvalid": "El adjunto de prueba de entrega no es un documento válido para esta parada.",
     "tripImportInvalidRow": "Fila no válida",
     "tollImportInvalidRow": "Fila no válida",
-    "stopOrderUnavailable": "Las sugerencias de orden de paradas no están disponibles con el servicio de rutas de esta plataforma."
+    "stopOrderUnavailable": "Las sugerencias de orden de paradas no están disponibles con el servicio de rutas de esta plataforma.",
+    "accountSessionUnavailable": "No se puede acceder a una de sus cuentas en este momento. Inténtelo de nuevo en un momento."
   },
   "staff": {
     "name": "Nombre",
@@ -1345,7 +1343,13 @@
     "groupsHint": "Un usuario solo ve las unidades de sus grupos",
     "deleteTitle": "Eliminar Usuario",
     "deleteMessage": "¿Está seguro de que desea eliminar este usuario?",
-    "updatePassword": "Actualizar Contraseña"
+    "updatePassword": "Actualizar Contraseña",
+    "addByEmail": "Agregar por correo",
+    "addByEmailHint": "Para una persona que quizá ya ingresa a TrackHub. Una dirección nueva recibe una contraseña temporal; una conocida recibe un código de acceso.",
+    "emailInUse": "Este correo ya ingresa a TrackHub. Use “Agregar por correo”.",
+    "accessCodePending": "Código de acceso pendiente",
+    "newCode": "Nuevo código",
+    "resetWarning": "La persona deberá elegir una contraseña nueva en el próximo ingreso. Si también usa TrackHub en otra cuenta, ese acceso queda en pausa hasta que el administrador de esa cuenta le entregue un nuevo código de acceso."
   },
   "userprofile": {
     "title": "Perfil de Usuario",
@@ -2333,5 +2337,44 @@
     "searching": "Buscando…",
     "empty": "Ninguna dirección coincide. Pruebe agregando la ciudad.",
     "unavailable": "La búsqueda de direcciones no está disponible en este momento. Elija el punto en el mapa o escriba las coordenadas."
+  },
+  "accountSwitcher": {
+    "title": "Cambiar de cuenta"
+  },
+  "firstPassword": {
+    "title": "Elija su contraseña",
+    "intro": "Escriba la contraseña temporal que le entregaron y elija una contraseña que solo usted conozca.",
+    "emailAddress": "Correo electrónico",
+    "temporaryPassword": "Contraseña temporal",
+    "newPassword": "Contraseña nueva",
+    "confirmPassword": "Confirmar contraseña nueva",
+    "policy": "Mínimo 8 caracteres con una mayúscula, una minúscula y un número, y distinta de la contraseña temporal.",
+    "samePassword": "La contraseña nueva debe ser distinta de la temporal.",
+    "submit": "Guardar contraseña",
+    "refused": "El correo o la contraseña temporal no son correctos.",
+    "done": "Su contraseña quedó guardada. Ya puede ingresar.",
+    "signIn": "Ingresar"
+  },
+  "accessCode": {
+    "cardTitle": "Acceso a otra cuenta",
+    "cardHint": "Una cuenta que lo agregó le entregó un código de acceso. Escríbalo aquí para usar esa cuenta con este mismo ingreso.",
+    "field": "Código de acceso",
+    "redeem": "Agregar cuenta",
+    "added": "{{name}} quedó agregado a su ingreso.",
+    "addedUnnamed": "La cuenta quedó agregada a su ingreso."
+  },
+  "userHandover": {
+    "dialogTitle": "Envíe esto a la persona",
+    "title": {
+      "temporaryPassword": "Ingreso creado",
+      "accessCode": "Esta persona ya ingresa a TrackHub",
+      "alreadyMember": "No hay nada que enviar"
+    },
+    "newPerson": "Ya tiene acceso a TrackHub.\nAbra este enlace y elija su propia contraseña; luego ingrese:\n{{link}}\nCorreo: {{email}}\nContraseña temporal: {{password}}",
+    "knownSignIn": "Tiene un nuevo acceso en TrackHub.\nIngrese en {{portal}} con su correo y contraseña de siempre, abra su perfil y escriba este código de acceso: {{code}}\nEl código es válido por 7 días.",
+    "alreadyMember": "{{email}} ya tiene acceso aquí.",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "shownOnce": "Esto se muestra una sola vez y no queda guardado. Envíelo a la persona por fuera de TrackHub."
   }
 }

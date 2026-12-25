@@ -21,8 +21,8 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.AspNetCore.Authorization;
-using TrackHub.AuthorityServer.Application.Users.Queries.GetUserRole;
-using TrackHub.AuthorityServer.Application.Users.Queries.GetUsers;
+using TrackHub.AuthorityServer.Application.Logins;
+using TrackHub.AuthorityServer.Application.Logins.Queries.AuthenticateLogin;
 using System.Security.Authentication;
 using Microsoft.Extensions.Localization;
 using Common.Application.Exceptions;
@@ -33,8 +33,6 @@ namespace TrackHub.AuthorityServer.Web.Controllers;
 
 public class LoginController(ISender sender, IStringLocalizer<LoginController> localizer, ILogger<LoginController> logger, IConfiguration configuration) : Controller
 {
-    private const string StaffMobileClientId = "staff_mobile_client";
-
     [HttpGet]
     [AllowAnonymous]
     public IActionResult Index(string? returnUrl = null)
@@ -45,12 +43,18 @@ public class LoginController(ISender sender, IStringLocalizer<LoginController> l
 
     // The portal's public status page, so a user whose sign-in failed can check whether the platform
     // is the cause. Null when no usable portal origin is configured; the view then omits the link.
-    private string? PlatformStatusUrl()
+    private string? PlatformStatusUrl() => PortalUrl("/status");
+
+    // The password never travels in the link: the person types it on the portal page.
+    private string? PasswordChangeUrl(string emailAddress)
+        => PortalUrl("/account/password") is { } page ? QueryHelpers.AddQueryString(page, "email", emailAddress) : null;
+
+    private string? PortalUrl(string path)
     {
         var origin = configuration.GetAllowedCorsOrigins().FirstOrDefault();
 
         return Uri.TryCreate(origin, UriKind.Absolute, out var baseUri)
-            ? new Uri(baseUri, "/status").ToString()
+            ? new Uri(baseUri, path).ToString()
             : null;
     }
 
@@ -82,11 +86,11 @@ public class LoginController(ISender sender, IStringLocalizer<LoginController> l
                 var staffClaims = new List<Claim>
                 {
                     new(ClaimTypes.Sid, staff.StaffId.ToString()),
-                    new("principal_type", "Staff"),
-                    new("staff_id", staff.StaffId.ToString()),
-                    new("staff_credential_id", staff.StaffCredentialId.ToString()),
-                    new("account_id", staff.AccountId.ToString()),
-                    new("client_id", StaffMobileClientId),
+                    new(TokenClaims.PrincipalType, TokenClaims.Staff),
+                    new(TokenClaims.StaffId, staff.StaffId.ToString()),
+                    new(TokenClaims.StaffCredentialId, staff.StaffCredentialId.ToString()),
+                    new(TokenClaims.AccountId, staff.AccountId.ToString()),
+                    new(TokenClaims.ClientId, TokenClaims.StaffMobileClientId),
                     new(SubjectValidity.SecurityStampClaim, staff.SecurityStamp.ToString())
                 };
 
@@ -94,25 +98,16 @@ public class LoginController(ISender sender, IStringLocalizer<LoginController> l
                 return Redirect(model.ReturnUrl);
             }
 
-            var user = await sender.Send(new GetUsersQuery(model.Email, model.Password));
+            // The cookie names the login only: the authorize endpoint picks the account per request.
+            var login = await sender.Send(new AuthenticateLoginQuery(model.Email, model.Password));
 
             var claims = new List<Claim>
             {
-                new(ClaimTypes.Sid, $"{user.UserId}"),
-                new("principal_type", "User"),
-                new("user_id", $"{user.UserId}"),
-                new("account_id", $"{user.AccountId}"),
-                new(SubjectValidity.SecurityStampClaim, $"{user.SecurityStamp}")
+                new(ClaimTypes.Sid, $"{login.LoginId}"),
+                new(TokenClaims.PrincipalType, TokenClaims.User),
+                new(SubjectValidity.LoginIdClaim, $"{login.LoginId}"),
+                new(SubjectValidity.SecurityStampClaim, $"{login.SecurityStamp}")
             };
-
-            // The role claim feeds ICurrentPrincipal.Role on every resource service (privileged
-            // account-wide reads, role-addressed notifications). Users without a role row simply
-            // carry no role claim.
-            var role = await sender.Send(new GetUserRoleQuery(user.UserId));
-            if (!string.IsNullOrEmpty(role))
-            {
-                claims.Add(new Claim(ClaimTypes.Role, role));
-            }
 
             var claimsIdentity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
 
@@ -123,6 +118,10 @@ public class LoginController(ISender sender, IStringLocalizer<LoginController> l
         catch (AuthenticationException ex)
         {
             model.AuthenticationFailedMessage = localizer[ex.Message] ?? localizer["UnknownError"];
+            if (ex.Message == LoginRejections.PasswordChangeRequired)
+            {
+                model.PasswordChangeUrl = PasswordChangeUrl(model.Email);
+            }
         }
         catch (ValidationException ex)
         {
@@ -155,8 +154,8 @@ public class LoginController(ISender sender, IStringLocalizer<LoginController> l
         }
 
         var query = QueryHelpers.ParseQuery(returnUrl[queryStart..]);
-        return query.TryGetValue("client_id", out var clientId)
-            && string.Equals(clientId.ToString(), StaffMobileClientId, StringComparison.Ordinal);
+        return query.TryGetValue(TokenClaims.ClientId, out var clientId)
+            && string.Equals(clientId.ToString(), TokenClaims.StaffMobileClientId, StringComparison.Ordinal);
     }
 
     // Same rule as IUrlHelper.IsLocalUrl, without depending on MVC's url helper being wired up.

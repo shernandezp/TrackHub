@@ -13,10 +13,10 @@
 //  limitations under the License.
 //
 
+using static Infrastructure.UnitTests.SecurityStoreTests;
 using Common.Application.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using TrackHub.Security.Infrastructure;
-using TrackHub.Security.Infrastructure.Entities;
 using TrackHub.Security.Infrastructure.Readers;
 
 namespace Infrastructure.UnitTests;
@@ -39,9 +39,6 @@ internal class UserReaderTests
         return principal.Object;
     }
 
-    private static User NewUser(Guid accountId, string username)
-        => new(username, "pw", $"{username}@mail.com", "first", null, "last", null, null, true, 0, accountId);
-
     [Test]
     public async Task GetUsersAsync_ReportsTheUnpagedTotalNotThePageLength()
     {
@@ -58,6 +55,47 @@ internal class UserReaderTests
         {
             Assert.That(page.Items, Has.Count.EqualTo(3));
             Assert.That(page.TotalCount, Is.EqualTo(7));
+        });
+    }
+
+    [Test]
+    public async Task AUsername_IsUniqueWithinItsAccount_AndFreeInAnother()
+    {
+        var accountId = Guid.NewGuid();
+        await using var context = NewContext(nameof(AUsername_IsUniqueWithinItsAccount_AndFreeInAnother));
+        var ana = NewUser(accountId, "ana");
+        var luis = NewUser(accountId, "luis");
+        await context.Users.AddRangeAsync(ana, luis, NewUser(Guid.NewGuid(), "elsewhere"));
+        await context.SaveChangesAsync(CancellationToken.None);
+        var reader = new UserReader(context, ServicePrincipal());
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await reader.ValidateNewUsernameAsync(accountId, "ana", CancellationToken.None), Is.False);
+            Assert.That(await reader.ValidateNewUsernameAsync(accountId, "elsewhere", CancellationToken.None), Is.True, "another account's username is free here");
+            Assert.That(await reader.ValidateUsernameAsync(luis.UserId, "ana", CancellationToken.None), Is.False);
+            Assert.That(await reader.ValidateUsernameAsync(luis.UserId, "elsewhere", CancellationToken.None), Is.True);
+            Assert.That(await reader.ValidateUsernameAsync(ana.UserId, "ana", CancellationToken.None), Is.True, "a user keeps its own");
+        });
+    }
+
+    [Test]
+    public async Task AnEmailAddress_IsTakenOnceALoginHasIt_ExceptForThatLoginsOwnUser()
+    {
+        var accountId = Guid.NewGuid();
+        await using var context = NewContext(nameof(AnEmailAddress_IsTakenOnceALoginHasIt_ExceptForThatLoginsOwnUser));
+        var ana = NewUser(accountId, "ana");
+        var luis = NewUser(accountId, "luis");
+        await context.Users.AddRangeAsync(ana, luis);
+        await context.SaveChangesAsync(CancellationToken.None);
+        var reader = new UserReader(context, ServicePrincipal());
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await reader.ValidateEmailAddressAsync("ANA@mail.com", CancellationToken.None), Is.False);
+            Assert.That(await reader.ValidateEmailAddressAsync("free@mail.com", CancellationToken.None), Is.True);
+            Assert.That(await reader.ValidateEmailAddressAsync(ana.UserId, "ana@mail.com", CancellationToken.None), Is.True);
+            Assert.That(await reader.ValidateEmailAddressAsync(luis.UserId, "ana@mail.com", CancellationToken.None), Is.False);
         });
     }
 

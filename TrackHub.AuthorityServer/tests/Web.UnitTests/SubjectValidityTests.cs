@@ -30,18 +30,20 @@ public class SubjectValidityTests
     private static readonly Guid StaffId = Guid.NewGuid();
     private static readonly Guid CredentialId = Guid.NewGuid();
     private static readonly Guid UserId = Guid.NewGuid();
+    private static readonly Guid LoginId = Guid.NewGuid();
     private static readonly Guid Stamp = Guid.NewGuid();
+    private static readonly Guid LoginStamp = Guid.NewGuid();
 
     private Mock<IStaffCredentialReader> _credentials = null!;
-    private Mock<IUserReader> _users = null!;
+    private Mock<ILoginReader> _logins = null!;
     private SubjectValidity _validity = null!;
 
     [SetUp]
     public void SetUp()
     {
         _credentials = new Mock<IStaffCredentialReader>();
-        _users = new Mock<IUserReader>();
-        _validity = new SubjectValidity(_users.Object, _credentials.Object);
+        _logins = new Mock<ILoginReader>();
+        _validity = new SubjectValidity(_logins.Object, _credentials.Object);
     }
 
     private static ClaimsPrincipal Principal(params Claim[] claims)
@@ -64,9 +66,20 @@ public class SubjectValidityTests
         => _credentials.Setup(r => r.GetCredentialSessionAsync(CredentialId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new StaffCredentialSessionVm(active, lockedUntil, resetRequired, stamp ?? Stamp));
 
-    private void User(bool active = true, DateTimeOffset? lockedUntil = null, Guid? stamp = null)
-        => _users.Setup(r => r.GetUserAsync(UserId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new UserVm(UserId, "user", string.Empty, "user@mail.com", DateTimeOffset.UtcNow, active, 0, lockedUntil, Guid.NewGuid(), stamp ?? Stamp));
+    private static ClaimsPrincipal CookiePrincipal(Guid? stamp = null)
+        => Principal(
+            new Claim("principal_type", "User"),
+            new Claim(ClaimTypes.Sid, LoginId.ToString()),
+            new Claim(SubjectValidity.LoginIdClaim, LoginId.ToString()),
+            new Claim(SubjectValidity.SecurityStampClaim, (stamp ?? LoginStamp).ToString()));
+
+    private void User(bool active = true, DateTimeOffset? lockedUntil = null, Guid? stamp = null, bool linkPending = false, bool resetRequired = false)
+        => _logins.Setup(r => r.GetMembershipSessionAsync(UserId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new MembershipSessionVm(active, linkPending, stamp ?? Stamp, new LoginSessionVm(resetRequired, lockedUntil, LoginStamp)));
+
+    private void Login(DateTimeOffset? lockedUntil = null, bool resetRequired = false, Guid? stamp = null)
+        => _logins.Setup(r => r.GetLoginSessionAsync(LoginId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new LoginSessionVm(resetRequired, lockedUntil, stamp ?? LoginStamp));
 
     [Test]
     public async Task ALiveStaffCredentialWithTheSameStamp_KeepsItsSession()
@@ -135,6 +148,40 @@ public class SubjectValidityTests
     }
 
     [Test]
+    public async Task AMembershipWaitingForItsAccessCode_LosesTheSession()
+    {
+        User(linkPending: true);
+        Assert.That(await _validity.IsStillValidAsync(UserPrincipal(), CancellationToken.None), Is.False);
+    }
+
+    [Test]
+    public async Task ALoginThatMustReplaceItsPassword_EndsItsTokens()
+    {
+        User(resetRequired: true);
+        Assert.That(await _validity.IsStillValidAsync(UserPrincipal(), CancellationToken.None), Is.False);
+    }
+
+    [Test]
+    public async Task ASignInCookie_LivesWhileItsLoginCanSignIn()
+    {
+        Login();
+        Assert.That(await _validity.IsStillValidAsync(CookiePrincipal(), CancellationToken.None), Is.True);
+
+        Login(lockedUntil: DateTimeOffset.UtcNow.AddMinutes(5));
+        Assert.That(await _validity.IsStillValidAsync(CookiePrincipal(), CancellationToken.None), Is.False);
+
+        Login(resetRequired: true);
+        Assert.That(await _validity.IsStillValidAsync(CookiePrincipal(), CancellationToken.None), Is.False);
+
+        Login(stamp: Guid.NewGuid());
+        Assert.That(await _validity.IsStillValidAsync(CookiePrincipal(), CancellationToken.None), Is.False);
+    }
+
+    [Test]
+    public async Task ASignInCookieOfADeletedLogin_IsEnded()
+        => Assert.That(await _validity.IsStillValidAsync(CookiePrincipal(), CancellationToken.None), Is.False);
+
+    [Test]
     public async Task APasswordChangeReStampsTheUser_AndEndsOlderSessions()
     {
         User(stamp: Guid.NewGuid());
@@ -154,7 +201,7 @@ public class SubjectValidityTests
     {
         var service = Principal(new Claim("principal_type", "ServiceClient"));
         Assert.That(await _validity.IsStillValidAsync(service, CancellationToken.None), Is.True);
-        _users.VerifyNoOtherCalls();
+        _logins.VerifyNoOtherCalls();
         _credentials.VerifyNoOtherCalls();
     }
 }

@@ -1,4 +1,4 @@
-﻿// Copyright (c) 2025 Sergio Hernandez. All rights reserved.
+// Copyright (c) 2025 Sergio Hernandez. All rights reserved.
 //
 //  Licensed under the Apache License, Version 2.0 (the "License").
 //  You may not use this file except in compliance with the License.
@@ -15,11 +15,13 @@
 
 using Common.Application.Interfaces;
 using TrackHub.Security.Application.Audit.Events;
+using TrackHub.Security.Application.Logins;
+using TrackHub.Security.Domain.Constants;
 
 namespace TrackHub.Security.Application.Users.Commands.Update;
 [Authorize(Resource = Resources.Users, Action = Actions.Custom)]
 // Enforcement: the handler allows self or a same-account manager (UserReader.IsManagerAsync), and
-// UserWriter.UpdatePasswordAsync additionally calls RequireAccountAccess on the loaded row.
+// UserWriter additionally calls RequireAccountAccess on the loaded row.
 [AccountScopeEnforcedInHandler]
 public readonly record struct UpdatePasswordCommand(UserPasswordDto User) : IRequest;
 public class UpdatePasswordCommandHandler(IUserWriter writer, IUserReader reader, IUser user, IPublisher publisher, ICurrentPrincipal principal) : IRequestHandler<UpdatePasswordCommand>
@@ -28,20 +30,21 @@ public class UpdatePasswordCommandHandler(IUserWriter writer, IUserReader reader
 
     public async Task Handle(UpdatePasswordCommand request, CancellationToken cancellationToken)
     {
-        var isManager = false;
-        if (request.User.UserId != UserId)
+        // One writer call per case, and no reset through a membership that waits for its access code.
+        if (request.User.UserId == UserId)
         {
-            isManager = await reader.IsManagerAsync(request.User.UserId, UserId, cancellationToken);
+            await writer.ChangeOwnPasswordAsync(request.User, cancellationToken);
         }
-        if (request.User.UserId == UserId || isManager)
+        else if (await reader.IsManagerAsync(request.User.UserId, UserId, cancellationToken))
         {
-            await writer.UpdatePasswordAsync(request.User, verifyCurrentPassword: !isManager, cancellationToken);
-
-            await publisher.Publish(SecurityAudit.Event(principal, "UserPasswordChanged", "User", request.User.UserId.ToString(), principal.AccountId), cancellationToken);
+            PendingAccess.Refuse(await reader.GetUserAsync(request.User.UserId, cancellationToken));
+            await writer.ResetPasswordAsync(request.User, cancellationToken);
         }
         else
         {
             throw new UnauthorizedAccessException();
         }
+
+        await publisher.Publish(SecurityAudit.Event(principal, LoginAuditActions.UserPasswordChanged, LoginAuditActions.UserResource, request.User.UserId.ToString(), principal.AccountId), cancellationToken);
     }
 }

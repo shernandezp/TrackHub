@@ -23,6 +23,11 @@ import useServerList, { useClampPage } from "controls/Tables/useServerList";
 import TableAccordion from "controls/Accordions/TableAccordion";
 import UserFormDialog from 'layouts/manageadmin/components/users/UserDialog';
 import PasswordFormDialog from 'layouts/manageadmin/components/users/PasswordDialog';
+import AddByEmailDialog from 'layouts/manageadmin/components/users/AddByEmailDialog';
+import HandoverDialog, { type Handover } from 'controls/Dialogs/HandoverDialog';
+import ArgonBox from 'components/ArgonBox';
+import ArgonButton from 'components/ArgonButton';
+import Icon from '@mui/material/Icon';
 import useForm from 'controls/Dialogs/useForm';
 import ConfirmDialog from 'controls/Dialogs/ConfirmDialog';
 import useUserTableData from "layouts/manageadmin/data/usersTableData";
@@ -55,6 +60,8 @@ function ManageUsers() {
   };
 
   const [expanded, setExpanded] = useState(false);
+  const [addByEmailOpen, setAddByEmailOpen] = useState(false);
+  const [handover, setHandover] = useState<Handover | null>(null);
   const { page, setPage, searchDraft, setSearchDraft, params } = useServerList(PAGE_SIZE);
   const {
     data,
@@ -72,7 +79,11 @@ function ManageUsers() {
       handleEditClick,
       handleUpdatePasswordClick,
       handleDeleteClick,
-      params
+      params,
+      {
+        onHandover: setHandover,
+        onEmailInUse: () => setUserErrors({ emailAddress: t('user.emailInUse') }),
+      }
     );
   useClampPage(page, PAGE_SIZE, totalCount, setPage);
 
@@ -106,6 +117,12 @@ function ManageUsers() {
         setOpen={setOpen}
         handleAddClick={handleAddClick}
         setExpanded={setExpanded}>
+        <ArgonBox display="flex" justifyContent="flex-end" mb={1}>
+          <ArgonButton variant="outlined" color="dark" size="small" onClick={() => setAddByEmailOpen(true)} data-testid="users-add-by-email">
+            <Icon fontSize="small" sx={{ mr: 0.5 }}>person_add</Icon>
+            {t('user.addByEmail')}
+          </ArgonButton>
+        </ArgonBox>
         <ServerSearch value={searchDraft} onChange={setSearchDraft} />
         <Table columns={columns} rows={rows} selectedField='user' serverPaged />
         <ServerPagination
@@ -134,6 +151,10 @@ function ManageUsers() {
         handleChange={handlePasswordChange}
         errors={passwordErrors}
       />
+
+      <AddByEmailDialog open={addByEmailOpen} setOpen={setAddByEmailOpen} onAdded={setHandover} />
+
+      <HandoverDialog handover={handover} onClose={() => setHandover(null)} />
 
       <ConfirmDialog
         title={t('user.deleteTitle')}

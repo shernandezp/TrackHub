@@ -1,4 +1,4 @@
-﻿// Copyright (c) 2025 Sergio Hernandez. All rights reserved.
+// Copyright (c) 2025 Sergio Hernandez. All rights reserved.
 //
 //  Licensed under the Apache License, Version 2.0 (the "License").
 //  You may not use this file except in compliance with the License.
@@ -13,9 +13,12 @@
 //  limitations under the License.
 //
 
+using Common.Application.Exceptions;
 using Common.Application.Interfaces;
+using Common.Domain.Helpers;
 using TrackHub.Security.Application.Audit.Events;
 using TrackHub.Security.Application.Users.Events;
+using TrackHub.Security.Domain.Constants;
 
 namespace TrackHub.Security.Application.Users.Commands.Update;
 
@@ -24,14 +27,20 @@ namespace TrackHub.Security.Application.Users.Commands.Update;
 // owning account before mutating it.
 [AccountScopeEnforcedInHandler]
 public readonly record struct UpdateUserCommand(UpdateUserDto User) : IRequest;
-public class UpdateUserCommandHandler(IUserWriter writer, IUserReader reader, IPublisher publisher, ICurrentPrincipal principal) : IRequestHandler<UpdateUserCommand>
+public class UpdateUserCommandHandler(IUserWriter writer, IUserReader reader, IMembershipReader memberships, IPublisher publisher, ICurrentPrincipal principal) : IRequestHandler<UpdateUserCommand>
 {
 
     public async Task Handle(UpdateUserCommand request, CancellationToken cancellationToken)
     {
-        await writer.UpdateUserAsync(request.User, cancellationToken);
-
+        // An address shared with another account is not this account's to change.
         var stored = await reader.GetUserAsync(request.User.UserId, cancellationToken);
+        if (stored.EmailAddress != EmailAddresses.Normalize(request.User.EmailAddress)
+            && await memberships.IsLoginSharedAsync(request.User.UserId, cancellationToken))
+        {
+            throw ConflictException.WithCode(LoginErrorCodes.LoginShared);
+        }
+
+        await writer.UpdateUserAsync(request.User, cancellationToken);
         var user = new UpdateUserShrankDto(request.User.UserId, request.User.Username, request.User.Active, UserUpdated.EffectiveRole(stored.Roles), stored.AccountId);
 
         await publisher.Publish(new UserUpdated.Notification(request.User.UserId, user), cancellationToken);

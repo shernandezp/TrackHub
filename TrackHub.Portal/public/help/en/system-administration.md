@@ -21,7 +21,7 @@ Press **Add** to open the **Account Details** dialog and create an account. It c
 
 - **Name** (required), **Description**, and **Time zone** — every date TrackHub works out for the account is read in this zone.
 - The first user for the account: **Email Address** (required), **Password** (required), **First Name** (required), **Last Name** (required). These fields appear only when creating a new account.
-- **Type** (required) and an **Active** checkbox.
+- An **Active** checkbox.
 
 Press **Save**. Creating an account also creates its first user from those fields, **with the Manager role** — that person administers their own account but has no platform-wide access. Use **Edit** on a row to change an existing account's name, description, time zone, type, or active flag (the user fields are hidden when editing).
 

@@ -29,6 +29,7 @@ public interface IUserReader
     Task<IReadOnlyCollection<UserLookupVm>> GetUserLookupByAccountAsync(Guid accountId, int fetchSize, CancellationToken cancellationToken);
     Task<bool> ValidateEmailAddressAsync(string emailAddress, CancellationToken cancellationToken);
     Task<bool> ValidateEmailAddressAsync(Guid userId, string emailAddress, CancellationToken cancellationToken);
+    Task<bool> ValidateNewUsernameAsync(Guid accountId, string username, CancellationToken cancellationToken);
     Task<bool> ValidateUsernameAsync(Guid userId, string username, CancellationToken cancellationToken);
     Task<bool> IsAdminAsync(Guid userId, CancellationToken cancellationToken);
     Task<bool> IsManagerAsync(Guid userId, CancellationToken cancellationToken);

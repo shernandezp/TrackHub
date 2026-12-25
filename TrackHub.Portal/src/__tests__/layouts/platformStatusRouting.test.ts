@@ -63,11 +63,11 @@ describe('platformStatus route definition', () => {
     expect(statusRoute?.featureKey).toBeUndefined();
   });
 
-  // Only two screens are public: the status page, and the anonymous customer trip
-  // tracking page whose visitors have no account to sign in with.
+  // Three screens are public: the status page, the anonymous customer trip tracking page whose
+  // visitors have no account to sign in with, and the page that replaces a temporary password.
   it('shares the public flag with no route beyond the known anonymous screens', () => {
     expect(allRoutes.filter((route) => route.public).map((route) => route.key).sort()).toEqual(
-      ['platformStatus', 'tripTracking']
+      ['firstPassword', 'platformStatus', 'tripTracking']
     );
   });
 });

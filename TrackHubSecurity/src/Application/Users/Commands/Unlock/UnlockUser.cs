@@ -15,6 +15,7 @@
 
 using Common.Application.Interfaces;
 using TrackHub.Security.Application.Audit.Events;
+using TrackHub.Security.Application.Logins;
 
 namespace TrackHub.Security.Application.Users.Commands.Unlock;
 
@@ -28,8 +29,9 @@ public class UnlockUserCommandHandler(IUserWriter writer, IUserReader reader, IP
 {
     public async Task Handle(UnlockUserCommand request, CancellationToken cancellationToken)
     {
-        await writer.UnlockUserAsync(request.UserId, cancellationToken);
         var user = await reader.GetUserAsync(request.UserId, cancellationToken);
+        PendingAccess.Refuse(user); // The lockout belongs to a login this account does not hold yet
+        await writer.UnlockUserAsync(request.UserId, cancellationToken);
         await publisher.Publish(SecurityAudit.Event(principal, "UnlockUser", "User", request.UserId.ToString(), user.AccountId), cancellationToken);
     }
 }

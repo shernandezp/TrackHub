@@ -22,7 +22,7 @@ import { tokenStore } from 'api/core/tokenStore';
 // A response is a failure ONLY when it carries no usable data.
 vi.mock('axios');
 vi.mock('api/core/tokenStore', () => ({
-  tokenStore: { acquireValidAccessToken: vi.fn() },
+  tokenStore: { acquireValidAccessTokenFor: vi.fn() },
 }));
 // endpoints.ts resolves REACT_APP_* URLs at import time; provide a static map so
 // the module graph loads without the runtime env the dev/build pipeline injects.
@@ -46,7 +46,7 @@ const run = () => executeGraphQL<PositionsData, Record<string, never>>('router',
 describe('executeGraphQL partial-success handling', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(tokenStore.acquireValidAccessToken).mockResolvedValue('access-token');
+    vi.mocked(tokenStore.acquireValidAccessTokenFor).mockResolvedValue('access-token');
   });
 
   test('returns the data payload for a clean success', async () => {

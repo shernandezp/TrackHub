@@ -43,10 +43,12 @@ const TripTracking = lazy(() => import("layouts/triptracking"));
 const Profile = lazy(() => import("layouts/profile"));
 const PlatformStatus = lazy(() => import("layouts/platformstatus"));
 const Callback = lazy(() => import("layouts/authentication/callback"));
+const FirstPassword = lazy(() => import("layouts/authentication/password"));
 const ErrorPage = lazy(() => import("layouts/authentication/error"));
 import PrincipalTypes from "constants/principalTypes";
 import type { PrincipalType } from "constants/principalTypes";
 import { editionRoutes } from "edition/routes";
+import { FIRST_PASSWORD_ROUTE } from "utils/userHandover";
 
 /**
  * Consumed by `App` (route rendering + role/feature-flag filtering) and `controls/Sidenav`.
@@ -187,6 +189,15 @@ const routes: RouteDefinition[] = [
     key: "callback",
     route: "/authentication/callback",
     component: <Callback />,
+  },
+  {
+    // Public: a person holding a temporary password cannot sign in until this page replaces it.
+    type: "hidden",
+    name: "FirstPassword",
+    key: "firstPassword",
+    route: FIRST_PASSWORD_ROUTE,
+    public: true,
+    component: <FirstPassword />,
   },
   // Edition extension point (src/edition/routes.ts): additional routes registered by
   // distributions built on this codebase; empty in this repository.

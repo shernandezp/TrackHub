@@ -22,9 +22,9 @@ import type {
   UpdateCurrentUserDtoInput,
 } from 'api/security/users';
 import type { ListParams } from 'api/core/paging';
-import { ApiError } from 'api/core/errors';
 import { createUserRole } from 'api/security/roles';
 import { createUserGroup } from 'api/manager/groups';
+import { whenReplicated } from 'utils/whenReplicated';
 
 export const userKeys = {
   all: ['users'] as const,
@@ -130,20 +130,10 @@ export function useUnlockUser() {
 
 // A user is created with its role and groups. Manager learns of a new user a moment
 // after Security creates it, so the group step waits for that instead of failing.
-const REPLICA_WAIT_MS = 500;
-const REPLICA_WAIT_TRIES = 30;
+const REPLICA_WAIT_MS = 15_000;
 
-async function addToGroupOnceKnown(userId: string, groupId: number): Promise<void> {
-  for (let attempt = 0; ; attempt += 1) {
-    try {
-      await createUserGroup(userId, groupId);
-      return;
-    } catch (error) {
-      if (!(error instanceof ApiError) || error.code !== 'NOT_FOUND' || attempt >= REPLICA_WAIT_TRIES) throw error;
-      await new Promise((resolve) => setTimeout(resolve, REPLICA_WAIT_MS));
-    }
-  }
-}
+const addToGroupOnceKnown = (userId: string, groupId: number): Promise<unknown> =>
+  whenReplicated(() => createUserGroup(userId, groupId), { timeoutMs: REPLICA_WAIT_MS }); // The one wait for a record another service has yet to learn of
 
 export function useCreateUserWithAccess() {
   const queryClient = useQueryClient();

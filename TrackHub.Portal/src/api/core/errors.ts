@@ -55,6 +55,10 @@ export const ERROR_CODE_I18N: Record<string, string> = {
   GEOCODER_UNAVAILABLE: 'errors.geocoderUnavailable',
   PROVIDER_HOST_NOT_ALLOWED: 'errors.providerHostNotAllowed',
   POSITION_HISTORY_LIMIT_EXCEEDED: 'errors.positionHistoryLimitExceeded',
+  LOGIN_SHARED: 'errors.loginShared',
+  ACCESS_NOT_PENDING: 'errors.accessNotPending',
+  ACCESS_PENDING: 'errors.accessPending',
+  ACCESS_CODE_INVALID: 'errors.accessCodeInvalid',
   // TrackHub.TripManagement Domain/Constants/TripConstants.cs → TripErrorCodes
   TRIP_NOT_FOUND: 'errors.tripNotFound',
   TRIP_FORBIDDEN: 'errors.tripForbidden',
@@ -128,6 +132,8 @@ function refusalMessage(entry: GraphQLErrorEntry): string {
 /** Per-call transport options; React Query hands `signal` to every queryFn. */
 export interface RequestOptions {
   signal?: AbortSignal;
+  /** Another account of the same sign-in to address the request to; omitted = the account signed in to. */
+  accountId?: string;
 }
 
 export const REQUEST_CANCELLED_CODE = 'REQUEST_CANCELLED';

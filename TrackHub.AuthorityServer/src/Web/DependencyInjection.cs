@@ -47,6 +47,8 @@ public static class DependencyInjection
                 _.AllowClientCredentialsFlow();
                 _.AllowRefreshTokenFlow();
                 _.AllowPasswordFlow();
+                // One sign-in obtains a token for another account it belongs to.
+                _.AllowTokenExchangeFlow();
                 _.AllowAuthorizationCodeFlow().RequireProofKeyForCodeExchange();
 
                 _.SetAuthorizationEndpointUris("authorize");

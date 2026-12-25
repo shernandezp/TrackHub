@@ -25,18 +25,18 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.ToTable(name: TableMetadata.User, schema: SchemaMetadata.Security);
 
         builder.Property(x => x.UserId).HasColumnName("id");
+        builder.Property(x => x.LoginId).HasColumnName("loginid");
         builder.Property(x => x.Username).HasColumnName("username");
-        builder.Property(x => x.Password).HasColumnName("password");
         builder.Property(x => x.FirstName).HasColumnName("firstname");
         builder.Property(x => x.SecondName).HasColumnName("secondname");
         builder.Property(x => x.LastName).HasColumnName("lastname");
         builder.Property(x => x.SecondSurname).HasColumnName("secondsurname");
-        builder.Property(x => x.EmailAddress).HasColumnName("emailaddress");
         builder.Property(x => x.DOB).HasColumnName("dob");
-        builder.Property(x => x.Verified).HasColumnName("verified");
         builder.Property(x => x.Active).HasColumnName("active");
-        builder.Property(x => x.LoginAttempts).HasColumnName("loginattempts");
-        builder.Property(x => x.LockedUntil).HasColumnName("lockeduntil");
+        builder.Property(x => x.LinkPending).HasColumnName("linkpending").HasDefaultValue(false);
+        builder.Property(x => x.LinkCodeHash).HasColumnName("linkcodehash").HasMaxLength(AccessCodePolicy.HashLength).IsFixedLength();
+        builder.Property(x => x.LinkCodeExpiresAt).HasColumnName("linkcodeexpiresat");
+        builder.Property(x => x.LinkCodeFailedAttempts).HasColumnName("linkcodefailedattempts").HasDefaultValue(0);
         builder.Property(x => x.AccountId).HasColumnName("accountid");
         builder.Property(x => x.IntegrationUser).HasColumnName("integrationuser");
         builder.Property(x => x.SecurityStamp).HasColumnName("securitystamp");
@@ -45,23 +45,18 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             .HasMaxLength(ColumnMetadata.DefaultUserNameLength)
             .IsRequired();
 
-        builder.Property(t => t.Password)
-            .HasMaxLength(ColumnMetadata.DefaultPasswordLength)
-            .IsRequired();
+        builder.HasOne(x => x.Login)
+            .WithMany(l => l.Memberships)
+            .HasForeignKey(x => x.LoginId)
+            .OnDelete(DeleteBehavior.Restrict);
 
-        builder.Property(t => t.EmailAddress)
-            .HasMaxLength(ColumnMetadata.DefaultEmailLength)
-            .IsRequired();
-
-        // Login resolves a user by emailaddress with SingleOrDefault, and username and emailaddress
-        // are GLOBALLY unique; AccountId carries the per-tenant user listings.
-        builder.HasIndex(x => x.Username)
+        builder.HasIndex(x => new { x.AccountId, x.LoginId })
             .IsUnique()
-            .HasDatabaseName("ix_users_username");
+            .HasDatabaseName("ux_users_accountid_loginid");
 
-        builder.HasIndex(x => x.EmailAddress)
+        builder.HasIndex(x => new { x.AccountId, x.Username })
             .IsUnique()
-            .HasDatabaseName("ix_users_emailaddress");
+            .HasDatabaseName("ux_users_accountid_username");
 
         builder.HasIndex(x => x.AccountId)
             .HasDatabaseName("ix_users_accountid");

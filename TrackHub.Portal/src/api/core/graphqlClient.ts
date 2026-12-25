@@ -58,14 +58,14 @@ export async function executeGraphQL<TData, TVariables>(
   const signal = options?.signal;
 
   try {
-    return await postGraphQL<TData>(backend, query, variables, await tokenStore.acquireValidAccessToken(), signal);
+    return await postGraphQL<TData>(backend, query, variables, await tokenStore.acquireValidAccessTokenFor(options?.accountId), signal);
   } catch (error) {
     // The server rejected a token this client still considered valid (revoked grant, authority
     // restart, clock skew). Refresh once and replay; a second 401 is a real authentication failure.
     if (!isUnauthorized(error)) {
       throw error;
     }
-    return await postGraphQL<TData>(backend, query, variables, await tokenStore.forceRefreshAccessToken(), signal);
+    return await postGraphQL<TData>(backend, query, variables, await tokenStore.forceRefreshAccessTokenFor(options?.accountId), signal);
   }
 }
 

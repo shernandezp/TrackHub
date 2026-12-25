@@ -10,7 +10,7 @@ import { test as setup, expect } from '@playwright/test';
 import type { Browser, Page } from '@playwright/test';
 import { AUTH_DIR, config, storageStatePath } from '../fixtures/env';
 import type { RoleName } from '../fixtures/env';
-import { authFiles, captureTokens, persistRole, signIn, writeCreated, writeRefusals } from '../fixtures/auth';
+import { authFiles, captureTokens, chooseFirstPassword, persistRole, signIn, writeCreated, writeRefusals } from '../fixtures/auth';
 import type { CreatedPrincipal, Credentials, Refusals } from '../fixtures/auth';
 import { translate } from '../fixtures/i18n';
 import { uniqueEmail } from '../fixtures/data';
@@ -137,8 +137,9 @@ setup('manager and user roles exist and sign in', async ({ browser }) => {
       const email = uniqueEmail(role);
       const username = email.split('@')[0];
       const userId = await createUser(page, email, username, roleLabel);
-      created.push({ role, userId, email, username, password: CREATED_PASSWORD });
-      return { email, password: CREATED_PASSWORD };
+      const credentials = await chooseFirstPassword(page.request, email, CREATED_PASSWORD);
+      created.push({ role, userId, email, username, password: credentials.password });
+      return credentials;
     } finally {
       await context.close();
     }

@@ -145,7 +145,7 @@ A synchronised device's own state is shown as **Unassigned** (not yet linked to 
 
 ## Account and platform terms
 
-**Account** — Your organisation's space in TrackHub, holding all its units, users, devices, and data. An account has a **type** (Personal, Business, or Associate) and a **status**.
+**Account** — Your organisation's space in TrackHub, holding all its units, users, devices, and data. An account has a **status**.
 
 **Account Status** — The overall state of the account: **Trial, Active, Suspended, Cancelled,** or **Archived**. Trial and Active accounts work normally; Suspended, Cancelled, and Archived accounts are blocked with an "Account Not Available" message. See [Roles and permissions](topic:roles-and-permissions#account-status-what-a-suspended-account-looks-like).
 

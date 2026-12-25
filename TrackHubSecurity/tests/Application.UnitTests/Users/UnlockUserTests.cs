@@ -13,8 +13,10 @@
 //  limitations under the License.
 //
 
+using Common.Application.Exceptions;
 using Common.Application.Interfaces;
 using TrackHub.Security.Application.Users.Commands.Unlock;
+using TrackHub.Security.Domain.Constants;
 
 namespace Application.UnitTests.Users;
 
@@ -36,5 +38,23 @@ public class UnlockUserTests
 
         writer.Verify(w => w.UnlockUserAsync(userId, It.IsAny<CancellationToken>()), Times.Once);
         publisher.Verify(p => p.Publish(It.IsAny<TrackHub.Security.Application.Audit.Events.SecurityAuditForwarder.Notification>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Test]
+    public async Task Handle_AMembershipThatWaitsForItsAccessCode_CannotUnlockTheLogin()
+    {
+        var writer = new Mock<IUserWriter>();
+        var reader = new Mock<IUserReader>();
+        var publisher = new Mock<IPublisher>();
+        var userId = Guid.NewGuid();
+        reader.Setup(r => r.GetUserAsync(userId, It.IsAny<CancellationToken>())).ReturnsAsync(new UserVm { UserId = userId, LinkPending = true });
+
+        var handler = new UnlockUserCommandHandler(writer.Object, reader.Object, publisher.Object, Mock.Of<ICurrentPrincipal>());
+
+        var refusal = await Assert.ThrowsAsync<ConflictException>(() => handler.Handle(new UnlockUserCommand(userId), CancellationToken.None));
+
+        Assert.That(refusal!.Code, Is.EqualTo(LoginErrorCodes.AccessPending));
+        writer.VerifyNoOtherCalls();
+        publisher.VerifyNoOtherCalls();
     }
 }

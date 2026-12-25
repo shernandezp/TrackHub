@@ -138,4 +138,7 @@
   <data name="PlatformStatusLink" xml:space="preserve">
     <value>Estado de la plataforma</value>
   </data>
+  <data name="ChangePasswordLink" xml:space="preserve">
+    <value>Elegir mi contraseña</value>
+  </data>
 </root>

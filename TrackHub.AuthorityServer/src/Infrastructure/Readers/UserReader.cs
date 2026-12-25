@@ -14,60 +14,10 @@
 //
 
 using TrackHub.AuthorityServer.Domain.Interfaces;
-using TrackHub.AuthorityServer.Domain.Models;
-using TrackHub.AuthorityServer.Domain.Records;
 
 namespace TrackHub.AuthorityServer.Infrastructure.Readers;
 public sealed class UserReader(SecurityDbContext context) : IUserReader
 {
-    public async Task<UserVm> GetUserAsync(UserLoginDto userLogin, CancellationToken cancellationToken)
-    {
-        var emailAddress = Common.Domain.Helpers.EmailAddresses.Normalize(userLogin.EmailAddress);
-        return await context.Users
-            .AsNoTracking()
-            .Where(u => u.EmailAddress == emailAddress)
-            .Select(u => new UserVm(
-                u.UserId,
-                u.Username,
-                u.Password,
-                u.EmailAddress,
-                u.Verified,
-                u.Active,
-                u.LoginAttempts,
-                u.LockedUntil,
-                u.AccountId,
-                u.SecurityStamp))
-            .SingleOrDefaultAsync(cancellationToken);
-    }
-
-    // The seeded hierarchy is Administrator(1) → Manager(2) → User(3), so the lowest id wins.
     public async Task<string?> GetUserRoleAsync(Guid userId, CancellationToken cancellationToken)
-    {
-        return await context.UserRoles
-            .AsNoTracking()
-            .Where(ur => ur.UserId == userId)
-            .Join(context.Roles, ur => ur.RoleId, r => r.RoleId, (ur, r) => new { r.RoleId, r.Name })
-            .OrderBy(x => x.RoleId)
-            .Select(x => x.Name)
-            .FirstOrDefaultAsync(cancellationToken);
-    }
-
-    public async Task<UserVm> GetUserAsync(Guid userId, CancellationToken cancellationToken)
-    {
-        return await context.Users
-            .AsNoTracking()
-            .Where(u => u.UserId == userId)
-            .Select(u => new UserVm(
-                u.UserId,
-                u.Username,
-                u.Password,
-                u.EmailAddress,
-                u.Verified,
-                u.Active,
-                u.LoginAttempts,
-                u.LockedUntil,
-                u.AccountId,
-                u.SecurityStamp))
-            .SingleOrDefaultAsync(cancellationToken);
-    }
+        => (await UserRoleRanks.OfAsync(context, [userId], cancellationToken)).TryGetValue(userId, out var role) ? role.Name : null;
 }

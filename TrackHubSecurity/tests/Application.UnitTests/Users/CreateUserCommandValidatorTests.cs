@@ -22,6 +22,9 @@ namespace Application.UnitTests.Users;
 public class CreateUserCommandValidatorTests
 {
     private CreateUserCommandValidator _validator;
+    private static readonly Guid CallerId = Guid.NewGuid();
+    private static readonly Guid CallerAccountId = Guid.NewGuid();
+
     private Mock<IUserReader> _userReaderMock;
 
     [SetUp]
@@ -29,9 +32,21 @@ public class CreateUserCommandValidatorTests
     {
         _userReaderMock = new Mock<IUserReader>();
         // Every username is free unless a test says otherwise.
-        _userReaderMock.Setup(x => x.ValidateUsernameAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+        _userReaderMock.Setup(x => x.ValidateNewUsernameAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
-        _validator = new CreateUserCommandValidator(_userReaderMock.Object);
+        _userReaderMock.Setup(x => x.GetUserAsync(CallerId, It.IsAny<CancellationToken>())).ReturnsAsync(new UserVm { UserId = CallerId, AccountId = CallerAccountId });
+        _validator = new CreateUserCommandValidator(_userReaderMock.Object, Mock.Of<Common.Application.Interfaces.IUser>(u => u.Id == CallerId.ToString()));
+    }
+
+    [Test]
+    public async Task ShouldHaveError_WhenTheUsernameIsTakenInTheCallersAccount()
+    {
+        _userReaderMock.Setup(x => x.ValidateNewUsernameAsync(CallerAccountId, "taken", It.IsAny<CancellationToken>())).ReturnsAsync(false);
+        var command = new CreateUserCommand { User = new CreateUserDto { Username = "taken", Password = "Password1", EmailAddress = "test@example.com" } };
+
+        var result = await _validator.TestValidateAsync(command);
+
+        result.ShouldHaveValidationErrorFor(v => v.User.Username).WithErrorMessage("Username already in use");
     }
 
     [Test]

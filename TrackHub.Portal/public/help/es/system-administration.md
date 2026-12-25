@@ -21,7 +21,7 @@ Presione **Agregar** para abrir el diálogo **Detalle de la Cuenta** y crear una
 
 - **Nombre** (obligatorio), **Descripción** y **Zona horaria** — toda fecha que TrackHub calcula para la cuenta se interpreta en esta zona.
 - El primer usuario de la cuenta: **Nombre de Usuario** (correo, obligatorio), **Contraseña** (obligatoria), **Nombre** (obligatorio), **Apellido** (obligatorio). Estos campos aparecen solo al crear una cuenta nueva.
-- **Tipo** (obligatorio) y una casilla **Activo**.
+- Una casilla **Activo**.
 
 Presione **Guardar**. Crear una cuenta también crea su primer usuario a partir de esos campos, **con el rol Gestor** — esa persona administra su propia cuenta pero no tiene acceso a nivel de plataforma. Use **Editar** en una fila para cambiar el nombre, la descripción, la zona horaria, el tipo o el estado activo de una cuenta existente (los campos de usuario se ocultan al editar).
 

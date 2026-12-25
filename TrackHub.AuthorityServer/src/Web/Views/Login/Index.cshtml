@@ -21,6 +21,10 @@
         <div class="alert alert-danger" role="alert">
             @Model.AuthenticationFailedMessage
         </div>
+        @if (!string.IsNullOrEmpty(Model.PasswordChangeUrl))
+        {
+            <a class="btn btn-outline-dark btn-block" href="@Model.PasswordChangeUrl">@Localizer["ChangePasswordLink"]</a>
+        }
     }
     <button type="submit" class="btn btn-dark btn-block mt-3">@Localizer["LoginLabel"]</button>
 </form>

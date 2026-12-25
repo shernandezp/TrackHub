@@ -13,7 +13,7 @@
 //  limitations under the License.
 //
 
-using TrackHub.AuthorityServer.Domain.Interfaces;
+using TrackHub.AuthorityServer.Application.Logins;
 using TrackHub.AuthorityServer.Web.Helpers;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication;
@@ -24,10 +24,8 @@ using Microsoft.AspNetCore;
 
 namespace TrackHub.AuthorityServer.Web.Endpoints;
 
-public sealed class AuthorizationHandler(SubjectValidity subjectValidity, IUserReader userReader)
+public sealed class AuthorizationHandler(SubjectValidity subjectValidity, LoginMemberships loginMemberships)
 {
-    private const string StaffMobileClientId = "staff_mobile_client";
-
     public async Task Authorize(HttpContext context)
     {
         var request = context.GetOpenIddictServerRequest() ??
@@ -42,112 +40,79 @@ public sealed class AuthorizationHandler(SubjectValidity subjectValidity, IUserR
         }
 
         var cookiePrincipal = result.Principal ?? throw new InvalidOperationException("The authentication cookie principal cannot be retrieved.");
+        var isStaff = TokenClaims.IsOfKind(cookiePrincipal, TokenClaims.Staff);
+        var isStaffClient = string.Equals(request.ClientId, TokenClaims.StaffMobileClientId, StringComparison.OrdinalIgnoreCase);
 
         // Offboarding is not effective until the cookie expires unless the subject is re-checked
         // here: the refresh grant does this, but this endpoint mints tokens from the cookie alone.
-        if (!await subjectValidity.IsStillValidAsync(cookiePrincipal, context.RequestAborted))
+        if (!await subjectValidity.IsStillValidAsync(cookiePrincipal, context.RequestAborted) || (isStaffClient && !isStaff))
         {
-            await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-            await ChallengeWithCurrentRequestAsync(context);
+            await RestartSignInAsync(context);
             return;
         }
 
-        var principalType = cookiePrincipal.FindFirst("principal_type")?.Value ?? "User";
-
-        if (string.Equals(request.ClientId, StaffMobileClientId, StringComparison.OrdinalIgnoreCase)
-            && !string.Equals(principalType, "Staff", StringComparison.OrdinalIgnoreCase))
-        {
-            await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-            await ChallengeWithCurrentRequestAsync(context);
-            return;
-        }
-
-        if (string.Equals(principalType, "Staff", StringComparison.OrdinalIgnoreCase)
-            && !string.Equals(request.ClientId, StaffMobileClientId, StringComparison.OrdinalIgnoreCase))
+        if (isStaff && !isStaffClient)
         {
             context.Response.StatusCode = StatusCodes.Status403Forbidden;
             return;
         }
 
-        var subject = cookiePrincipal.FindFirst(ClaimTypes.Sid)?.Value;
-        if (string.IsNullOrWhiteSpace(subject))
+        var claimsPrincipal = isStaff
+            ? StaffPrincipal(cookiePrincipal)
+            : await UserPrincipalAsync(cookiePrincipal, request, context.RequestAborted);
+
+        if (claimsPrincipal is null)
         {
-            await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-            await ChallengeWithCurrentRequestAsync(context);
+            await RestartSignInAsync(context);
             return;
         }
 
-        var claims = new List<Claim>
-        {
-            AccessTokenClaim(OpenIddictConstants.Claims.Subject, subject),
-            AccessTokenClaim("principal_type", principalType)
-        };
-        AddRequiredClaim(cookiePrincipal, claims, SubjectValidity.SecurityStampClaim);
-
-        if (string.Equals(principalType, "Staff", StringComparison.OrdinalIgnoreCase))
-        {
-            AddRequiredClaim(cookiePrincipal, claims, "staff_id");
-            AddRequiredClaim(cookiePrincipal, claims, "staff_credential_id");
-            AddRequiredClaim(cookiePrincipal, claims, "account_id");
-            claims.Add(AccessTokenClaim("client_id", StaffMobileClientId));
-        }
-        else
-        {
-            if (!TryAddClaim(cookiePrincipal, claims, "account_id")
-                || !Guid.TryParse(subject, out var userId))
-            {
-                await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-                await ChallengeWithCurrentRequestAsync(context);
-                return;
-            }
-
-            claims.Add(AccessTokenClaim("user_id", subject));
-
-            // Security stays the role source of truth: the role is resolved on every code flow, not
-            // copied from the cookie, so a demotion takes effect on the next page load rather than
-            // surviving until the user signs out.
-            var role = await userReader.GetUserRoleAsync(userId, context.RequestAborted);
-            if (!string.IsNullOrEmpty(role))
-            {
-                claims.Add(AccessTokenClaim(ClaimTypes.Role, role));
-            }
-        }
-
-        var claimsIdentity = new ClaimsIdentity(claims, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
-        var claimsPrincipal = new ClaimsPrincipal(claimsIdentity);
-
         claimsPrincipal.SetScopes(request.GetScopes());
+        await TokenPrincipals.SetResourcesAsync(context, claimsPrincipal);
 
-        var scopeManager = context.RequestServices.GetRequiredService<IOpenIddictScopeManager>();
-        claimsPrincipal.SetResources(await scopeManager.ListResourcesAsync(claimsPrincipal.GetScopes()).ToListAsync());
-
-        if (claimsPrincipal != null)
-        {
-            await context.SignInAsync(OpenIddictServerAspNetCoreDefaults.AuthenticationScheme, claimsPrincipal);
-        }
+        await context.SignInAsync(OpenIddictServerAspNetCoreDefaults.AuthenticationScheme, claimsPrincipal);
     }
 
-    private static void AddRequiredClaim(ClaimsPrincipal principal, List<Claim> claims, string type)
+    private static ClaimsPrincipal? StaffPrincipal(ClaimsPrincipal cookiePrincipal)
     {
-        var value = principal.FindFirst(type)?.Value;
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            throw new InvalidOperationException($"The required '{type}' claim is missing.");
-        }
-
-        claims.Add(AccessTokenClaim(type, value));
+        var subject = cookiePrincipal.FindFirst(ClaimTypes.Sid)?.Value;
+        return string.IsNullOrWhiteSpace(subject)
+            ? null
+            : TokenPrincipals.ForStaff(
+                subject,
+                RequiredClaim(cookiePrincipal, TokenClaims.StaffId),
+                RequiredClaim(cookiePrincipal, TokenClaims.StaffCredentialId),
+                RequiredClaim(cookiePrincipal, TokenClaims.AccountId),
+                RequiredClaim(cookiePrincipal, SubjectValidity.SecurityStampClaim));
     }
 
-    private static bool TryAddClaim(ClaimsPrincipal principal, List<Claim> claims, string type)
+    // Memberships and roles are read on every code flow, not copied from the cookie, so a
+    // deactivation or a demotion takes effect on the next page load.
+    internal async Task<ClaimsPrincipal?> UserPrincipalAsync(ClaimsPrincipal cookiePrincipal, OpenIddictRequest request, CancellationToken cancellationToken)
     {
-        var value = principal.FindFirst(type)?.Value;
-        if (string.IsNullOrWhiteSpace(value))
+        if (!Guid.TryParse(cookiePrincipal.FindFirst(SubjectValidity.LoginIdClaim)?.Value, out var loginId))
         {
-            return false;
+            return null;
         }
 
-        claims.Add(AccessTokenClaim(type, value));
-        return true;
+        var memberships = await loginMemberships.ForSignInAsync(loginId, cancellationToken);
+        var membership = MembershipSelector.Select(memberships, TokenPrincipals.RequestedAccountId(request));
+
+        return membership is null ? null : TokenPrincipals.ForUser(membership, loginId);
+    }
+
+    private static string RequiredClaim(ClaimsPrincipal principal, string type)
+    {
+        var value = principal.FindFirst(type)?.Value;
+        return string.IsNullOrWhiteSpace(value)
+            ? throw new InvalidOperationException($"The required '{type}' claim is missing.")
+            : value;
+    }
+
+    private static async Task RestartSignInAsync(HttpContext context)
+    {
+        await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        await ChallengeWithCurrentRequestAsync(context);
     }
 
     private static Task ChallengeWithCurrentRequestAsync(HttpContext context)
@@ -160,7 +125,4 @@ public sealed class AuthorizationHandler(SubjectValidity subjectValidity, IUserR
                     context.Request.HasFormContentType ? [.. context.Request.Form] : context.Request.Query.ToList())
             });
     }
-
-    private static Claim AccessTokenClaim(string type, string value)
-        => new Claim(type, value).SetDestinations(OpenIddictConstants.Destinations.AccessToken);
 }

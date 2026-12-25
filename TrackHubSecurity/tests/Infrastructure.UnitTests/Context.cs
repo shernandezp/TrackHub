@@ -19,7 +19,7 @@ namespace Infrastructure.UnitTests;
 internal abstract class Context
 {
     public static User GetUser() 
-        => new("username", "password", "email@mail.com", "firstName", "secondName", "lastName", "secondSurname", null, true, 0, Guid.NewGuid());
+        => new("username", "firstName", "secondName", "lastName", "secondSurname", null, true, Guid.NewGuid()) { Login = new Login("email@mail.com", "password", resetRequired: false) };
 
     public static IEnumerable<User> GetUsers()
         => [GetUser()];

@@ -13,23 +13,17 @@
 //  limitations under the License.
 //
 
-using Common.Infrastructure;
-
 namespace TrackHub.AuthorityServer.Infrastructure.Entities;
 public sealed class User(
     string username,
-    string password,
-    string emailAddress,
     Guid accountId) : BaseAuditableEntity
 {
     public Guid UserId { get; private set; } = Guid.NewGuid();
+    public Guid LoginId { get; set; }
+    public Login Login { get; set; } = null!;
     public string Username { get; set; } = username;
-    public string Password { get; set; } = password;
-    public string EmailAddress { get; set; } = emailAddress;
-    public DateTimeOffset? Verified { get; set; }
     public bool Active { get; set; }
-    public int LoginAttempts { get; set; }
-    public DateTimeOffset? LockedUntil { get; set; }
+    public bool LinkPending { get; set; }
     public Guid AccountId { get; set; } = accountId;
     public Guid SecurityStamp { get; set; }
     public Client? Client { get; set; }

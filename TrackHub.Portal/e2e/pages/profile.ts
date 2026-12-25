@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-export type ProfileCard = 'profile-info' | 'platform-settings' | 'user-part-of';
+export type ProfileCard = 'profile-info' | 'platform-settings' | 'user-part-of' | 'access-code';
 
 export const cardOf = (page: Page, id: ProfileCard) => page.getByTestId(`card-${id}`);
 

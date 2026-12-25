@@ -35,7 +35,8 @@
       "clientId": "web_client",
       "uri": "https://localhost:3000/authentication/callback",
       "postLogoutUri": "https://localhost:3000/",
-      "scope": "web_scope"
+      "scope": "web_scope",
+      "tokenExchange": true
     }
   ],
   "serviceClients": [

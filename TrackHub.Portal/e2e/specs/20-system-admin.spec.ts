@@ -112,7 +112,6 @@ test.describe('system admin', () => {
     await form.waitOpen();
     await form.field('name').fill(name);
     await form.field('description').fill('created by the e2e suite');
-    await form.selectFirst('typeId');
     // A new account is created together with the person who will run it.
     await form.field('emailAddress').fill(email);
     await form.field('password').fill('E2eOwner9!');

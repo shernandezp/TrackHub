@@ -13,15 +13,12 @@
 //  limitations under the License.
 //
 
-using Common.Web.Infrastructure;
 using System.Threading.RateLimiting;
-using Microsoft.AspNetCore.RateLimiting;
 using TrackHub.AuthorityServer.Web.Helpers;
 using System.Globalization;
 using Ardalis.GuardClauses;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Localization;
 using OpenIddict.Server.AspNetCore;
 using TrackHub.AuthorityServer.Infrastructure;

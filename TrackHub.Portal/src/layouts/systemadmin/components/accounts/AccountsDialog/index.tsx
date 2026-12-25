@@ -21,7 +21,6 @@ import CustomSelect from 'controls/Dialogs/CustomSelect';
 import CustomTextField from 'controls/Dialogs/CustomTextField';
 import CustomCheckbox from 'controls/Dialogs/CustomCheckbox';
 import CustomPasswordField from 'controls/Dialogs/CustomPasswordField';
-import accountTypes from 'data/accountTypes';
 import type { FormChangeHandler } from 'controls/Dialogs/useForm';
 import type { AccountFormValues } from 'layouts/systemadmin/data/accountsTableData';
 import ArgonTypography from 'components/ArgonTypography';
@@ -144,16 +143,6 @@ function AccountsFormDialog({ open, setOpen, handleSubmit, values, handleChange,
             />
           )}
 
-          <CustomSelect
-            list={accountTypes.map(a => ({ value: a.value, label: t(`accountType.${a.label.toLowerCase()}` as 'accountType.personal', { defaultValue: a.label }) }))}
-            handleChange={handleChange}
-            name="typeId"
-            id="typeId"
-            label={t('account.type')}
-            value={values.typeId}
-            required
-            errorMsg={errors.typeId}
-          />
 
           <CustomCheckbox
             name="active"

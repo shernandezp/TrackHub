@@ -37,6 +37,17 @@ Row actions:
 - **Password** — the link in the **Password** column opens the **Update Password** dialog; type a new password and **Save**.
 - **Status** — a user who is not locked shows **Active**. When a user is locked out (for example after too many failed sign-ins) the column shows an **Unlock** button; click it to unlock the account immediately.
 
+### People who already sign in to TrackHub
+
+One person has **one sign-in** — their e-mail address and one password — however many accounts they belong to. That is what lets a consultant or a contractor work in two accounts with the same sign-in.
+
+- **Add by e-mail** (beside **Add**) asks for the **Email Address**, **First Name**, **Last Name** and a role, and ends on a message you copy and send to the person. The message is shown **once**: the secret in it is not stored.
+  - A **new address** gets a link and a **temporary password**. The person opens the link, chooses their own password on the **Choose your password** page and then signs in. Until they do, the sign-in is refused.
+  - An address that **already signs in to TrackHub** gets an **access code**, valid for 7 days. The person signs in with their usual e-mail and password, opens **Profile** and enters it under **Access to another account**. Until then the row shows **Access code pending**, with **New code** to issue another, and you can neither set a password for the person nor unlock them: the sign-in is theirs, and your account has no say over it before they accept.
+  - A person who already uses your account needs nothing sent.
+- Creating a user with **Add** for an address that already exists is refused; use **Add by e-mail** for it.
+- **Password** — when you set a new password for someone, they must choose their own at the next sign-in. If they also use TrackHub in another account, that access is paused until that account's administrator gives them a new access code: a password you know must not open someone else's account.
+- **Switch account** — a person who belongs to more than one account sees a **Switch account** button (two opposite arrows) in the top bar; it lists their accounts.
 Which roles and policies a user holds are assigned in the **Roles** and **Policies** sections, not in this dialog. **A user you create here has no role until you assign one** — see [Setting up your account](topic:admin-account-setup) for what to do next, and in what order.
 
 ## Roles

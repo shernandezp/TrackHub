@@ -147,4 +147,7 @@
   <data name="Staff credential activation is required" xml:space="preserve">
     <value>Activate your credential before signing in.</value>
   </data>
+  <data name="PasswordChangeRequired" xml:space="preserve">
+    <value>You must replace your temporary password before signing in.</value>
+  </data>
 </root>

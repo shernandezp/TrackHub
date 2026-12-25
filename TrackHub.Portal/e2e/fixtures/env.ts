@@ -65,6 +65,7 @@ export const config = {
   },
   rest: {
     managerBase: stripGraphql(portalEnv.REACT_APP_MANAGER_ENDPOINT ?? ''),
+    securityBase: stripGraphql(portalEnv.REACT_APP_SECURITY_ENDPOINT ?? ''),
     tripBase: stripGraphql(portalEnv.REACT_APP_TRIPMANAGEMENT_ENDPOINT ?? ''),
     reporting: (portalEnv.REACT_APP_REPORTING_ENDPOINT ?? '').replace(/\/+$/, ''),
   },

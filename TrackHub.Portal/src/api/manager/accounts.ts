@@ -130,7 +130,7 @@ export async function changeAccountStatus(
 }
 
 /** Allowed on non-operational accounts so the shell can render a suspension state. */
-export async function getAccountContext(): Promise<AccountContext> {
-  const data = await executeGraphQL('manager', GetAccountContextDocument);
+export async function getAccountContext(options?: RequestOptions): Promise<AccountContext> {
+  const data = await executeGraphQL('manager', GetAccountContextDocument, undefined, options);
   return data.accountContext;
 }

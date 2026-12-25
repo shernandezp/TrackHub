@@ -13,17 +13,10 @@
 //  limitations under the License.
 //
 
-using TrackHub.AuthorityServer.Domain.Models;
-using TrackHub.AuthorityServer.Domain.Records;
-
 namespace TrackHub.AuthorityServer.Domain.Interfaces;
 
 public interface IUserReader
 {
-    Task<UserVm> GetUserAsync(UserLoginDto user, CancellationToken cancellationToken);
-
-    Task<UserVm> GetUserAsync(Guid userId, CancellationToken cancellationToken);
-
     /// <summary>
     /// The user's most privileged role name (Administrator &lt; Manager &lt; User by seeded id
     /// order), for the access token's role claim; null when the user has no role row.

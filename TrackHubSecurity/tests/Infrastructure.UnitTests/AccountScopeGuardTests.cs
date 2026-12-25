@@ -13,6 +13,7 @@
 //  limitations under the License.
 //
 
+using static Infrastructure.UnitTests.SecurityStoreTests;
 using Ardalis.GuardClauses;
 using Common.Application.Exceptions;
 using Common.Application.Interfaces;
@@ -34,9 +35,6 @@ internal class AccountScopeGuardTests
     private static ApplicationDbContext NewContext(string name)
         => new(new DbContextOptionsBuilder<ApplicationDbContext>().UseInMemoryDatabase(name).UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking).Options);
 
-    private static User NewUser(Guid accountId, string username)
-        => new(username, "pw", $"{username}@mail.com", "first", null, "last", null, null, true, 0, accountId);
-
     private static ICurrentPrincipal Principal(PrincipalType type, Guid? accountId, string? role = null)
     {
         var principal = new Mock<ICurrentPrincipal>();
@@ -50,7 +48,7 @@ internal class AccountScopeGuardTests
     private static ICurrentPrincipal ForeignUser() => Principal(PrincipalType.User, Guid.NewGuid(), Roles.Manager);
 
     private static UpdateUserDto UpdateDtoFor(User user)
-        => new(user.UserId, user.Username, user.EmailAddress, user.FirstName, user.SecondName, user.LastName, user.SecondSurname, user.DOB, true, false);
+        => new(user.UserId, user.Username, user.Login.EmailAddress, user.FirstName, user.SecondName, user.LastName, user.SecondSurname, user.DOB, true, false);
 
     [Test]
     public async Task Reader_GetUser_ForeignAccount_IsNotFound()
@@ -118,8 +116,8 @@ internal class AccountScopeGuardTests
 
         var writer = new UserWriter(context, ForeignUser());
 
-        await Assert.ThrowsAsync<NotFoundException>(() => writer.UpdatePasswordAsync(
-            new UserPasswordDto(target.UserId, "newPassword1!"), verifyCurrentPassword: false, CancellationToken.None));
+        await Assert.ThrowsAsync<NotFoundException>(() => writer.ResetPasswordAsync(
+            new UserPasswordDto(target.UserId, "newPassword1!"), CancellationToken.None));
     }
 
     [Test]

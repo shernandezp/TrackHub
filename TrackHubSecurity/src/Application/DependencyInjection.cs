@@ -1,4 +1,4 @@
-﻿// Copyright (c) 2025 Sergio Hernandez. All rights reserved.
+// Copyright (c) 2025 Sergio Hernandez. All rights reserved.
 //
 //  Licensed under the Apache License, Version 2.0 (the "License").
 //  You may not use this file except in compliance with the License.
@@ -15,6 +15,7 @@
 
 using System.Reflection;
 using Common.Application;
+using TrackHub.Security.Application.Logins;
 using TrackHub.Security.Application.Outbox;
 using TrackHub.Security.Application.Users.Commands.Create;
 
@@ -28,6 +29,7 @@ public static class DependencyInjection
         services.AddApplicationServices(assembly);
         services.AddValidatorsFromAssemblyContaining<CreateUserCommandValidator>();
         services.AddScoped<OutboxDispatcher>();
+        services.AddScoped<ILoginPasswordService, LoginPasswordService>();
         return services;
     }
 }

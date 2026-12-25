@@ -22,7 +22,7 @@ import { tokenStore } from 'api/core/tokenStore';
 
 vi.mock('axios');
 vi.mock('api/core/tokenStore', () => ({
-  tokenStore: { acquireValidAccessToken: vi.fn(), forceRefreshAccessToken: vi.fn() },
+  tokenStore: { acquireValidAccessTokenFor: vi.fn(), forceRefreshAccessTokenFor: vi.fn() },
 }));
 vi.mock('api/core/endpoints', () => ({
   GRAPHQL_ENDPOINTS: { router: 'https://router/graphql' },
@@ -34,7 +34,7 @@ const canceled = { code: 'ERR_CANCELED', message: 'canceled' };
 describe('request cancellation', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(tokenStore.acquireValidAccessToken).mockResolvedValue('access-token');
+    vi.mocked(tokenStore.acquireValidAccessTokenFor).mockResolvedValue('access-token');
   });
 
   test('the caller signal reaches axios', async () => {
@@ -57,7 +57,7 @@ describe('request cancellation', () => {
 
     expect(isRequestCancelled(error)).toBe(true);
     expect(isTransportFailure(error)).toBe(false);
-    expect(tokenStore.forceRefreshAccessToken).not.toHaveBeenCalled();
+    expect(tokenStore.forceRefreshAccessTokenFor).not.toHaveBeenCalled();
   });
 
   test('an aborted REST request is a silent cancellation', async () => {

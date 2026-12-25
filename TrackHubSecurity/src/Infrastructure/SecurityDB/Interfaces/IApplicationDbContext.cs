@@ -1,4 +1,4 @@
-﻿// Copyright (c) 2025 Sergio Hernandez. All rights reserved.
+// Copyright (c) 2025 Sergio Hernandez. All rights reserved.
 //
 //  Licensed under the Apache License, Version 2.0 (the "License").
 //  You may not use this file except in compliance with the License.
@@ -31,6 +31,7 @@ public interface IApplicationDbContext
     public DbSet<Role> Roles { get; set; }
     public DbSet<OutboxMessage> OutboxMessages { get; set; }
     public DbSet<ServiceClientPermission> ServiceClientPermissions { get; set; }
+    public DbSet<Login> Logins { get; set; }
     public DbSet<User> Users { get; set; }
     public DbSet<UserRole> UserRoles { get; set; }
     public DbSet<UserPolicy> UserPolicies { get; set; }
