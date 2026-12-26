@@ -134,4 +134,30 @@ public class TelemetryWriterTests
             null, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, null, 0, null), CancellationToken.None));
         await context.DisposeAsync();
     }
+
+    // A summary row stands for several runs
+    [TestCase(1, 1)]
+    [TestCase(12, 12)]
+    [TestCase(0, 1)]
+    public async Task RecordSyncRun_StoresTheAttemptsItStandsFor(int sent, int stored)
+    {
+        var accountId = Guid.NewGuid();
+        var operatorId = Guid.NewGuid();
+        var context = TestDb.NewContext();
+        context.Operators.Add(new Operator { OperatorId = operatorId, AccountId = accountId });
+        context.SaveChanges();
+        var writer = new OperatorSyncRunWriter(context, TestDb.PrincipalFor(accountId));
+
+        var vm = await writer.RecordAsync(new OperatorSyncRunDto(accountId, operatorId, SyncTriggerType.Automatic, OperatorSyncResult.Succeeded,
+            DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, 0, 0, 0, 0, 0, 120, 118, 2, null, null, null, sent), CancellationToken.None);
+
+        Assert.That(vm.Attempts, Is.EqualTo(stored));
+        Assert.That((await context.OperatorSyncRuns.AsNoTracking().SingleAsync()).Attempts, Is.EqualTo(stored));
+        await context.DisposeAsync();
+    }
+
+    [Test]
+    public void SyncRunDto_DefaultsToOneAttempt()
+        => Assert.That(new OperatorSyncRunDto(Guid.NewGuid(), Guid.NewGuid(), SyncTriggerType.Manual, OperatorSyncResult.Failed,
+            DateTimeOffset.UtcNow, null, 0, 0, 0, 0, 0, 0, 0, 0, null, null, null).Attempts, Is.EqualTo(1));
 }

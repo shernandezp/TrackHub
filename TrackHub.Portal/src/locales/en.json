@@ -1397,7 +1397,7 @@
       "operatorsDegraded": "Degraded",
       "operatorsOffline": "Offline",
       "recentlyAdded24h": "Added (last 24h)",
-      "lastAutoSync": "Last Automatic Sync",
+      "lastAutoSync": "Last Recorded Automatic Sync",
       "lastManualSync": "Last Manual Sync",
       "averageSyncDuration": "Average Sync Duration",
       "deviceCountsByProviderStatus": "Devices by Provider/Status"
@@ -1419,6 +1419,7 @@
       "result": "Result",
       "startedAt": "Started",
       "completedAt": "Completed",
+      "attempts": "Runs",
       "devicesDelta": "Devices (+/~/-)",
       "positions": "Positions Accepted/Read",
       "errorCode": "Error Code",

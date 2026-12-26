@@ -24,7 +24,12 @@ public sealed class PlatformSyncActivityReader(IApplicationDbContext context) : 
             .FirstOrDefaultAsync(cancellationToken);
 
         var syncRunsLastHour = await context.OperatorSyncRuns
-            .CountAsync(x => x.StartedAt >= since, cancellationToken);
+            .Where(x => x.StartedAt >= since)
+            .SumAsync(x => x.Attempts, cancellationToken); // a summary row stands for several runs
+
+        var lastWorkerHeartbeatAt = await context.BackgroundJobRuns
+            .Where(x => x.JobKey == BackgroundJobKeys.RouterSyncWorkerHeartbeat)
+            .MaxAsync(x => (DateTimeOffset?)x.StartedAt, cancellationToken);
 
         var healthChecksLastHour = await context.OperatorHealthChecks
             .CountAsync(x => x.StartedAt >= since, cancellationToken);
@@ -44,6 +49,6 @@ public sealed class PlatformSyncActivityReader(IApplicationDbContext context) : 
         var hasEnabledGpsIntegration = await context.Operators
             .AnyAsync(o => enabledAccountIds.Contains(o.AccountId), cancellationToken);
 
-        return new PlatformSyncActivityVm(lastSyncRunAt, lastHealthCheckAt, syncRunsLastHour, healthChecksLastHour, hasEnabledGpsIntegration);
+        return new PlatformSyncActivityVm(lastSyncRunAt, lastHealthCheckAt, syncRunsLastHour, healthChecksLastHour, hasEnabledGpsIntegration, lastWorkerHeartbeatAt);
     }
 }

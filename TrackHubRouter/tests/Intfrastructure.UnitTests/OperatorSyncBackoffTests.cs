@@ -49,4 +49,17 @@ public class OperatorSyncBackoffTests
     [TestCase(40, 30)]
     public void Window_GrowsExponentially_AndIsCappedAtThirtyMinutes(int failures, int minutes)
         => Assert.That(OperatorSyncBackoffPolicy.NextRetryAt(failures, Now), Is.EqualTo(Now.AddMinutes(minutes)));
+
+    // The health cadence also follows the last attempt; the backoff still outranks it
+    [Test]
+    public void PersistedWindow_HoldsAnOperatorWhoseHealthCheckIsDue()
+    {
+        var op = Operator(1, OperatorSyncBackoffPolicy.NextRetryAt(1, Now)) with { LastHealthCheckAt = Now.AddHours(-1) };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(TrackHub.Router.SyncWorker.OperatorHealthJob.IsDue(Now, op.LastHealthCheckAt, null), Is.True);
+            Assert.That(OperatorSyncBackoffPolicy.IsInBackoff(op, Now), Is.True);
+        });
+    }
 }

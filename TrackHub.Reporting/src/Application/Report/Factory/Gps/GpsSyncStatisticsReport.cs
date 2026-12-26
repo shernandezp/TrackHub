@@ -35,20 +35,21 @@ public sealed class GpsSyncStatisticsReport(
             .Select(g =>
             {
                 // Telemetry's OperatorSyncResult enum travels as SUCCEEDED / PARTIALLY_SUCCEEDED on the wire.
-                var successes = g.Count(x =>
-                    string.Equals(x.Result, "SUCCEEDED", StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(x.Result, "PARTIALLY_SUCCEEDED", StringComparison.OrdinalIgnoreCase));
-                var durations = g
-                    .Where(x => x.CompletedAt.HasValue)
-                    .Select(x => (x.CompletedAt!.Value - x.StartedAt).TotalMilliseconds)
-                    .ToArray();
+                // A summary row stands for several runs, so every figure is weighted by attempts
+                var runs = g.Sum(x => x.Attempts);
+                var successes = g
+                    .Where(x => string.Equals(x.Result, "SUCCEEDED", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(x.Result, "PARTIALLY_SUCCEEDED", StringComparison.OrdinalIgnoreCase))
+                    .Sum(x => x.Attempts);
+                var completed = g.Where(x => x.CompletedAt.HasValue).ToArray();
+                var completedRuns = completed.Sum(x => x.Attempts);
                 return new GpsSyncStatisticsRowVm(
                     g.Key.Date,
                     operators.TryGetValue(g.Key.OperatorId, out var n) ? n : g.Key.OperatorId.ToString(),
-                    g.Count(),
+                    runs,
                     successes,
-                    g.Count() - successes,
-                    durations.Length > 0 ? durations.Average() : 0,
+                    runs - successes,
+                    completedRuns > 0 ? completed.Sum(x => (x.CompletedAt!.Value - x.StartedAt).TotalMilliseconds * x.Attempts) / completedRuns : 0,
                     g.Sum(x => x.PositionsAccepted));
             })
             .OrderBy(r => r.Date)

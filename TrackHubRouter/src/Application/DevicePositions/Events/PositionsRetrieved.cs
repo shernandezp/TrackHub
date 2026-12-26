@@ -19,6 +19,7 @@ using TrackHub.Router.Domain.Interfaces.Geofence;
 using TrackHub.Router.Domain.Interfaces.Trip;
 using TrackHub.Router.Domain.Models;
 using TrackHub.Router.Domain.Helpers;
+using TrackHub.Router.Domain.Enumerators;
 
 namespace TrackHub.Router.Application.DevicePositions.Events;
 
@@ -38,7 +39,7 @@ public sealed class PositionsRetrieved
             IPositionWriter positionWriter,
             IGeofenceWriter geofenceWriter,
             ITripPositionWriter tripPositionWriter,
-            IOperatorSyncRunWriter syncRunWriter,
+            ISyncTelemetryRecorder recorder, // unchanged runs are folded by the worker
             IAlertEventWriter alertWriter,
             IReverseGeocodingService geocodingService,
             IPositionHistorySystemWriter historyWriter,
@@ -180,7 +181,7 @@ public sealed class PositionsRetrieved
 
                 try
                 {
-                    await syncRunWriter.RecordAsync(new OperatorSyncRunDto(
+                    var run = new OperatorSyncRunDto(
                         AccountId: notification.Settings.AccountId,
                         OperatorId: notification.Operator.OperatorId,
                         TriggerType: notification.TriggerType,
@@ -197,11 +198,12 @@ public sealed class PositionsRetrieved
                         PositionsRejected: positionsAccepted == 0 ? positionsRead : invalidPositionCount, // An older fix of the same unit is not a rejected one
                         ErrorCode: errorCode,
                         ErrorMessage: errorMessage,
-                        CorrelationId: notification.CorrelationId), cancellationToken);
+                        CorrelationId: notification.CorrelationId);
+                    await recorder.RecordSyncRunAsync(SyncRunKind.Position, run, cancellationToken);
 
                     if (result != "FAILED")
                     {
-                        await alertWriter.ResolveAsync(notification.Settings.AccountId, "Operator", notification.Operator.OperatorId.ToString(), ["GpsOperatorPositionSyncFailed"], cancellationToken);
+                        await recorder.ResolveSyncAlertAsync(SyncRunKind.Position, run, "GpsOperatorPositionSyncFailed", null, cancellationToken); // only the worker raises this alert
                     }
                     else
                     {

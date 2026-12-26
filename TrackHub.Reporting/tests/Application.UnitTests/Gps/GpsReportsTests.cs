@@ -219,4 +219,60 @@ public class GpsReportsTests
         Assert.That(result.RowCount, Is.EqualTo(1));
         _manager.Verify(m => m.GetSynchronizedDevicesAsync(_accountId, "IGNORED", null, It.IsAny<CancellationToken>()), Times.Once);
     }
+
+    // A summary row stands for several runs
+    private ManagerOperatorSyncRunVm SyncRun(Guid operatorId, string result, DateTimeOffset startedAt, int seconds, int attempts = 1, int accepted = 0)
+        => new(Guid.NewGuid(), _accountId, operatorId, "AUTOMATIC", result, startedAt, startedAt.AddSeconds(seconds),
+            DevicesSeen: 0, DevicesAdded: 0, DevicesUpdated: 0, DevicesRemoved: 0, DevicesIgnored: 0,
+            PositionsRead: accepted, PositionsAccepted: accepted, PositionsRejected: 0, ErrorCode: null, ErrorMessage: null, CorrelationId: null, Attempts: attempts);
+
+    private async Task<Domain.Models.ReportDataset> SyncStatisticsAsync(Guid operatorId, params ManagerOperatorSyncRunVm[] runs)
+    {
+        _telemetry.Setup(m => m.GetOperatorSyncRunFeedAsync(_accountId, null, It.IsAny<DateTimeOffset?>(), It.IsAny<DateTimeOffset?>(), It.IsAny<int>(), null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ManagerOperatorSyncRunPageVm(runs, false, null));
+        _manager.Setup(m => m.GetOperatorsAsync(It.IsAny<CancellationToken>())).ReturnsAsync([]);
+
+        return await new GpsSyncStatisticsReport(_user.Object, _features.Object, _manager.Object, _telemetry.Object, _limits).GetDatasetAsync(_filters, CancellationToken.None);
+    }
+
+    [Test]
+    public async Task SyncStatistics_OneSummaryOfTwelveRuns_GivesTheSameTotalsAsTwelveSingleRuns()
+    {
+        var opId = Guid.NewGuid();
+        var day = new DateTimeOffset(2026, 12, 20, 10, 0, 0, TimeSpan.Zero);
+        var failure = SyncRun(opId, "FAILED", day.AddHours(2), seconds: 8);
+
+        var folded = await SyncStatisticsAsync(opId, SyncRun(opId, "SUCCEEDED", day.AddHours(1), seconds: 2, attempts: 12, accepted: 120), failure);
+        var single = await SyncStatisticsAsync(opId,
+            [.. Enumerable.Range(0, 12).Select(i => SyncRun(opId, "SUCCEEDED", day.AddMinutes(5 * i), seconds: 2, accepted: 10)), failure]);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(folded.RowCount, Is.EqualTo(1));
+            Assert.That(folded.Cell(0, "Runs"), Is.EqualTo(13));
+            Assert.That(folded.Cell(0, "Successes"), Is.EqualTo(12));
+            Assert.That(folded.Cell(0, "Failures"), Is.EqualTo(1));
+            Assert.That(folded.Cell(0, "AvgDurationMs"), Is.EqualTo(32000d / 13).Within(0.001));
+            Assert.That(folded.Cell(0, "TotalPositions"), Is.EqualTo(120));
+            foreach (var column in new[] { "Runs", "Successes", "Failures", "TotalPositions" })
+            {
+                Assert.That(folded.Cell(0, column), Is.EqualTo(single.Cell(0, column)), column);
+            }
+            Assert.That(folded.Cell(0, "AvgDurationMs"), Is.EqualTo(single.Cell(0, "AvgDurationMs")).Within(0.001));
+        }
+    }
+
+    [Test]
+    public async Task SyncHistory_ShowsTheRunsEachRowStandsFor()
+    {
+        var opId = Guid.NewGuid();
+        var now = DateTimeOffset.UtcNow;
+        _telemetry.Setup(m => m.GetOperatorSyncRunFeedAsync(_accountId, null, It.IsAny<DateTimeOffset?>(), It.IsAny<DateTimeOffset?>(), It.IsAny<int>(), null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ManagerOperatorSyncRunPageVm(List(SyncRun(opId, "SUCCEEDED", now, 2, attempts: 12), SyncRun(opId, "FAILED", now.AddHours(-1), 2)), false, null));
+
+        var result = await new GpsProviderSyncHistoryReport(_user.Object, _features.Object, _telemetry.Object, _names.Object, _limits).GetDatasetAsync(_filters, CancellationToken.None);
+
+        Assert.That(result.Cell(0, "Runs"), Is.EqualTo(12));
+        Assert.That(result.Cell(1, "Runs"), Is.EqualTo(1));
+    }
 }

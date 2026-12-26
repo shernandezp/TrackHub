@@ -88,7 +88,7 @@ La versión mostrada corresponde a las pantallas. Los servicios que están detr�
 
 ## Para gestores y administradores
 
-**Sincronización GPS** — los **gestores y administradores de la plataforma** que han iniciado sesión ven un indicador adicional para el sincronizador en segundo plano. Es el complemento de la pantalla Integración GPS: esa pantalla muestra los operadores de su cuenta, este indicador muestra si el sincronizador está funcionando. Está en verde cuando registró actividad en los últimos cinco minutos. Si ninguna cuenta tiene la integración GPS habilitada, muestra **Desconocido** con *«no hay nada que sincronizar»* — eso es normal, no una falla.
+**Sincronización GPS** — los **gestores y administradores de la plataforma** que han iniciado sesión ven un indicador adicional para el sincronizador en segundo plano. Es el complemento de la pantalla Integración GPS: esa pantalla muestra los operadores de su cuenta, este indicador muestra si el sincronizador está funcionando. Está en verde mientras el sincronizador se haya reportado en los últimos quince minutos. Si ninguna cuenta tiene la integración GPS habilitada, muestra **Desconocido** con *«no hay nada que sincronizar»* — eso es normal, no una falla.
 
 **Tareas en segundo plano** (solo administradores de la plataforma) — el trabajo programado que se ejecuta solo: evaluación de alertas, envío y resúmenes de notificaciones, análisis y vencimiento de documentos, vencimiento de pruebas, detección de permanencia en geocercas y tareas de limpieza. De cada una verá su estado, cuándo hizo algo por última vez y el resultado. Pase el cursor sobre un resultado fallido para ver el código de error.
 

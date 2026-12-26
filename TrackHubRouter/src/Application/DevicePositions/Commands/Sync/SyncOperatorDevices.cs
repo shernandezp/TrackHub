@@ -43,8 +43,7 @@ public class SyncOperatorDevicesCommandHandler(
     IConfiguration configuration,
     IDeviceRegistry deviceRegistry,
     IDeviceSyncWriter deviceSyncWriter,
-    IOperatorSyncRunWriter syncRunWriter,
-    IOperatorHealthCheckSystemWriter healthWriter,
+    ISyncTelemetryRecorder recorder, // unchanged runs and checks are folded by the worker
     IAlertEventWriter alertWriter,
     IOperatorSyncLock syncLock,
     IProviderCapabilityCatalog capabilityCatalog,
@@ -149,7 +148,7 @@ public class SyncOperatorDevicesCommandHandler(
             (int)(DateTimeOffset.UtcNow - startedAt).TotalMilliseconds, request.TriggerType, correlationId);
         try
         {
-            await syncRunWriter.RecordAsync(new OperatorSyncRunDto(
+            var run = new OperatorSyncRunDto(
                 AccountId: request.Operator.AccountId,
                 OperatorId: request.Operator.OperatorId,
                 TriggerType: request.TriggerType,
@@ -166,7 +165,8 @@ public class SyncOperatorDevicesCommandHandler(
                 PositionsRejected: 0,
                 ErrorCode: errorCode,
                 ErrorMessage: errorMessage,
-                CorrelationId: correlationId), cancellationToken);
+                CorrelationId: correlationId);
+            await recorder.RecordSyncRunAsync(SyncRunKind.Device, run, cancellationToken);
 
             // Every sync attempt IS a connectivity observation: reaching the provider proves the
             // operator is up, failing to reach it proves it is not. Recording it here keeps the
@@ -174,7 +174,7 @@ public class SyncOperatorDevicesCommandHandler(
             // background worker / gps.integration required). Uses the Router's service identity —
             // recordOperatorHealth is ServiceClient-only.
             var checkCompletedAt = providerCompletedAt ?? DateTimeOffset.UtcNow;
-            await healthWriter.RecordAsync(new OperatorHealthCheckDto(
+            await recorder.RecordHealthCheckAsync(new OperatorHealthCheckDto(
                 AccountId: request.Operator.AccountId,
                 OperatorId: request.Operator.OperatorId,
                 CheckType: OperatorHealthCheckTypes.DeviceSync,
@@ -185,11 +185,11 @@ public class SyncOperatorDevicesCommandHandler(
                 ErrorCode: providerReached ? null : errorCode,
                 ErrorMessage: providerReached ? null : errorMessage,
                 RetryCount: 0,
-                CorrelationId: correlationId), cancellationToken);
+                CorrelationId: correlationId), request.TriggerType, request.Operator.HealthStatus, cancellationToken);
 
             if (succeeded)
             {
-                await alertWriter.ResolveAsync(request.Operator.AccountId, "Operator", request.Operator.OperatorId.ToString(), ["GpsOperatorDeviceSyncFailed"], cancellationToken);
+                await recorder.ResolveSyncAlertAsync(SyncRunKind.Device, run, "GpsOperatorDeviceSyncFailed", request.Operator.LastManualSyncAt, cancellationToken);
             }
             else
             {

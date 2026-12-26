@@ -111,7 +111,7 @@ public sealed class GpsIntegrationDashboardReader(IApplicationDbContext context,
 
         var syncRuns = await Context.OperatorSyncRuns
             .Where(r => r.AccountId == scoped && r.StartedAt >= since && r.CompletedAt != null)
-            .Select(r => new { r.Result, Duration = (double?)(r.CompletedAt!.Value - r.StartedAt).TotalSeconds, r.TriggerType, r.StartedAt })
+            .Select(r => new { r.Result, Duration = (double?)(r.CompletedAt!.Value - r.StartedAt).TotalSeconds, r.TriggerType, r.StartedAt, r.Attempts }) // a summary row stands for several runs
             .ToListAsync(cancellationToken);
 
         var lastAuto = await Context.OperatorSyncRuns
@@ -135,11 +135,12 @@ public sealed class GpsIntegrationDashboardReader(IApplicationDbContext context,
             DevicesRemoved: CountStatus(DetectedStatus.Removed),
             RecentlyAddedDevicesLast24h: recentDevices,
             UnassignedDevicesCount: unassigned,
-            SyncRunsSucceededLast24h: syncRuns.Count(r => r.Result == (int)OperatorSyncResult.Succeeded || r.Result == (int)OperatorSyncResult.PartiallySucceeded),
-            SyncRunsFailedLast24h: syncRuns.Count(r => r.Result == (int)OperatorSyncResult.Failed),
+            // Counts and the average are weighted by the runs each row stands for
+            SyncRunsSucceededLast24h: syncRuns.Where(r => r.Result == (int)OperatorSyncResult.Succeeded || r.Result == (int)OperatorSyncResult.PartiallySucceeded).Sum(r => r.Attempts),
+            SyncRunsFailedLast24h: syncRuns.Where(r => r.Result == (int)OperatorSyncResult.Failed).Sum(r => r.Attempts),
             LastAutomaticSyncAt: lastAuto,
             LastManualSyncAt: lastManual,
-            AverageSyncDurationSeconds: syncRuns.Count > 0 ? syncRuns.Average(r => r.Duration ?? 0) : 0,
+            AverageSyncDurationSeconds: syncRuns.Count > 0 ? syncRuns.Sum(r => (r.Duration ?? 0) * r.Attempts) / syncRuns.Sum(r => r.Attempts) : 0,
             DeviceCountsByProviderStatus: deviceCountsByProviderStatus);
     }
 }

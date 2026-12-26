@@ -14,17 +14,14 @@
 *  limitations under the License.
 */
 
-/** The worker has no HTTP listener, so its state is derived from the recency of the rows it writes. */
+/** The worker has no HTTP listener, so its state is derived from the recency of its heartbeat. */
 
 import { graphql } from './generated';
 
 export const GetPlatformSyncActivityDocument = graphql(`
   query GetPlatformSyncActivity($lookbackMinutes: Int!) {
     platformSyncActivity(query: { lookbackMinutes: $lookbackMinutes }) {
-      lastSyncRunAt
-      lastHealthCheckAt
-      syncRunsLastHour
-      healthChecksLastHour
+      lastWorkerHeartbeatAt
       hasEnabledGpsIntegration
     }
   }

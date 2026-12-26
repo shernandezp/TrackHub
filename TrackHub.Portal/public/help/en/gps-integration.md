@@ -21,7 +21,7 @@ Three cards summarise the state of your integration:
 
 - **GPS Connections** — **Enabled / Total**, plus how many are **Healthy**, **Degraded**, and **Offline**.
 - **Devices** — the **Total**, broken down into **Assigned**, **Unassigned**, **Ignored**, and **Added (last 24h)**.
-- **Synchronization** — **OK / Failed (24h)**, **Average Sync Duration**, **Last Automatic Sync**, and **Last Manual Sync**.
+- **Synchronization** — **OK / Failed (24h)**, **Average Sync Duration**, **Last Recorded Automatic Sync**, and **Last Manual Sync**.
 
 ![GPS Integration dashboard cards and Devices by Provider/Status](assets/en/gps-integration.png)
 
@@ -75,7 +75,7 @@ The connection row shows its **Protocol**, **Sync Interval (min)**, **Enabled**,
 
 ## Recent Sync Runs
 
-The most recent synchronisations across your connections: **GPS connection**, **Trigger**, **Result**, **Started**, **Completed**, **Devices (+/~/-)** (added / updated / removed), **Positions Accepted/Read**, and **Error Code**. **Result** is **Succeeded**, **Partial**, **Failed**, **Running**, or **Pending**. A failed run usually carries an **Error Code**.
+The most recent synchronisations across your connections: **GPS connection**, **Trigger**, **Result**, **Started**, **Completed**, **Runs**, **Devices (+/~/-)** (added / updated / removed), **Positions Accepted/Read**, and **Error Code**. **Result** is **Succeeded**, **Partial**, **Failed**, **Running**, or **Pending**. A failed run usually carries an **Error Code**. Automatic synchronisations that end the same way as the one before are not listed one by one: they are added up into one row an hour, and **Runs** says how many that row stands for. Its positions are the total of those runs; its dates are those of the last one. A change of result, a new error or a change in the device list is always listed at once, and so is every manual synchronisation.
 
 ## Open GPS Alerts
 

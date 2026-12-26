@@ -88,7 +88,7 @@ The version shown is the one for the screens themselves. The services behind the
 
 ## For managers and administrators
 
-**GPS synchronisation** — signed-in **managers and platform administrators** see an extra tile for the background synchroniser. It is the companion to the GPS Integration screen: that screen shows your account's operators, this tile shows whether the synchroniser itself is running at all. It is green when it recorded activity in the last five minutes. If no account has GPS integration enabled it shows **Unknown** with *"there is nothing to synchronise"* — that is normal, not a fault.
+**GPS synchronisation** — signed-in **managers and platform administrators** see an extra tile for the background synchroniser. It is the companion to the GPS Integration screen: that screen shows your account's operators, this tile shows whether the synchroniser itself is running at all. It is green while the synchroniser has reported in during the last fifteen minutes. If no account has GPS integration enabled it shows **Unknown** with *"there is nothing to synchronise"* — that is normal, not a fault.
 
 **Background tasks** (platform administrators only) — the scheduled work that runs on its own: alert evaluation, notification delivery and digests, document scanning and expiry, trial expiry, geofence stop detection, and clean-up jobs. For each one you see its state, when it last did something, and the outcome. Hover a failed outcome to see the error code.
 

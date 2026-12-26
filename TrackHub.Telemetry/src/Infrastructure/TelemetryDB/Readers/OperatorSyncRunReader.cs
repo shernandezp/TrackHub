@@ -25,7 +25,7 @@ public sealed class OperatorSyncRunReader(IApplicationDbContext context, ICurren
             .Select(x => new OperatorSyncRunVm(x.OperatorSyncRunId, x.AccountId, x.OperatorId,
                 (SyncTriggerType)x.TriggerType, (OperatorSyncResult)x.Result, x.StartedAt, x.CompletedAt,
                 x.DevicesSeen, x.DevicesAdded, x.DevicesUpdated, x.DevicesRemoved, x.DevicesIgnored,
-                x.PositionsRead, x.PositionsAccepted, x.PositionsRejected, x.ErrorCode, x.ErrorMessage, x.CorrelationId))
+                x.PositionsRead, x.PositionsAccepted, x.PositionsRejected, x.ErrorCode, x.ErrorMessage, x.CorrelationId, x.Attempts))
             .ToListAsync(cancellationToken);
     }
 
@@ -58,7 +58,7 @@ public sealed class OperatorSyncRunReader(IApplicationDbContext context, ICurren
             .Select(x => new OperatorSyncRunVm(x.OperatorSyncRunId, x.AccountId, x.OperatorId,
                 (SyncTriggerType)x.TriggerType, (OperatorSyncResult)x.Result, x.StartedAt, x.CompletedAt,
                 x.DevicesSeen, x.DevicesAdded, x.DevicesUpdated, x.DevicesRemoved, x.DevicesIgnored,
-                x.PositionsRead, x.PositionsAccepted, x.PositionsRejected, x.ErrorCode, x.ErrorMessage, x.CorrelationId))
+                x.PositionsRead, x.PositionsAccepted, x.PositionsRejected, x.ErrorCode, x.ErrorMessage, x.CorrelationId, x.Attempts))
             .ToListAsync(cancellationToken);
 
         var hasMore = rows.Count > pageSize;

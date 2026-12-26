@@ -53,6 +53,10 @@ public sealed class OperatorHealthCheckReader(IApplicationDbContext context, ICu
 
         var total = totals?.Total ?? 0;
         var healthy = totals?.Healthy ?? 0;
+        var timeline = await checks // checks are not evenly spaced, so uptime is weighted by time
+            .OrderBy(c => c.StartedAt)
+            .Select(c => new HealthUptime.Sample(c.StartedAt, c.Status == (int)OperatorHealthStatus.Healthy))
+            .ToListAsync(cancellationToken);
 
         return new OperatorHealthSummaryVm(
             operatorId,
@@ -62,7 +66,7 @@ public sealed class OperatorHealthCheckReader(IApplicationDbContext context, ICu
             totals?.Degraded ?? 0,
             totals?.Offline ?? 0,
             (totals?.Degraded ?? 0) + (totals?.Offline ?? 0),
-            total == 0 ? 0d : Math.Round(100d * healthy / total, 2),
+            HealthUptime.Percent(timeline, DateTimeOffset.UtcNow),
             totals?.AverageLatency,
             totals?.LastStartedAt,
             lastFailure?.StartedAt,

@@ -25,30 +25,17 @@ export async function getPlatformSyncActivity(lookbackMinutes = 60, options?: Re
 
 export type PlatformSyncActivity = Awaited<ReturnType<typeof getPlatformSyncActivity>>;
 
-/** Recency window that counts as a live worker: it writes at least once a minute when it has work. */
-export const SYNC_WORKER_FRESH_MS = 5 * 60 * 1000;
+// Liveness is the worker's heartbeat (every 5 minutes), not the sync records, which an
+// unchanged operator writes once an hour. Three missed beats count as a stopped worker.
+export const SYNC_WORKER_FRESH_MS = 15 * 60 * 1000;
 
-/**
- * `up` when anything was written in the last 5 minutes; `unknown` when no account has GPS
- * integration enabled ("nothing to sync"); `down` otherwise.
- */
 export function deriveSyncWorkerState(
-  activity: Pick<PlatformSyncActivity, 'lastSyncRunAt' | 'lastHealthCheckAt' | 'hasEnabledGpsIntegration'> | undefined,
+  activity: Pick<PlatformSyncActivity, 'lastWorkerHeartbeatAt' | 'hasEnabledGpsIntegration'> | undefined,
   now: number = Date.now()
 ): 'up' | 'down' | 'unknown' {
-  if (!activity) return 'unknown';
+  // No enabled GPS integration anywhere ⇒ nothing to sync. Never render that as a failure.
+  if (!activity?.hasEnabledGpsIntegration) return 'unknown';
 
-  const timestamps = [activity.lastSyncRunAt, activity.lastHealthCheckAt]
-    .filter((value): value is string => !!value)
-    .map((value) => new Date(value).getTime())
-    .filter((value) => !Number.isNaN(value));
-
-  const mostRecent = timestamps.length > 0 ? Math.max(...timestamps) : null;
-  if (mostRecent !== null && now - mostRecent <= SYNC_WORKER_FRESH_MS) return 'up';
-
-  // No enabled GPS integration anywhere ⇒ the worker has nothing to write, so
-  // silence proves nothing. Never render that as a failure.
-  if (!activity.hasEnabledGpsIntegration) return 'unknown';
-
-  return 'down';
+  const heartbeat = activity.lastWorkerHeartbeatAt ? new Date(activity.lastWorkerHeartbeatAt).getTime() : Number.NaN;
+  return now - heartbeat <= SYNC_WORKER_FRESH_MS ? 'up' : 'down';
 }

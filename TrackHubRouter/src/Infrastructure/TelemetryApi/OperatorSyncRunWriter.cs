@@ -38,7 +38,8 @@ public class OperatorSyncRunWriter(IGraphQLClientFactory graphQLClient)
                         positionsRejected = dto.PositionsRejected,
                         errorCode = dto.ErrorCode,
                         errorMessage = dto.ErrorMessage,
-                        correlationId = dto.CorrelationId
+                        correlationId = dto.CorrelationId,
+                        attempts = dto.Attempts
                     }
                 }
             }

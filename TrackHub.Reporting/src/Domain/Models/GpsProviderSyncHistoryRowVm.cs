@@ -6,6 +6,7 @@ public readonly record struct GpsProviderSyncHistoryRowVm(
     DateTimeOffset? FinishedAt,
     [property: ReportValues("SyncTrigger")] string Trigger,
     [property: ReportValues("SyncResult")] string Result,
+    int Runs, // a summary row stands for several runs
     int DevicesSynced,
     int Added,
     int Updated,

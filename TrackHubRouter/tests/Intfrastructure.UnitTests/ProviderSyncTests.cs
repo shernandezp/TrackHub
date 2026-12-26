@@ -147,8 +147,9 @@ public class ProviderSyncTests : TestsContext
     {
         var syncLock = new Mock<IOperatorSyncLock>();
         syncLock.Setup(x => x.AcquireAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync(Mock.Of<IDisposable>());
-        return new SyncOperatorDevicesCommandHandler(Configuration, new DeviceRegistry(_provider), deviceSyncWriter, runWriter,
-            Mock.Of<IOperatorHealthCheckSystemWriter>(), Mock.Of<IAlertEventWriter>(), syncLock.Object, _catalog,
+        return new SyncOperatorDevicesCommandHandler(Configuration, new DeviceRegistry(_provider), deviceSyncWriter,
+            new TrackHub.Router.Application.Sync.DirectSyncTelemetryRecorder(runWriter, Mock.Of<IOperatorHealthCheckSystemWriter>(), Mock.Of<IAlertEventWriter>()),
+            Mock.Of<IAlertEventWriter>(), syncLock.Object, _catalog,
             NullLogger<SyncOperatorDevicesCommandHandler>.Instance);
     }
 
@@ -213,11 +214,12 @@ public class ProviderSyncTests : TestsContext
     public async Task HealthCheck_ProviderAnswers_RecordsTheOperatorHealthy(ProtocolType protocol)
     {
         Start(protocol);
-        var healthWriter = new Mock<IOperatorHealthCheckWriter>();
+        var healthWriter = new Mock<IOperatorHealthCheckSystemWriter>();
         OperatorHealthCheckDto? check = null;
         healthWriter.Setup(x => x.RecordAsync(It.IsAny<OperatorHealthCheckDto>(), It.IsAny<CancellationToken>()))
             .Callback<OperatorHealthCheckDto, CancellationToken>((dto, _) => check = dto);
-        var handler = new RecordOperatorHealthCommandHandler(Configuration, new ConnectivityRegistry(_provider), healthWriter.Object,
+        var handler = new RecordOperatorHealthCommandHandler(Configuration, new ConnectivityRegistry(_provider),
+            new TrackHub.Router.Application.Sync.DirectSyncTelemetryRecorder(Mock.Of<IOperatorSyncRunWriter>(), healthWriter.Object, Mock.Of<IAlertEventWriter>()),
             Mock.Of<IAlertEventWriter>(), _catalog, NullLogger<RecordOperatorHealthCommandHandler>.Instance);
 
         await handler.Handle(new RecordOperatorHealthCommand(Operator(protocol)), CancellationToken.None);
