@@ -109,10 +109,7 @@ beforeEach(() => {
   mockGetBackgroundJobStatus.mockResolvedValue([]);
   mockGetPlatformAnnouncements.mockResolvedValue([]);
   mockGetPlatformSyncActivity.mockResolvedValue({
-    lastSyncRunAt: null,
-    lastHealthCheckAt: null,
-    syncRunsLastHour: 0,
-    healthChecksLastHour: 0,
+    lastWorkerHeartbeatAt: null,
     hasEnabledGpsIntegration: false,
   });
   sessionStorage.clear();

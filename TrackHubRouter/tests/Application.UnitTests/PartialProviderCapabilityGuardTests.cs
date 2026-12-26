@@ -64,7 +64,8 @@ public class PartialProviderCapabilityGuardTests : TestsContext
             .ReturnsAsync(Mock.Of<IDisposable>());
         var handler = new SyncOperatorDevicesCommandHandler(
             configuration.Object, deviceRegistry.Object, Mock.Of<IDeviceSyncWriter>(),
-            syncRunWriter.Object, healthWriter.Object, alertWriter.Object, syncLock.Object, EmptyCatalog,
+            new TrackHub.Router.Application.Sync.DirectSyncTelemetryRecorder(syncRunWriter.Object, healthWriter.Object, alertWriter.Object),
+            alertWriter.Object, syncLock.Object, EmptyCatalog,
             Mock.Of<ILogger<SyncOperatorDevicesCommandHandler>>());
 
         var result = await handler.Handle(
@@ -87,7 +88,7 @@ public class PartialProviderCapabilityGuardTests : TestsContext
         configuration.Setup(x => x["AppSettings:EncryptionKey"]).Returns("4F2C2E66-107F-452A-ACDE-402DFD47B84C");
         var handler = new SyncOperatorDevicesCommandHandler(
             configuration.Object, Mock.Of<IDeviceRegistry>(), Mock.Of<IDeviceSyncWriter>(),
-            Mock.Of<IOperatorSyncRunWriter>(), Mock.Of<IOperatorHealthCheckSystemWriter>(),
+            Mock.Of<ISyncTelemetryRecorder>(),
             Mock.Of<IAlertEventWriter>(), Mock.Of<IOperatorSyncLock>(), EmptyCatalog,
             Mock.Of<ILogger<SyncOperatorDevicesCommandHandler>>());
 
@@ -107,10 +108,11 @@ public class PartialProviderCapabilityGuardTests : TestsContext
         var configuration = new Mock<IConfiguration>();
         configuration.Setup(x => x["AppSettings:EncryptionKey"]).Returns("4F2C2E66-107F-452A-ACDE-402DFD47B84C");
         var connectivityRegistry = new Mock<IConnectivityRegistry>();
-        var healthWriter = new Mock<IOperatorHealthCheckWriter>();
+        var healthWriter = new Mock<IOperatorHealthCheckSystemWriter>();
         var alertWriter = new Mock<IAlertEventWriter>();
         var handler = new RecordOperatorHealthCommandHandler(
-            configuration.Object, connectivityRegistry.Object, healthWriter.Object,
+            configuration.Object, connectivityRegistry.Object,
+            new TrackHub.Router.Application.Sync.DirectSyncTelemetryRecorder(Mock.Of<IOperatorSyncRunWriter>(), healthWriter.Object, alertWriter.Object),
             alertWriter.Object, EmptyCatalog,
             Mock.Of<ILogger<RecordOperatorHealthCommandHandler>>());
 

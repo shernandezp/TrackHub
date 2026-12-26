@@ -39,6 +39,7 @@ export const GetOperatorSyncRunsDocument = graphql(`
       errorCode
       errorMessage
       correlationId
+      attempts
     }
   }
 `);

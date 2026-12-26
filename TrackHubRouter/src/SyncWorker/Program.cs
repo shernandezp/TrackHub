@@ -15,6 +15,8 @@
 
 using Common.Application;
 using Common.Web.BackgroundJobs;
+using TrackHub.Router.Application.Sync;
+using TrackHub.Router.Domain.Interfaces.Manager;
 using TrackHub.Router.SyncWorker;
 
 var builder = Host.CreateApplicationBuilder(args);
@@ -29,6 +31,13 @@ builder.Services.AddAppTripManagementContext(false);
 builder.Services.AddCommonContext(builder.Configuration);
 builder.Services.AddInfrastructureServices(builder.Configuration);
 builder.Services.AddWorkerServices();
+
+// Unchanged sync records are folded. The flush service is registered before the jobs,
+// so it stops after them and writes what they left pending.
+builder.Services.AddSingleton<SyncRecordLedger>();
+builder.Services.AddScoped<FoldingSyncTelemetryRecorder>();
+builder.Services.AddScoped<ISyncTelemetryRecorder>(provider => provider.GetRequiredService<FoldingSyncTelemetryRecorder>());
+builder.Services.AddHostedService<SyncRecordFlushService>();
 
 builder.Services.AddScoped<OperatorFanOut>();
 builder.Services.AddScheduledJob<PositionSyncJob>();

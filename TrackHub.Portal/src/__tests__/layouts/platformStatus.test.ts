@@ -126,40 +126,32 @@ describe('SyncWorker recency thresholds (ST-04)', () => {
   const now = Date.now();
   const iso = (offsetMs: number) => new Date(now - offsetMs).toISOString();
 
-  it('is up when a sync run landed inside the freshness window', () => {
+  // The state follows the worker's heartbeat, written every 5 minutes
+  it('is up while the heartbeat is inside the 15-minute window', () => {
+    expect(SYNC_WORKER_FRESH_MS).toBe(15 * 60_000);
     expect(
-      deriveSyncWorkerState(
-        { lastSyncRunAt: iso(60_000), lastHealthCheckAt: null, hasEnabledGpsIntegration: true },
-        now
-      )
+      deriveSyncWorkerState({ lastWorkerHeartbeatAt: iso(14 * 60_000), hasEnabledGpsIntegration: true }, now)
     ).toBe('up');
   });
 
-  it('is up when only a health check is recent', () => {
+  it('is down when the heartbeat is older than the window and there IS work to do', () => {
     expect(
       deriveSyncWorkerState(
-        { lastSyncRunAt: iso(60 * 60_000), lastHealthCheckAt: iso(30_000), hasEnabledGpsIntegration: true },
-        now
-      )
-    ).toBe('up');
-  });
-
-  it('is down when activity is older than the window and there IS work to do', () => {
-    expect(
-      deriveSyncWorkerState(
-        { lastSyncRunAt: iso(SYNC_WORKER_FRESH_MS + 60_000), lastHealthCheckAt: null, hasEnabledGpsIntegration: true },
+        { lastWorkerHeartbeatAt: iso(SYNC_WORKER_FRESH_MS + 60_000), hasEnabledGpsIntegration: true },
         now
       )
     ).toBe('down');
   });
 
+  it('is down when the worker has never written a heartbeat', () => {
+    expect(deriveSyncWorkerState({ lastWorkerHeartbeatAt: null, hasEnabledGpsIntegration: true }, now)).toBe('down');
+  });
+
   it('is unknown — never down — when no account has GPS integration enabled', () => {
     // "Nothing to sync" must never be presented as a failure.
+    expect(deriveSyncWorkerState({ lastWorkerHeartbeatAt: null, hasEnabledGpsIntegration: false }, now)).toBe('unknown');
     expect(
-      deriveSyncWorkerState(
-        { lastSyncRunAt: null, lastHealthCheckAt: null, hasEnabledGpsIntegration: false },
-        now
-      )
+      deriveSyncWorkerState({ lastWorkerHeartbeatAt: iso(60_000), hasEnabledGpsIntegration: false }, now)
     ).toBe('unknown');
   });
 

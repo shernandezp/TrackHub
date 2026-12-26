@@ -18,6 +18,7 @@ using Common.Domain.Constants;
 using Common.Mediator;
 using TrackHub.Router.Application.DevicePositions.Commands.Health;
 using TrackHub.Router.Application.DevicePositions.Commands.Sync;
+using TrackHub.Router.Application.Sync;
 using TrackHub.Router.Domain.Interfaces.Manager;
 
 namespace TrackHub.Router.SyncWorker;
@@ -49,7 +50,7 @@ public sealed class DeviceSyncJob(OperatorFanOut fanOut) : IScheduledJob
 
 // Operator health monitoring is core behavior for every account with provider integration; it is
 // not a separately billed feature.
-public sealed class OperatorHealthJob(OperatorFanOut fanOut) : IScheduledJob
+public sealed class OperatorHealthJob(OperatorFanOut fanOut, SyncRecordLedger ledger) : IScheduledJob
 {
     public static TimeSpan Interval => TimeSpan.FromMinutes(5);
 
@@ -59,9 +60,16 @@ public sealed class OperatorHealthJob(OperatorFanOut fanOut) : IScheduledJob
         => fanOut.RunAsync(
             "operator-health",
             now,
-            (op, at) => at - (op.LastHealthCheckAt ?? DateTimeOffset.MinValue) >= Interval,
+            (op, at) => IsDue(at, op.LastHealthCheckAt, ledger.LastHealthAttemptAt(op.OperatorId)),
             (sender, op, token) => sender.Send(new RecordOperatorHealthCommand(op), token),
             cancellationToken);
+
+    // An unchanged check is written once an hour, so the cadence follows the last attempt
+    public static bool IsDue(DateTimeOffset now, DateTimeOffset? lastWrittenAt, DateTimeOffset? lastAttemptAt)
+    {
+        var latest = lastAttemptAt > lastWrittenAt ? lastAttemptAt : lastWrittenAt ?? lastAttemptAt;
+        return now - (latest ?? DateTimeOffset.MinValue) >= Interval;
+    }
 }
 
 // The worker is a separate process with no HTTP surface: this per-cycle job run is the only evidence

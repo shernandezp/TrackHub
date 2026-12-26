@@ -37,13 +37,14 @@ public sealed class OperatorSyncRunWriter(IApplicationDbContext context, ICurren
             PositionsRejected = dto.PositionsRejected,
             ErrorCode = dto.ErrorCode,
             ErrorMessage = dto.ErrorMessage,
-            CorrelationId = dto.CorrelationId
+            CorrelationId = dto.CorrelationId,
+            Attempts = Math.Max(1, dto.Attempts)
         };
         await Context.OperatorSyncRuns.AddAsync(entity, cancellationToken);
         await Context.SaveChangesAsync(cancellationToken);
         return new OperatorSyncRunVm(entity.OperatorSyncRunId, entity.AccountId, entity.OperatorId,
             (SyncTriggerType)entity.TriggerType, (OperatorSyncResult)entity.Result, entity.StartedAt, entity.CompletedAt,
             entity.DevicesSeen, entity.DevicesAdded, entity.DevicesUpdated, entity.DevicesRemoved, entity.DevicesIgnored,
-            entity.PositionsRead, entity.PositionsAccepted, entity.PositionsRejected, entity.ErrorCode, entity.ErrorMessage, entity.CorrelationId);
+            entity.PositionsRead, entity.PositionsAccepted, entity.PositionsRejected, entity.ErrorCode, entity.ErrorMessage, entity.CorrelationId, entity.Attempts);
     }
 }

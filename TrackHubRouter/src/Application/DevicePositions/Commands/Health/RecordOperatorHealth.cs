@@ -14,6 +14,7 @@
 //
 
 using Common.Application.Attributes;
+using Common.Domain.Http;
 using System.Diagnostics;
 using Ardalis.GuardClauses;
 using Microsoft.Extensions.Configuration;
@@ -37,7 +38,7 @@ public readonly record struct RecordOperatorHealthCommand(
 public class RecordOperatorHealthCommandHandler(
     IConfiguration configuration,
     IConnectivityRegistry connectivityRegistry,
-    IOperatorHealthCheckWriter healthWriter,
+    ISyncTelemetryRecorder recorder, // unchanged checks are folded by the worker
     IAlertEventWriter alertWriter,
     IProviderCapabilityCatalog capabilityCatalog,
     ILogger<RecordOperatorHealthCommandHandler> logger) : IRequestHandler<RecordOperatorHealthCommand, OperatorRunOutcome>
@@ -80,7 +81,7 @@ public class RecordOperatorHealthCommandHandler(
         catch (Exception ex)
         {
             status = "OFFLINE";
-            errorCode = ex.GetType().Name;
+            errorCode = NonRoutableHostException.Caused(ex) ? RouterErrorCodes.ProviderHostNotAllowed : ex.GetType().Name; // the device sync's code for a refused host
             errorMessage = ex.Message;
             logger.LogWarning(ex, "Operator {OperatorId} connectivity probe failed.", request.Operator.OperatorId);
         }
@@ -91,7 +92,7 @@ public class RecordOperatorHealthCommandHandler(
 
         try
         {
-            await healthWriter.RecordAsync(new OperatorHealthCheckDto(
+            await recorder.RecordHealthCheckAsync(new OperatorHealthCheckDto(
                 AccountId: request.Operator.AccountId,
                 OperatorId: request.Operator.OperatorId,
                 CheckType: request.CheckType,
@@ -102,7 +103,7 @@ public class RecordOperatorHealthCommandHandler(
                 ErrorCode: errorCode,
                 ErrorMessage: errorMessage,
                 RetryCount: 0,
-                CorrelationId: correlationId), cancellationToken);
+                CorrelationId: correlationId), SyncRecordValues.AutomaticTrigger, previousStatus, cancellationToken);
 
             if (status == "OFFLINE")
             {

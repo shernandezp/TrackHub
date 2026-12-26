@@ -242,11 +242,13 @@ public class RouterToTelemetryRoundTripTests
             PositionsRejected: 5,
             ErrorCode: null,
             ErrorMessage: null,
-            CorrelationId: "corr-2"), CancellationToken.None);
+            CorrelationId: "corr-2",
+            Attempts: 12), CancellationToken.None);
 
         Assert.That(received, Is.Not.Null, "the real RecordOperatorSyncRunCommand must reach the producer handler");
         using (Assert.EnterMultipleScope())
         {
+            Assert.That(received!.Value.Attempts, Is.EqualTo(12));
             Assert.That(received!.Value.TriggerType, Is.EqualTo(SyncTriggerType.Automatic));
             Assert.That(received!.Value.Result, Is.EqualTo(OperatorSyncResult.Succeeded));
             Assert.That(received!.Value.DevicesSeen, Is.EqualTo(12));

@@ -25,4 +25,5 @@ public sealed class OperatorSyncRun(
     public string? ErrorCode { get; set; }
     public string? ErrorMessage { get; set; }
     public string? CorrelationId { get; set; }
+    public int Attempts { get; set; } = 1; // runs folded into this record
 }

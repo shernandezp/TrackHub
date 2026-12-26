@@ -28,6 +28,9 @@ public static class DependencyInjection
         // Single request-side mode resolver: all position handlers resolve the
         // gps.integration / gps.positionHistory flags through here, with a 60-second cache.
         services.AddScoped<TrackHub.Router.Application.Gating.IAccountModeResolver, TrackHub.Router.Application.Gating.AccountModeResolver>();
+        // Sync records are written as they happen unless the host registers another recorder
+        services.AddScoped<TrackHub.Router.Application.Sync.DirectSyncTelemetryRecorder>();
+        services.AddScoped<ISyncTelemetryRecorder>(provider => provider.GetRequiredService<TrackHub.Router.Application.Sync.DirectSyncTelemetryRecorder>());
         return services;
     }
 }

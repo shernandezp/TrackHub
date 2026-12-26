@@ -1397,7 +1397,7 @@
       "operatorsDegraded": "Degradados",
       "operatorsOffline": "Desconectados",
       "recentlyAdded24h": "Nuevos (24h)",
-      "lastAutoSync": "Última Sincronización Automática",
+      "lastAutoSync": "Última Sincronización Automática Registrada",
       "lastManualSync": "Última Sincronización Manual",
       "averageSyncDuration": "Duración Promedio de Sincronización",
       "deviceCountsByProviderStatus": "Dispositivos por Proveedor/Estado"
@@ -1419,6 +1419,7 @@
       "result": "Resultado",
       "startedAt": "Inicio",
       "completedAt": "Fin",
+      "attempts": "Ejecuciones",
       "devicesDelta": "Dispositivos (+/~/-)",
       "positions": "Posiciones Aceptadas/Leídas",
       "errorCode": "Código de Error",

@@ -131,7 +131,7 @@ public class ReaderTests
             Assert.That(summary.DegradedChecks, Is.EqualTo(1));
             Assert.That(summary.OfflineChecks, Is.EqualTo(1));
             Assert.That(summary.FailureCount, Is.EqualTo(2), "degraded + offline");
-            Assert.That(summary.UptimePercent, Is.EqualTo(50).Within(0.01), "2 of 4 healthy");
+            Assert.That(summary.UptimePercent, Is.EqualTo(18.18).Within(0.05), "healthy for 10 of the 55 minutes measured");
             Assert.That(summary.AverageLatencyMs, Is.EqualTo(120).Within(0.01), "(20+40+300)/3");
         }
         await context.DisposeAsync();

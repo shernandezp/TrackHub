@@ -34,6 +34,7 @@ public interface IApplicationDbContext
     DbSet<AccountFeature> AccountFeatures { get; }
     DbSet<Account> Accounts { get; }
     DbSet<TransporterType> TransporterTypes { get; }
+    DbSet<BackgroundJobRun> BackgroundJobRuns { get; } // the sync worker's heartbeat
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken);
 

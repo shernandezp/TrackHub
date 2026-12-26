@@ -62,12 +62,11 @@ public class SyncOperatorDevicesCommandHandlerTests : TestsContext
         _deviceRegistryMock.Setup(r => r.GetReader(It.IsAny<ProtocolType>())).Returns(_readerMock.Object);
     }
 
-    private SyncOperatorDevicesCommandHandler CreateHandler() => new(
+    private SyncOperatorDevicesCommandHandler CreateHandler(ISyncTelemetryRecorder? recorder = null) => new(
         _configurationMock.Object,
         _deviceRegistryMock.Object,
         _deviceSyncWriterMock.Object,
-        _syncRunWriterMock.Object,
-        _healthWriterMock.Object,
+        recorder ?? new TrackHub.Router.Application.Sync.DirectSyncTelemetryRecorder(_syncRunWriterMock.Object, _healthWriterMock.Object, _alertWriterMock.Object),
         _alertWriterMock.Object,
         _syncLockMock.Object,
         AllCapabilities(),
@@ -241,5 +240,52 @@ public class SyncOperatorDevicesCommandHandlerTests : TestsContext
         _syncRunWriterMock.Verify(w => w.RecordAsync(
             It.Is<OperatorSyncRunDto>(r => r.Result == "SUCCEEDED"),
             It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    // The worker folds unchanged automatic records
+    private ISyncTelemetryRecorder WorkerRecorder() => new TrackHub.Router.Application.Sync.FoldingSyncTelemetryRecorder(
+        new TrackHub.Router.Application.Sync.SyncRecordLedger(), TimeProvider.System,
+        new TrackHub.Router.Application.Sync.DirectSyncTelemetryRecorder(_syncRunWriterMock.Object, _healthWriterMock.Object, _alertWriterMock.Object),
+        Microsoft.Extensions.Logging.Abstractions.NullLogger<TrackHub.Router.Application.Sync.FoldingSyncTelemetryRecorder>.Instance);
+
+    private async Task SyncThreeTimesInTheWorkerAsync(string trigger, DeviceSyncCountsVm counts)
+    {
+        var op = OperatorWith(TestCredentialTokenVm) with { HealthStatus = "HEALTHY" };
+        _readerMock.Setup(r => r.GetDevicesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new DeviceVm(Guid.NewGuid(), 1, "S1", "Device 1", 0, 0, "Dev1", "hash", "ACTIVE")]);
+        _deviceSyncWriterMock.Setup(w => w.SynchronizeAsync(
+                It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<IEnumerable<SynchronizedDeviceDto>>(),
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(counts);
+        var handler = CreateHandler(WorkerRecorder());
+
+        for (var i = 0; i < 3; i++)
+        {
+            await handler.Handle(new SyncOperatorDevicesCommand(op, trigger), CancellationToken.None);
+        }
+    }
+
+    [TestCase("AUTOMATIC", 1)]
+    [TestCase("MANUAL", 3)]
+    public async Task Handle_InTheWorker_WritesUnchangedAutomaticSyncsOnce_AndEveryManualSync(string trigger, int written)
+    {
+        await SyncThreeTimesInTheWorkerAsync(trigger, new DeviceSyncCountsVm(DevicesSeen: 1, DevicesAdded: 0, DevicesUpdated: 1, DevicesRemoved: 0, DevicesIgnored: 0));
+
+        _syncRunWriterMock.Verify(w => w.RecordAsync(It.IsAny<OperatorSyncRunDto>(), It.IsAny<CancellationToken>()), Times.Exactly(written));
+        _healthWriterMock.Verify(w => w.RecordAsync(It.IsAny<OperatorHealthCheckDto>(), It.IsAny<CancellationToken>()), Times.Exactly(written));
+        _alertWriterMock.Verify(w => w.ResolveAsync(It.IsAny<Guid>(), "Operator", It.IsAny<string>(),
+            It.Is<IReadOnlyCollection<string>>(t => t.Single() == "GpsOperatorDeviceSyncFailed"), It.IsAny<CancellationToken>()), Times.Exactly(written));
+        _deviceSyncWriterMock.Verify(w => w.SynchronizeAsync(
+            It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<IEnumerable<SynchronizedDeviceDto>>(),
+            It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Exactly(3));
+    }
+
+    [Test]
+    public async Task Handle_InTheWorker_WritesEveryAutomaticSyncThatChangesDevices()
+    {
+        await SyncThreeTimesInTheWorkerAsync("AUTOMATIC", new DeviceSyncCountsVm(DevicesSeen: 1, DevicesAdded: 1, DevicesUpdated: 0, DevicesRemoved: 0, DevicesIgnored: 0));
+
+        _syncRunWriterMock.Verify(w => w.RecordAsync(It.Is<OperatorSyncRunDto>(r => r.DevicesAdded == 1 && r.Attempts == 1), It.IsAny<CancellationToken>()), Times.Exactly(3));
+        _healthWriterMock.Verify(w => w.RecordAsync(It.IsAny<OperatorHealthCheckDto>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 }

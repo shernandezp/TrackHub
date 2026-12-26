@@ -17,7 +17,8 @@ public readonly record struct OperatorSyncRunDto(
     int PositionsRejected,
     string? ErrorCode,
     string? ErrorMessage,
-    string? CorrelationId);
+    string? CorrelationId,
+    int Attempts = 1); // runs folded into this record
 
 public readonly record struct OperatorHealthCheckDto(
     Guid AccountId,

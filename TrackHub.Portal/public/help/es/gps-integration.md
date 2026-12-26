@@ -21,7 +21,7 @@ Tres tarjetas resumen el estado de su integración:
 
 - **Conexiones GPS** — **Habilitadas / Totales**, más cuántos están **Saludables**, **Degradados** y **Desconectados**.
 - **Dispositivos** — el **Total**, desglosado en **Asignado**, **Sin asignar**, **Ignorado** y **Nuevos (24h)**.
-- **Sincronización** — **OK / Fallidas (24h)**, **Duración Promedio de Sincronización**, **Última Sincronización Automática** y **Última Sincronización Manual**.
+- **Sincronización** — **OK / Fallidas (24h)**, **Duración Promedio de Sincronización**, **Última Sincronización Automática Registrada** y **Última Sincronización Manual**.
 
 ![Tarjetas del panel de Integración GPS y Dispositivos por Proveedor/Estado](assets/es/gps-integration.png)
 
@@ -75,7 +75,7 @@ La fila de la conexión muestra su **Protocolo**, **Intervalo de Sincronización
 
 ## Sincronizaciones Recientes
 
-Las sincronizaciones más recientes de sus conexiones GPS: **Conexión GPS**, **Origen**, **Resultado**, **Inicio**, **Fin**, **Dispositivos (+/~/-)** (agregados / actualizados / eliminados), **Posiciones Aceptadas/Leídas** y **Código de Error**. El **Resultado** es **Exitosa**, **Parcial**, **Fallida**, **En Ejecución** o **Pendiente**. Una ejecución fallida suele traer un **Código de Error**.
+Las sincronizaciones más recientes de sus conexiones GPS: **Conexión GPS**, **Origen**, **Resultado**, **Inicio**, **Fin**, **Ejecuciones**, **Dispositivos (+/~/-)** (agregados / actualizados / eliminados), **Posiciones Aceptadas/Leídas** y **Código de Error**. El **Resultado** es **Exitosa**, **Parcial**, **Fallida**, **En Ejecución** o **Pendiente**. Una ejecución fallida suele traer un **Código de Error**. Las sincronizaciones automáticas que terminan igual que la anterior no se listan una por una: se suman en una fila por hora, y **Ejecuciones** indica cuántas representa esa fila. Sus posiciones son el total de esas ejecuciones; sus fechas son las de la última. Un cambio de resultado, un error nuevo o un cambio en la lista de dispositivos se lista de inmediato, igual que toda sincronización manual.
 
 ## Alertas GPS Abiertas
 

@@ -20,7 +20,8 @@ public readonly record struct OperatorSyncRunVm(
     int PositionsRejected,
     string? ErrorCode,
     string? ErrorMessage,
-    string? CorrelationId);
+    string? CorrelationId,
+    int Attempts = 1); // runs folded into this record
 
 /// <summary>Cursor-paged sync runs, newest first, for drains that must see a whole window.</summary>
 public readonly record struct OperatorSyncRunPageVm(IReadOnlyCollection<OperatorSyncRunVm> Items, bool HasMore, string? NextCursor);

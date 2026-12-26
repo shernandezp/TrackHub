@@ -33,6 +33,7 @@ public sealed class GpsProviderSyncHistoryReport(
             r.CompletedAt,
             r.TriggerType,
             r.Result,
+            r.Attempts,
             r.DevicesSeen,
             r.DevicesAdded,
             r.DevicesUpdated,

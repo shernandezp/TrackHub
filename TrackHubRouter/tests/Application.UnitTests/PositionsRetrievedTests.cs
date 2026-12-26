@@ -29,7 +29,8 @@ public class PositionsRetrievedTests : TestsContext
         Mock<TrackHub.Router.Domain.Interfaces.Geofence.IGeofenceWriter> geofenceWriterMock,
         Mock<TrackHub.Router.Domain.Interfaces.Manager.IOperatorSyncRunWriter> syncRunMock,
         Mock<TrackHub.Router.Domain.Interfaces.Manager.IAlertEventWriter> alertMock,
-        Mock<TrackHub.Router.Domain.Interfaces.Trip.ITripPositionWriter>? tripWriterMock = null)
+        Mock<TrackHub.Router.Domain.Interfaces.Trip.ITripPositionWriter>? tripWriterMock = null,
+        TrackHub.Router.Domain.Interfaces.Manager.ISyncTelemetryRecorder? recorder = null)
     {
         // Enrichment disabled in tests: budget 0 keeps the geocoder out of the write path.
         var geocodingMock = new Mock<TrackHub.Router.Domain.Interfaces.Geocoding.IReverseGeocodingService>();
@@ -37,7 +38,8 @@ public class PositionsRetrievedTests : TestsContext
         var historyMock = new Mock<TrackHub.Router.Domain.Interfaces.Manager.IPositionHistorySystemWriter>();
         return new(positionWriterMock.Object, geofenceWriterMock.Object,
             (tripWriterMock ?? new Mock<TrackHub.Router.Domain.Interfaces.Trip.ITripPositionWriter>()).Object,
-            syncRunMock.Object, alertMock.Object,
+            recorder ?? new TrackHub.Router.Application.Sync.DirectSyncTelemetryRecorder(syncRunMock.Object, Mock.Of<TrackHub.Router.Domain.Interfaces.Manager.IOperatorHealthCheckSystemWriter>(), alertMock.Object),
+            alertMock.Object,
             geocodingMock.Object,
             historyMock.Object,
             Mock.Of<ILogger<PositionsRetrieved.Notification.EventHandler>>());
@@ -292,7 +294,8 @@ public class PositionsRetrievedTests : TestsContext
         var handler = new PositionsRetrieved.Notification.EventHandler(
             positionWriterMock.Object, geofenceWriterMock.Object,
             new Mock<TrackHub.Router.Domain.Interfaces.Trip.ITripPositionWriter>().Object,
-            syncRunMock.Object, alertMock.Object,
+            new TrackHub.Router.Application.Sync.DirectSyncTelemetryRecorder(syncRunMock.Object, Mock.Of<TrackHub.Router.Domain.Interfaces.Manager.IOperatorHealthCheckSystemWriter>(), alertMock.Object),
+            alertMock.Object,
             geocodingMock.Object, historyMock.Object,
             Mock.Of<ILogger<PositionsRetrieved.Notification.EventHandler>>());
 
@@ -337,5 +340,46 @@ public class PositionsRetrievedTests : TestsContext
         syncRunMock.Verify(x => x.RecordAsync(
             It.Is<OperatorSyncRunDto>(d => d.TriggerType == "MANUAL" && d.CorrelationId == "corr-42"),
             It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    // The worker folds unchanged automatic records
+    [Test]
+    public async Task EventHandler_InTheWorker_WritesUnchangedRunsOnce_AndAFailureAndItsRecoveryAtOnce()
+    {
+        var positionWriterMock = new Mock<TrackHub.Router.Domain.Interfaces.Manager.IPositionWriter>();
+        var syncRunMock = new Mock<TrackHub.Router.Domain.Interfaces.Manager.IOperatorSyncRunWriter>();
+        var alertMock = new Mock<TrackHub.Router.Domain.Interfaces.Manager.IAlertEventWriter>();
+        var written = new List<OperatorSyncRunDto>();
+        syncRunMock.Setup(x => x.RecordAsync(It.IsAny<OperatorSyncRunDto>(), It.IsAny<CancellationToken>()))
+            .Callback<OperatorSyncRunDto, CancellationToken>((run, _) => written.Add(run));
+        var recorder = new TrackHub.Router.Application.Sync.FoldingSyncTelemetryRecorder(
+            new TrackHub.Router.Application.Sync.SyncRecordLedger(), TimeProvider.System,
+            new TrackHub.Router.Application.Sync.DirectSyncTelemetryRecorder(syncRunMock.Object, Mock.Of<TrackHub.Router.Domain.Interfaces.Manager.IOperatorHealthCheckSystemWriter>(), alertMock.Object),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<TrackHub.Router.Application.Sync.FoldingSyncTelemetryRecorder>.Instance);
+        var handler = CreateHandler(positionWriterMock, new Mock<TrackHub.Router.Domain.Interfaces.Geofence.IGeofenceWriter>(), syncRunMock, alertMock, recorder: recorder);
+        var positions = new[] { new PositionVm { TransporterId = Guid.NewGuid(), DeviceDateTime = DateTimeOffset.UtcNow, Latitude = 4.65, Longitude = -74.05 } };
+        var notification = BuildNotification(positions, new AccountSettingsVm(Guid.NewGuid(), 10, false, false));
+        positionWriterMock.Setup(x => x.AddOrUpdatePositionAsync(It.IsAny<IEnumerable<PositionVm>>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
+
+        for (var i = 0; i < 3; i++)
+        {
+            await handler.Handle(notification, CancellationToken.None);
+        }
+        positionWriterMock.Setup(x => x.AddOrUpdatePositionAsync(It.IsAny<IEnumerable<PositionVm>>(), It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("boom"));
+        await handler.Handle(notification, CancellationToken.None);
+        positionWriterMock.Setup(x => x.AddOrUpdatePositionAsync(It.IsAny<IEnumerable<PositionVm>>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        await handler.Handle(notification, CancellationToken.None);
+
+        Assert.That(written.Select(run => (run.Result, run.Attempts, run.PositionsAccepted)), Is.EqualTo(new[]
+        {
+            ("SUCCEEDED", 1, 1),
+            ("SUCCEEDED", 2, 2),
+            ("FAILED", 1, 0),
+            ("SUCCEEDED", 1, 1),
+        }));
+        positionWriterMock.Verify(x => x.AddOrUpdatePositionAsync(It.IsAny<IEnumerable<PositionVm>>(), It.IsAny<CancellationToken>()), Times.Exactly(5));
+        alertMock.Verify(x => x.RecordAsync(It.Is<AlertEventDto>(a => a.EventType == "GpsOperatorPositionSyncFailed"), It.IsAny<CancellationToken>()), Times.Once);
+        alertMock.Verify(x => x.ResolveAsync(It.IsAny<Guid>(), "Operator", It.IsAny<string>(),
+            It.Is<IReadOnlyCollection<string>>(t => t.Single() == "GpsOperatorPositionSyncFailed"), It.IsAny<CancellationToken>()), Times.Exactly(2));
     }
 }

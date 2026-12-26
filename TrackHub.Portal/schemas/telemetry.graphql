@@ -124,6 +124,7 @@ type OperatorSyncRunVm {
   errorCode: String
   errorMessage: String
   correlationId: String
+  attempts: Int!
 }
 
 type PlatformSyncActivityVm {
@@ -132,6 +133,7 @@ type PlatformSyncActivityVm {
   syncRunsLastHour: Int!
   healthChecksLastHour: Int!
   hasEnabledGpsIntegration: Boolean!
+  lastWorkerHeartbeatAt: DateTime
 }
 
 type TransporterConnectivityVm {
@@ -298,6 +300,7 @@ input OperatorSyncRunDtoInput {
   errorCode: String
   errorMessage: String
   correlationId: String
+  attempts: Int! = 1
 }
 
 input PersistResolvedAddressCommandInput {

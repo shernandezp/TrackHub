@@ -18,6 +18,7 @@ public readonly record struct ManagerOperatorSyncRunVm(
     int PositionsRejected,
     string? ErrorCode,
     string? ErrorMessage,
-    string? CorrelationId);
+    string? CorrelationId,
+    int Attempts = 1); // runs folded into this record
 
 public readonly record struct ManagerOperatorSyncRunPageVm(IReadOnlyCollection<ManagerOperatorSyncRunVm> Items, bool HasMore, string? NextCursor);

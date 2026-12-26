@@ -175,4 +175,41 @@ public class PlatformSyncActivityTests
         await handler.Handle(new GetPlatformSyncActivityQuery(int.MaxValue), CancellationToken.None);
         Assert.That(captured, Is.GreaterThan(DateTimeOffset.UtcNow.AddDays(-2)));
     }
+
+    // The worker folds unchanged runs, so liveness is its heartbeat and a row can stand for several runs
+    [Test]
+    public async Task CountsTheRunsEachRowStandsFor_AndReportsTheLatestWorkerHeartbeat()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var accountId = Guid.NewGuid();
+        var context = TestDb.NewContext();
+        var summary = Run(accountId, Guid.NewGuid(), now.AddMinutes(-3));
+        summary.Attempts = 12;
+        context.OperatorSyncRuns.AddRange(summary, Run(accountId, Guid.NewGuid(), now.AddMinutes(-30)), Run(accountId, Guid.NewGuid(), now.AddMinutes(-90)));
+        context.BackgroundJobRuns.AddRange(
+            new BackgroundJobRun { BackgroundJobRunId = Guid.NewGuid(), JobKey = BackgroundJobKeys.RouterSyncWorkerHeartbeat, StartedAt = now.AddMinutes(-9) },
+            new BackgroundJobRun { BackgroundJobRunId = Guid.NewGuid(), JobKey = BackgroundJobKeys.RouterSyncWorkerHeartbeat, StartedAt = now.AddMinutes(-4) },
+            new BackgroundJobRun { BackgroundJobRunId = Guid.NewGuid(), JobKey = BackgroundJobKeys.AlertEvaluation, StartedAt = now });
+        context.SaveChanges();
+
+        var activity = await new PlatformSyncActivityReader(context).GetAsync(now.AddHours(-1), CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(activity.SyncRunsLastHour, Is.EqualTo(13));
+            Assert.That(activity.LastWorkerHeartbeatAt, Is.EqualTo(now.AddMinutes(-4)));
+        }
+        await context.DisposeAsync();
+    }
+
+    [Test]
+    public async Task ReportsNoHeartbeatWhenTheWorkerHasNeverRun()
+    {
+        var context = TestDb.NewContext();
+
+        var activity = await new PlatformSyncActivityReader(context).GetAsync(DateTimeOffset.UtcNow.AddHours(-1), CancellationToken.None);
+
+        Assert.That(activity.LastWorkerHeartbeatAt, Is.Null);
+        await context.DisposeAsync();
+    }
 }

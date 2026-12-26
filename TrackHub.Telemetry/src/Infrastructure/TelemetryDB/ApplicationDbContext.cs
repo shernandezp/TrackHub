@@ -35,6 +35,7 @@ public partial class ApplicationDbContext(DbContextOptions<ApplicationDbContext>
     public DbSet<AccountFeature> AccountFeatures { get; set; }
     public DbSet<Account> Accounts { get; set; }
     public DbSet<TransporterType> TransporterTypes { get; set; }
+    public DbSet<BackgroundJobRun> BackgroundJobRuns { get; set; }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {

@@ -15,4 +15,5 @@ public readonly record struct PlatformSyncActivityVm(
     DateTimeOffset? LastHealthCheckAt,
     int SyncRunsLastHour,
     int HealthChecksLastHour,
-    bool HasEnabledGpsIntegration);
+    bool HasEnabledGpsIntegration,
+    DateTimeOffset? LastWorkerHeartbeatAt = null); // liveness; the counters add up attempts and count records

@@ -105,6 +105,7 @@ function RecentSyncRuns() {
     ),
     startedAt: <TextCell>{formatDateTime(r.startedAt)}</TextCell>,
     completedAt: <TextCell>{formatDateTime(r.completedAt)}</TextCell>,
+    attempts: <TextCell>{r.attempts}</TextCell>, // a summary row stands for several runs
     devices: <TextCell>{`+${r.devicesAdded ?? 0} / ~${r.devicesUpdated ?? 0} / -${r.devicesRemoved ?? 0}`}</TextCell>,
     positions: <TextCell>{`${r.positionsAccepted ?? 0}/${r.positionsRead ?? 0}`}</TextCell>,
     error: <TextCell>{r.errorCode}</TextCell>,
@@ -124,6 +125,7 @@ function RecentSyncRuns() {
                 { name: 'result', title: t('gpsIntegration.columns.result'), align: 'center' },
                 { name: 'startedAt', title: t('gpsIntegration.columns.startedAt'), align: 'center' },
                 { name: 'completedAt', title: t('gpsIntegration.columns.completedAt'), align: 'center' },
+                { name: 'attempts', title: t('gpsIntegration.columns.attempts'), align: 'center' },
                 { name: 'devices', title: t('gpsIntegration.columns.devicesDelta'), align: 'center' },
                 { name: 'positions', title: t('gpsIntegration.columns.positions'), align: 'center' },
                 { name: 'error', title: t('gpsIntegration.columns.errorCode'), align: 'center' },

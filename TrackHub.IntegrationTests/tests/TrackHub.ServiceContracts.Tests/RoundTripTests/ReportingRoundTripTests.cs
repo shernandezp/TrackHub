@@ -96,6 +96,21 @@ public class ReportingToTelemetryRoundTripTests
             It.Is<GetOperatorHealthSummaryQuery>(q => q.OperatorId == FakeData.OperatorId && q.LookbackHours == 24),
             It.IsAny<CancellationToken>()), Times.Once);
     }
+
+    // The GPS sync reports weight every figure by the runs a row stands for
+    [Test]
+    public async Task GetOperatorSyncRunFeed_RoundTripsTheAttemptsOfASummaryRow()
+    {
+        _sender
+            .Setup(s => s.Send(It.IsAny<GetOperatorSyncRunFeedQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new TelemetryModels.OperatorSyncRunPageVm(
+                [FakeData.TelemetrySyncRun() with { Attempts = 12 }, FakeData.TelemetrySyncRun() with { Attempts = 1 }], false, null));
+
+        var page = await new GpsTelemetryReader(_factory)
+            .GetOperatorSyncRunFeedAsync(FakeData.AccountId, null, null, null, 500, null, CancellationToken.None);
+
+        Assert.That(page.Items.Select(run => run.Attempts), Is.EqualTo(new[] { 12, 1 }));
+    }
 }
 
 [TestFixture]
